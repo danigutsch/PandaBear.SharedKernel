@@ -114,10 +114,9 @@ public sealed class McpServerSettingsTests
         var settings = new McpServerSettings("Docs") { Command = ["docs"] };
 
         // Act
-        Func<Task> open = async () => await McpConnection.Open(settings, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await McpConnection.Open(settings, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await open.ShouldThrow<ArgumentException>();
         exception.Message.ShouldContain("The name of a server has lower-case letters", StringComparison.Ordinal);
     }
 
@@ -128,10 +127,9 @@ public sealed class McpServerSettingsTests
         var settings = new McpServerSettings("docs") { Command = ["/nonexistent/mcp-server-for-a-test"], TimeLimit = TimeSpan.FromSeconds(5) };
 
         // Act
-        Func<Task> open = async () => await McpConnection.Open(settings, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<McpConnectionException>(async () => await McpConnection.Open(settings, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await open.ShouldThrow<McpConnectionException>();
         exception.Message.ShouldContain("The server docs (command /nonexistent/mcp-server-for-a-test) did not start or did not answer as a Model Context Protocol server", StringComparison.Ordinal);
     }
 }

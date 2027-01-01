@@ -55,8 +55,7 @@ public sealed class AdbClientTests : IDisposable
         var serial = AdbSerial.Create("fixture-other").ShouldBeSuccess();
 
         // Act
-        Func<Task> act = async () => await _phone.Client.Open(serial, TestContext.Current.CancellationToken);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _phone.Client.Open(serial, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldNotContain("fixture-other", StringComparison.Ordinal);
@@ -100,8 +99,7 @@ public sealed class AdbClientTests : IDisposable
         _phone.OtherHardware[Endpoint] = "fixture-other-hardware";
 
         // Act
-        Func<Task> act = async () => await _phone.Select(new AdbSettings(hardwareSerial: FakePhone.Hardware));
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _phone.Select(new AdbSettings(hardwareSerial: FakePhone.Hardware)));
 
         // Assert
         exception.Message.ShouldContain("Select one with its serial", StringComparison.Ordinal);
@@ -133,8 +131,7 @@ public sealed class AdbClientTests : IDisposable
         _phone.OtherHardware[FakePhone.Transport] = hardware;
 
         // Act
-        Func<Task> act = async () => await _phone.Select(new AdbSettings());
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _phone.Select(new AdbSettings()));
 
         // Assert
         exception.Message.ShouldContain("Select one with its serial", StringComparison.Ordinal);
@@ -151,8 +148,7 @@ public sealed class AdbClientTests : IDisposable
         _phone.OtherHardware[FakePhone.Transport] = string.IsNullOrEmpty(hardware) ? string.Empty : FakePhone.Hardware;
 
         // Act
-        Func<Task> act = async () => await _phone.Select(new AdbSettings());
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _phone.Select(new AdbSettings()));
 
         // Assert
         exception.Message.ShouldContain("Select one with its serial", StringComparison.Ordinal);
@@ -179,8 +175,7 @@ public sealed class AdbClientTests : IDisposable
         _phone.Attached.Clear();
 
         // Act
-        Func<Task> act = async () => await _phone.Select(new AdbSettings([Endpoint]), connect: false);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _phone.Select(new AdbSettings([Endpoint]), connect: false));
 
         // Assert
         exception.Message.ShouldContain("adb.hardwareSerial", StringComparison.Ordinal);
@@ -249,16 +244,14 @@ public sealed class AdbClientTests : IDisposable
     public void The_program_needs_an_absolute_path()
     {
         // Act, Assert
-        Func<object?> act = static () => new AdbClient("adb");
-        act.ShouldThrow<ArgumentException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(static () => new AdbClient("adb"));
     }
 
     [Fact]
     public void A_machine_without_adb_gets_a_clear_error()
     {
         // Act
-        Func<object?> act = static () => AdbClient.Find(new ExecutableMap());
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(static () => AdbClient.Find(new ExecutableMap()));
 
         // Assert
         exception.Message.ShouldContain("adb is not installed", StringComparison.Ordinal);
@@ -273,8 +266,7 @@ public sealed class AdbClientTests : IDisposable
         var device = await _phone.Open();
 
         // Act
-        Func<Task> act = async () => await new UserPackages(device, FakePhone.Hardware, 0).Observe("com.example.one", TestContext.Current.CancellationToken);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new UserPackages(device, FakePhone.Hardware, 0).Observe("com.example.one", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("not UTF-8", StringComparison.Ordinal);
@@ -293,8 +285,7 @@ public sealed class AdbClientTests : IDisposable
         _phone.Attached.AddRange((isAttached ? [Endpoint, .. others] : others).Select(static transport => transport + "\tdevice"));
 
         // Act
-        Func<Task> act = async () => await _phone.Select(new AdbSettings([Endpoint]), serial);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _phone.Select(new AdbSettings([Endpoint]), serial));
 
         // Assert
         exception.Message.ShouldContain("adb.hardwareSerial", StringComparison.Ordinal);
@@ -318,8 +309,7 @@ public sealed class AdbClientTests : IDisposable
     public void Settings_do_not_expect_a_placeholder()
     {
         // Act, Assert
-        Func<object?> act = static () => new AdbSettings().WithHardwareSerial(AdbSerial.Create("unknown").ShouldBeSuccess());
-        act.ShouldThrow<ArgumentException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(static () => new AdbSettings().WithHardwareSerial(AdbSerial.Create("unknown").ShouldBeSuccess()));
     }
 
     /// <inheritdoc />

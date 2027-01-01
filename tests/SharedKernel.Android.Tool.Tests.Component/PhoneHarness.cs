@@ -95,7 +95,7 @@ internal sealed class PhoneHarness : IDisposable
     }
 
     /// <summary>Runs a command line that can be canceled.</summary>
-    public async Task<CommandRun> Run(CancellationToken cancellationToken, params string[] arguments)
+    public async Task<CommandRun> Run(CancellationToken ct, params string[] arguments)
     {
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
@@ -115,7 +115,7 @@ internal sealed class PhoneHarness : IDisposable
             CreateHttpClient = () => new HttpClient(Server ?? new ReleaseServer(HttpStatusCode.BadGateway, string.Empty), disposeHandler: false),
             Time = new QuickPollTimeProvider(),
         };
-        var exitCode = await PhoneCommandLine.Create(Root, host).Parse(arguments).InvokeAsync(configuration, cancellationToken);
+        var exitCode = await PhoneCommandLine.Create(Root, host).Parse(arguments).InvokeAsync(configuration, ct);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 

@@ -28,12 +28,12 @@ internal sealed class GitWrite(HomeDescent descent, string recoveryPrefix)
     /// <summary>Returns the change that the configuration needs, or <see langword="null"/>.</summary>
     /// <param name="observed">The configuration as it was read, or <see langword="null"/>.</param>
     /// <param name="content">The content it should have.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <exception cref="InvalidOperationException">Git has the lock, or an interrupted write needs a decision of the user.</exception>
-    public async Task<PlannedChange?> Plan(InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    public async Task<PlannedChange?> Plan(InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         using var location = HomeLocation.Find(descent);
-        var isInterrupted = location is not null && await IsInterrupted(location, cancellationToken).ConfigureAwait(false);
+        var isInterrupted = location is not null && await IsInterrupted(location, ct).ConfigureAwait(false);
         if (IsRight(observed, content) && observed?.Leftover is null && !isInterrupted)
         {
             return null;
@@ -52,7 +52,7 @@ internal sealed class GitWrite(HomeDescent descent, string recoveryPrefix)
             _ when observed.Content.Span.SequenceEqual(content.Span) => "correct the permissions of",
             _ => "update",
         };
-        return StepGuard.Change($"{verb} {descent.Target}", ChangePrivilege.Unprivileged, async stop => await Apply(observed, content, stop).ConfigureAwait(false));
+        return StepGuard.Change($"{verb} {descent.Target}", ChangePrivilege.Unprivileged, async ct => await Apply(observed, content, ct).ConfigureAwait(false));
     }
 
     private static bool IsRight(InstalledFile? file, ReadOnlyMemory<byte> content) =>
@@ -60,7 +60,7 @@ internal sealed class GitWrite(HomeDescent descent, string recoveryPrefix)
 
     private string RecoveryOf(HomeLocation location) => Path.Join(Path.GetDirectoryName(location.Path), _recovery);
 
-    private async Task<bool> IsInterrupted(HomeLocation location, CancellationToken cancellationToken)
+    private async Task<bool> IsInterrupted(HomeLocation location, CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux() || !UsesJournal)
         {
@@ -70,43 +70,43 @@ internal sealed class GitWrite(HomeDescent descent, string recoveryPrefix)
 
         using var journal = KeyJournal.Open(location.Directory!, _recovery, Role, create: false, descent.Target.Value);
         return journal is not null
-            && (await journal.IsInterrupted(cancellationToken).ConfigureAwait(false) || GitLock.IsAbandoned(journal.RecoveryPath));
+            && (await journal.IsInterrupted(ct).ConfigureAwait(false) || GitLock.IsAbandoned(journal.RecoveryPath));
     }
 
-    private async Task Apply(InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    private async Task Apply(InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         using var location = HomeLocation.Create(descent);
         if (OperatingSystem.IsLinux() && UsesJournal)
         {
-            await ApplyWithJournal(location, observed, content, cancellationToken).ConfigureAwait(false);
+            await ApplyWithJournal(location, observed, content, ct).ConfigureAwait(false);
         }
         else
         {
-            await ApplyByPath(location.Path, RecoveryOf(location), observed, content, cancellationToken).ConfigureAwait(false);
+            await ApplyByPath(location.Path, RecoveryOf(location), observed, content, ct).ConfigureAwait(false);
         }
     }
 
     [SupportedOSPlatform("linux")]
-    private async Task ApplyWithJournal(HomeLocation location, InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    private async Task ApplyWithJournal(HomeLocation location, InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         using var journal = KeyJournal.Open(location.Directory!, _recovery, Role, create: true, descent.Target.Value)!;
         GitLock.Tidy(location.Path, journal.RecoveryPath);
-        using var taken = GitLock.Take(location.Path, journal.RecoveryPath, cancellationToken);
-        await journal.Recover(cancellationToken).ConfigureAwait(false);
-        var current = await Current(location.Path, observed, cancellationToken).ConfigureAwait(false);
+        using var taken = GitLock.Take(location.Path, journal.RecoveryPath, ct);
+        await journal.Recover(ct).ConfigureAwait(false);
+        var current = await Current(location.Path, observed, ct).ConfigureAwait(false);
         if (current is null)
         {
-            Create(location.Path, content, cancellationToken);
+            Create(location.Path, content, ct);
         }
         else if (!IsRight(current, content))
         {
-            await journal.Replace(current, content, Exchange, cancellationToken).ConfigureAwait(false);
+            await journal.Replace(current, content, Exchange, ct).ConfigureAwait(false);
         }
 
         GitArchive.Prune(journal.RecoveryPath, KeptVersions);
     }
 
-    private async Task ApplyByPath(string path, string recovery, InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    private async Task ApplyByPath(string path, string recovery, InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -119,31 +119,31 @@ internal sealed class GitWrite(HomeDescent descent, string recoveryPrefix)
 
         RequireRecovery(recovery);
         GitLock.Tidy(path, recovery);
-        using var taken = GitLock.Take(path, recovery, cancellationToken);
-        var current = await Current(path, observed, cancellationToken).ConfigureAwait(false);
+        using var taken = GitLock.Take(path, recovery, ct);
+        var current = await Current(path, observed, ct).ConfigureAwait(false);
         if (current is null)
         {
-            Create(path, content, cancellationToken);
+            Create(path, content, ct);
         }
         else if (!IsRight(current, content))
         {
-            SecureFile.WriteAllBytes(Path.Join(recovery, $"previous.{Guid.CreateVersion7():N}"), current.Content.Span, overwrite: false, cancellationToken);
-            SecureFile.WriteAllBytes(path, content.Span, overwrite: true, cancellationToken);
+            SecureFile.WriteAllBytes(Path.Join(recovery, $"previous.{Guid.CreateVersion7():N}"), current.Content.Span, overwrite: false, ct);
+            SecureFile.WriteAllBytes(path, content.Span, overwrite: true, ct);
         }
 
         GitArchive.Prune(recovery, KeptVersions);
     }
 
     /// <summary>Reads the configuration again, which must still be the observed one.</summary>
-    private async Task<InstalledFile?> Current(string path, InstalledFile? observed, CancellationToken cancellationToken)
+    private async Task<InstalledFile?> Current(string path, InstalledFile? observed, CancellationToken ct)
     {
-        var current = await InstalledFile.ReadAndTidy(path, cancellationToken).ConfigureAwait(false);
+        var current = await InstalledFile.ReadAndTidy(path, ct).ConfigureAwait(false);
         return InstalledFile.AreSame(current, observed) ? current : throw Changed();
     }
 
-    private void Create(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    private void Create(string path, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
-        if (!SecureFile.TryCreate(path, content.Span, cancellationToken))
+        if (!SecureFile.TryCreate(path, content.Span, ct))
         {
             throw Changed();
         }

@@ -17,13 +17,13 @@ internal sealed class GuestKeyStep(GuestRun run) : GuestStep("key", run)
             : StepObservation.Changes([StepGuard.Change($"create the SSH key {Run.Declaration.Access.Directory}/ssh_ed25519", ChangePrivilege.Unprivileged, Create)]);
     }
 
-    private async Task Create(CancellationToken cancellationToken)
+    private async Task Create(CancellationToken ct)
     {
         // WHY: This creates the directories closed to others and keeps them open and locked until the key is there. ssh-keygen never replaces a key without an answer.
         using var location = HomeLocation.Create(Run.Files.Key);
         await Run.Programs.Read(
             "The creation of the SSH key",
             [Program, "-q", "-t", "ed25519", "-N", string.Empty, "-C", $"guest-{Run.Declaration.Name}-host", "-f", Run.Files.KeyPath],
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 }

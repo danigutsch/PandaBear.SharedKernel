@@ -21,9 +21,9 @@ internal sealed class GuestEndpoint(GuestVmDeclaration guest, WorkstationHost ho
     /// The host key is not recorded, the host has no private key of its own, or the bridge does not have exactly one IPv4 address.
     /// </exception>
     /// <exception cref="IOException">The record cannot be read.</exception>
-    public async Task<SshTarget> Target(CancellationToken cancellationToken)
+    public async Task<SshTarget> Target(CancellationToken ct)
     {
-        var record = await HomeWrite.Observe(_files.Record, cancellationToken).ConfigureAwait(false)
+        var record = await HomeWrite.Observe(_files.Record, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{_files.DisplayName} does not exist, so the SSH host key of the guest is unknown. {Unsent} {Record}");
         var address = Address();
         var port = guest.Guest.SshPort;
@@ -46,11 +46,11 @@ internal sealed class GuestEndpoint(GuestVmDeclaration guest, WorkstationHost ho
     /// <summary>Checks that the guest accepts a connection.</summary>
     /// <exception cref="InvalidOperationException">The host does not allow the connection.</exception>
     /// <exception cref="TimeoutException">The guest does not answer.</exception>
-    public async Task Probe(SshTarget target, CancellationToken cancellationToken)
+    public async Task Probe(SshTarget target, CancellationToken ct)
     {
         try
         {
-            await host.ProbeGuest(guest.Network.Bridge, target.Address.ToString(), target.Port, cancellationToken).ConfigureAwait(false);
+            await host.ProbeGuest(guest.Network.Bridge, target.Address.ToString(), target.Port, ct).ConfigureAwait(false);
         }
         catch (IOException exception)
         {

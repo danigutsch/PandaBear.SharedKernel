@@ -12,21 +12,21 @@ internal sealed class GuestProxyAddress(GuestRun run)
 
     /// <summary>Checks the address with the state of the host, before a rule opens it.</summary>
     /// <param name="network">The addresses, or <see langword="null"/> without a bridge.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>Whether the listener can belong to the proxy or to the default service, for a check right before the change.</returns>
     /// <exception cref="InvalidOperationException">Another program listens there.</exception>
-    public async Task<bool> Check(GuestNetwork? network, CancellationToken cancellationToken)
+    public async Task<bool> Check(GuestNetwork? network, CancellationToken ct)
     {
         var programs = run.Programs.Files;
         GuestProxyFiles proxy = new(run.Declaration.Name);
-        var other = await programs.State(DefaultUnit, cancellationToken).ConfigureAwait(false);
+        var other = await programs.State(DefaultUnit, ct).ConfigureAwait(false);
         var mayListen = other.IsRunning
             || (network is not null
                 && !OperatingSystem.IsWindows()
                 && IsOwn(
                     network,
-                    await programs.State(proxy.Unit, cancellationToken).ConfigureAwait(false),
-                    await InstalledFile.ReadSystem(Path.Join(run.Programs.SystemRoot, proxy.ConfigurationPath), cancellationToken).ConfigureAwait(false)));
+                    await programs.State(proxy.Unit, ct).ConfigureAwait(false),
+                    await InstalledFile.ReadSystem(Path.Join(run.Programs.SystemRoot, proxy.ConfigurationPath), ct).ConfigureAwait(false)));
         RequireFree(network, mayListen);
         return mayListen;
     }

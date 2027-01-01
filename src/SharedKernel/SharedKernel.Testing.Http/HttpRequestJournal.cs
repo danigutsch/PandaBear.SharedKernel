@@ -35,14 +35,14 @@ internal sealed class HttpRequestJournal
 
     /// <summary>Buffers the request body, records the request and returns its capture.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
-    public async Task<CapturedHttpRequest> Record(HttpRequestMessage request, CancellationToken cancellationToken)
+    public async Task<CapturedHttpRequest> Record(HttpRequestMessage request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         // WHY: ReadAsStringAsync buffers the content, so later handlers can read it again.
         var body = request.Content is null
             ? null
-            : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            : await request.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
 
         return Add(request, body);
     }
@@ -50,19 +50,19 @@ internal sealed class HttpRequestJournal
     /// <summary>Buffers the request body synchronously, records the request and returns its capture.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
     [RuleExemption(RuleIds.SKSTYLE036, "The synchronous HttpMessageHandler.Send calls this, and HttpContent reads its text with the declared character set only through a task.")]
-    public CapturedHttpRequest RecordFromSend(HttpRequestMessage request, CancellationToken cancellationToken)
+    public CapturedHttpRequest RecordFromSend(HttpRequestMessage request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         // WORKAROUND: HttpContent has no synchronous buffering API; reading through the buffering path keeps the content re-readable.
-        var body = request.Content?.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
+        var body = request.Content?.ReadAsStringAsync(ct).GetAwaiter().GetResult();
 
         return Add(request, body);
     }
 
     /// <summary>Completes once at least <paramref name="count"/> requests are recorded.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="count"/> is less than 1.</exception>
-    public Task<IReadOnlyList<CapturedHttpRequest>> WaitFor(int count, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<CapturedHttpRequest>> WaitFor(int count, CancellationToken ct)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
 
@@ -75,7 +75,7 @@ internal sealed class HttpRequestJournal
 
             var completion = new TaskCompletionSource<IReadOnlyList<CapturedHttpRequest>>(TaskCreationOptions.RunContinuationsAsynchronously);
             _waiters.Add((count, completion));
-            return completion.Task.WaitAsync(cancellationToken);
+            return completion.Task.WaitAsync(ct);
         }
     }
 

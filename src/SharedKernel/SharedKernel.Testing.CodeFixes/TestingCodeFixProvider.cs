@@ -75,9 +75,7 @@ public sealed partial class TestingCodeFixProvider : CodeFixProvider
                 && AssertionDelegateInlining.TryRewrite(model, invocation, context.CancellationToken, out var declaration, out var replacement)
                 && declaration is not null && replacement is not null)
             {
-                var tracked = syntaxRoot.TrackNodes(invocation, declaration);
-                var updated = tracked.ReplaceNode(tracked.GetCurrentNode(invocation)!, replacement.WithAdditionalAnnotations(Formatter.Annotation));
-                updated = updated.RemoveNode(updated.GetCurrentNode(declaration)!, SyntaxRemoveOptions.KeepExteriorTrivia)!;
+                var updated = InlineDelegate(syntaxRoot, invocation, declaration, replacement);
                 context.RegisterCodeFix(CodeAction.Create(
                     "Inline one-use assertion delegate",
                     _ => Task.FromResult(document.WithSyntaxRoot(updated)),

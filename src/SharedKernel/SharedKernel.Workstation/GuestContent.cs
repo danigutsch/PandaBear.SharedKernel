@@ -21,16 +21,16 @@ internal sealed record GuestContent(IReadOnlyList<string> Domains, ReadOnlyMemor
     /// </summary>
     /// <param name="root">The absolute root of the repository, without links in its path.</param>
     /// <param name="declaration">The guest.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">A file is not what the declaration says, or another account can change it.</exception>
     /// <exception cref="IOException">A file is a link or cannot be read.</exception>
     [SupportedOSPlatform("linux")]
-    public static async Task<GuestContent> Read(string root, GuestVmDeclaration declaration, CancellationToken cancellationToken)
+    public static async Task<GuestContent> Read(string root, GuestVmDeclaration declaration, CancellationToken ct)
     {
         List<string> domains = [.. declaration.Proxy.AllowedDomains];
         foreach (var file in declaration.Proxy.DomainFiles)
         {
-            domains.AddRange(ReadDomains(file, await ReadSource(root, file.File, cancellationToken).ConfigureAwait(false)));
+            domains.AddRange(ReadDomains(file, await ReadSource(root, file.File, ct).ConfigureAwait(false)));
         }
 
         if (domains.Count == 0)
@@ -41,7 +41,7 @@ internal sealed record GuestContent(IReadOnlyList<string> Domains, ReadOnlyMemor
         List<ReadOnlyMemory<byte>> includes = [];
         foreach (var include in declaration.Guest.Includes)
         {
-            var source = await ReadSource(root, include.Source, cancellationToken).ConfigureAwait(false);
+            var source = await ReadSource(root, include.Source, ct).ConfigureAwait(false);
             includes.Add(AuthorizedKeysText.Digest(source.Span) == include.Sha256
                 ? source
                 : throw new InvalidOperationException($"{include.Source} does not have the SHA-256 that guestVm.guest.includes declares."));
@@ -49,7 +49,7 @@ internal sealed record GuestContent(IReadOnlyList<string> Domains, ReadOnlyMemor
 
         GuestContent content = new(
             [.. domains.Distinct(StringComparer.Ordinal)],
-            await ReadSource(root, declaration.Guest.CloudInit, cancellationToken).ConfigureAwait(false),
+            await ReadSource(root, declaration.Guest.CloudInit, ct).ConfigureAwait(false),
             includes);
         _ = content.Render(declaration, SampleNetwork, "ssh-ed25519 AAAA");
         return content;
@@ -99,8 +99,8 @@ internal sealed record GuestContent(IReadOnlyList<string> Domains, ReadOnlyMemor
         '\n', text.TrimEnd().Split('\n').Select(line => line.TrimEnd('\r') is { Length: > 0 } content ? new string(' ', indent) + content : string.Empty));
 
     [SupportedOSPlatform("linux")]
-    private static async Task<ReadOnlyMemory<byte>> ReadSource(string root, string file, CancellationToken cancellationToken) =>
-        await TrustedSource.Read(root, RepositoryPath.Parse(file), cancellationToken).ConfigureAwait(false);
+    private static async Task<ReadOnlyMemory<byte>> ReadSource(string root, string file, CancellationToken ct) =>
+        await TrustedSource.Read(root, RepositoryPath.Parse(file), ct).ConfigureAwait(false);
 
     private static string[] ReadDomains(GuestDomainFile file, ReadOnlyMemory<byte> content)
     {

@@ -28,27 +28,27 @@ public sealed class WslHealthCheck
     public string SystemRoot { get; init; } = "/";
 
     /// <summary>Checks every condition. One that cannot be observed is a problem too, and the others are still checked.</summary>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>The problems, or an empty list for a healthy distribution.</returns>
     /// <exception cref="InvalidOperationException">The host is not a WSL distribution.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task<IReadOnlyList<string>> Run(CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public async Task<IReadOnlyList<string>> Run(CancellationToken ct)
     {
-        await WslHost.Require(SystemRoot, cancellationToken).ConfigureAwait(false);
+        await WslHost.Require(SystemRoot, ct).ConfigureAwait(false);
         List<string> problems = [];
         if (_declaration.Health?.Processors is { } processors)
         {
-            await Observe("The number of processors", async () => await Processors(processors, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+            await Observe("The number of processors", async () => await Processors(processors, ct).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
         if (_declaration.Health is { MinMemoryKiB: not null } or { MaxMemoryKiB: not null })
         {
-            await Observe("The memory", async () => await Memory(_declaration.Health, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+            await Observe("The memory", async () => await Memory(_declaration.Health, ct).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
         if (_declaration.Journal.Count > 0)
         {
-            await Observe("The limits of the journal", async () => await Journal(cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+            await Observe("The limits of the journal", async () => await Journal(ct).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
         return problems.AsReadOnly();
@@ -69,16 +69,16 @@ public sealed class WslHealthCheck
         }
     }
 
-    private async Task<string?> Processors(int declared, CancellationToken cancellationToken)
+    private async Task<string?> Processors(int declared, CancellationToken ct)
     {
-        var output = await HostProgram.Output(_runner, HostProgram.StartInfo("/usr/bin/nproc"), "nproc", cancellationToken).ConfigureAwait(false);
+        var output = await HostProgram.Output(_runner, HostProgram.StartInfo("/usr/bin/nproc"), "nproc", ct).ConfigureAwait(false);
         var actual = Number(output.Trim());
         return actual == declared ? null : string.Create(CultureInfo.InvariantCulture, $"The distribution has {actual} processors, and {declared} are declared.");
     }
 
-    private async Task<string?> Memory(WslHealthDeclaration declared, CancellationToken cancellationToken)
+    private async Task<string?> Memory(WslHealthDeclaration declared, CancellationToken ct)
     {
-        var lines = await File.ReadAllLinesAsync(Path.Join(SystemRoot, "proc/meminfo"), cancellationToken).ConfigureAwait(false);
+        var lines = await File.ReadAllLinesAsync(Path.Join(SystemRoot, "proc/meminfo"), ct).ConfigureAwait(false);
         var fields = lines.Where(static line => line.StartsWith("MemTotal:", StringComparison.Ordinal))
             .Select(static line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToArray();
         if (fields is not [["MemTotal:", var number, "kB"]])
@@ -92,9 +92,9 @@ public sealed class WslHealthCheck
             : null;
     }
 
-    private async Task<string?> Journal(CancellationToken cancellationToken)
+    private async Task<string?> Journal(CancellationToken ct)
     {
-        var effective = await JournalLimits.Effective(_runner, SystemRoot, cancellationToken).ConfigureAwait(false);
+        var effective = await JournalLimits.Effective(_runner, SystemRoot, ct).ConfigureAwait(false);
         var differences = JournalLimits.Differences(_declaration.Journal, effective);
         return differences.Length == 0 ? null : $"These limits of the journal differ from the declaration: {string.Join(", ", differences)}.";
     }

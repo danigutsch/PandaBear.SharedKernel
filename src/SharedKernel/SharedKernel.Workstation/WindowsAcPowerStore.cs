@@ -79,10 +79,10 @@ public sealed partial class WindowsAcPowerStore : IAcPowerStore
     }
 
     /// <inheritdoc />
-    public async Task ActivateCurrent(CancellationToken cancellationToken)
+    public async Task ActivateCurrent(CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo(Path.Join(Environment.SystemDirectory, "powercfg.exe"), "/setactive", "SCHEME_CURRENT");
-        await HostProgram.Output(_runner, startInfo, "powercfg /setactive", cancellationToken).ConfigureAwait(false);
+        await HostProgram.Output(_runner, startInfo, "powercfg /setactive", ct).ConfigureAwait(false);
     }
 
     private static void Check(uint code)

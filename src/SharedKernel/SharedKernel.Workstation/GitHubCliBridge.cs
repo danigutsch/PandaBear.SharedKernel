@@ -45,28 +45,28 @@ public sealed class GitHubCliBridge
 
     /// <summary>Checks the arguments and prepares the program that runs them.</summary>
     /// <param name="arguments">The arguments of the GitHub CLI.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <returns>The program that must take the place of this process.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="arguments"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// The arguments are refused, a program cannot be used, the runtime directory is not private, or the keyring has no login for the host. The
     /// message never has the output of a program, which could hold the token.
     /// </exception>
-    public async Task<GitHubCliLaunch> Prepare(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    public async Task<GitHubCliLaunch> Prepare(IReadOnlyList<string> arguments, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         var isAuthentication = new GitHubCliArguments(_declaration.Host).IsAuthentication(arguments);
         var environment = Variables.ToDictionary(static name => name, static _ => (string?)null, StringComparer.Ordinal);
-        var credentialCli = await Executable("credentialCli", _declaration.CredentialCli, cancellationToken).ConfigureAwait(false);
+        var credentialCli = await Executable("credentialCli", _declaration.CredentialCli, ct).ConfigureAwait(false);
         if (isAuthentication)
         {
             return new GitHubCliLaunch(credentialCli, environment, ownerOnlyFiles: false);
         }
 
-        var cli = await Executable("cli", _declaration.Cli, cancellationToken).ConfigureAwait(false);
-        environment["GH_CONFIG_DIR"] = await PrivateConfiguration(cancellationToken).ConfigureAwait(false);
+        var cli = await Executable("cli", _declaration.Cli, ct).ConfigureAwait(false);
+        environment["GH_CONFIG_DIR"] = await PrivateConfiguration(ct).ConfigureAwait(false);
         environment["GH_HOST"] = _declaration.Host;
-        environment[TokenVariable(_declaration.Host)] = await Token(credentialCli, cancellationToken).ConfigureAwait(false);
+        environment[TokenVariable(_declaration.Host)] = await Token(credentialCli, ct).ConfigureAwait(false);
         return new GitHubCliLaunch(cli, environment, ownerOnlyFiles: true);
     }
 
@@ -74,10 +74,10 @@ public sealed class GitHubCliBridge
     private static string TokenVariable(string host) =>
         host is "github.com" or "github.localhost" || host.EndsWith(".ghe.com", StringComparison.Ordinal) ? "GH_TOKEN" : "GH_ENTERPRISE_TOKEN";
 
-    private async Task<string> Executable(string property, string declared, CancellationToken cancellationToken)
+    private async Task<string> Executable(string property, string declared, CancellationToken ct)
     {
         var path = Resolve(declared);
-        if (!File.Exists(path) || !await Test(cancellationToken, "-x", path).ConfigureAwait(false))
+        if (!File.Exists(path) || !await Test(ct, "-x", path).ConfigureAwait(false))
         {
             throw new InvalidOperationException($"The program of {property} does not exist or cannot be executed.");
         }
@@ -85,7 +85,7 @@ public sealed class GitHubCliBridge
         string?[] wrappers = [_declaration.Shim is { } shim ? Resolve(shim) : null, Environment.ProcessPath];
         foreach (var wrapper in wrappers.OfType<string>())
         {
-            if (await Test(cancellationToken, path, "-ef", wrapper).ConfigureAwait(false))
+            if (await Test(ct, path, "-ef", wrapper).ConfigureAwait(false))
             {
                 throw new InvalidOperationException($"The program of {property} is the file that starts the bridge.");
             }
@@ -98,7 +98,7 @@ public sealed class GitHubCliBridge
     /// Returns a path for the configuration of the GitHub CLI that does not exist, so no stored login of the account is used, in a directory
     /// that only the account can write.
     /// </summary>
-    private async Task<string> PrivateConfiguration(CancellationToken cancellationToken)
+    private async Task<string> PrivateConfiguration(CancellationToken ct)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -109,7 +109,7 @@ public sealed class GitHubCliBridge
             || !Path.IsPathFullyQualified(runtime)
             || !Directory.Exists(runtime)
             || (File.GetUnixFileMode(runtime) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0
-            || !await Test(cancellationToken, "-O", runtime).ConfigureAwait(false))
+            || !await Test(ct, "-O", runtime).ConfigureAwait(false))
         {
             throw new InvalidOperationException("XDG_RUNTIME_DIR must name a directory that belongs to the account and that no other account can write.");
         }
@@ -128,14 +128,14 @@ public sealed class GitHubCliBridge
         return configuration;
     }
 
-    private async Task<string> Token(string credentialCli, CancellationToken cancellationToken)
+    private async Task<string> Token(string credentialCli, CancellationToken ct)
     {
         // WHY: One query selects the active account, where its token is stored, and the token, so they cannot belong to different accounts.
         var filter = $".hosts[\"{_declaration.Host}\"][] | select(.active == true and .tokenSource == \"keyring\") | .token";
         var startInfo = HostProgram.StartInfo(
             credentialCli, "auth", "status", "--hostname", _declaration.Host, "--json", "hosts", "--show-token", "--jq", filter);
         ProcessEnvironment.Remove(startInfo, Variables);
-        var output = await RunQuietly(startInfo, cancellationToken).ConfigureAwait(false);
+        var output = await RunQuietly(startInfo, ct).ConfigureAwait(false);
         var token = output?.ExitCode == 0 ? output.StandardOutput.TrimEnd('\r', '\n') : string.Empty;
         return IsToken(token)
             ? token
@@ -145,15 +145,15 @@ public sealed class GitHubCliBridge
     private static bool IsToken(string value) =>
         value.Length is > 0 and <= MaxTokenLength && value != "null" && value.All(static character => character is > ' ' and <= '~');
 
-    private async Task<bool> Test(CancellationToken cancellationToken, params string[] arguments) =>
-        await RunQuietly(HostProgram.StartInfo("/usr/bin/test", arguments), cancellationToken).ConfigureAwait(false) is { ExitCode: 0 };
+    private async Task<bool> Test(CancellationToken ct, params string[] arguments) =>
+        await RunQuietly(HostProgram.StartInfo("/usr/bin/test", arguments), ct).ConfigureAwait(false) is { ExitCode: 0 };
 
     /// <summary>Runs a program and returns <see langword="null"/> when it cannot run, without the reason, which could hold its output.</summary>
-    private async Task<ProcessOutput?> RunQuietly(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    private async Task<ProcessOutput?> RunQuietly(ProcessStartInfo startInfo, CancellationToken ct)
     {
         try
         {
-            return await _runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+            return await _runner.Run(startInfo, null, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (StepGuard.IsHostFailure(exception))
         {

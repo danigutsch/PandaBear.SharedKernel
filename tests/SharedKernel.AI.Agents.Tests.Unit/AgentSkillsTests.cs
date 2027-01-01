@@ -89,10 +89,9 @@ public sealed class AgentSkillsTests
         var sandbox = new FakeSandbox(static _ => throw new InvalidOperationException("Podman is missing."));
         session.Assignment = session.Assignment with { Skills = new AgentSkills(files.Root, sandbox, FakeSandbox.Shell) };
         session.Model.Answers(SkillFiles.Call()).Answers(new TextContent("Done."));
-        Func<Task> run = async () => await session.Run();
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await session.Run());
 
         // Assert
         exception.Message.ShouldBe("Podman is missing.");

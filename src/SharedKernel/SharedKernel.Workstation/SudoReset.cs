@@ -21,19 +21,19 @@ internal static class SudoReset
     /// <param name="observer">Runs the read-only program that looks for <c>sudo</c>.</param>
     /// <param name="changer">Runs <c>sudo</c>.</param>
     /// <param name="systemRoot">The directory that holds the files of the system.</param>
-    /// <param name="cancellationToken">Cancels the work. A canceled token would leave the credentials in place.</param>
-    public static async Task<string?> Run(IProcessRunner observer, IProcessRunner changer, string systemRoot, CancellationToken cancellationToken) =>
-        await Find(observer, systemRoot, cancellationToken).ConfigureAwait(false) == SudoPresence.CanElevate
-            ? await Forget(changer, cancellationToken).ConfigureAwait(false)
+    /// <param name="ct">Cancels the work. A canceled token would leave the credentials in place.</param>
+    public static async Task<string?> Run(IProcessRunner observer, IProcessRunner changer, string systemRoot, CancellationToken ct) =>
+        await Find(observer, systemRoot, ct).ConfigureAwait(false) == SudoPresence.CanElevate
+            ? await Forget(changer, ct).ConfigureAwait(false)
             : null;
 
     /// <summary>Returns whether <c>sudo</c> can elevate a program of this process. What cannot be read counts as a <c>sudo</c> that can.</summary>
     /// <param name="observer">Runs <c>stat</c>.</param>
     /// <param name="systemRoot">The directory that holds the files of the system.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    public static async Task<SudoPresence> Find(IProcessRunner observer, string systemRoot, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the read.</param>
+    public static async Task<SudoPresence> Find(IProcessRunner observer, string systemRoot, CancellationToken ct)
     {
-        if (await HasNoNewPrivileges(systemRoot, cancellationToken).ConfigureAwait(false))
+        if (await HasNoNewPrivileges(systemRoot, ct).ConfigureAwait(false))
         {
             return SudoPresence.CannotElevate;
         }
@@ -41,7 +41,7 @@ internal static class SudoReset
         ProcessOutput output;
         try
         {
-            output = await observer.Run(HostProgram.StartInfo(Stat, "--format=%f", "--", Sudo), null, cancellationToken).ConfigureAwait(false);
+            output = await observer.Run(HostProgram.StartInfo(Stat, "--format=%f", "--", Sudo), null, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {
@@ -59,12 +59,12 @@ internal static class SudoReset
 
     /// <summary>Runs <c>sudo -k</c>, or returns why it failed.</summary>
     /// <param name="changer">Runs <c>sudo</c>.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
-    public static async Task<string?> Forget(IProcessRunner changer, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the work.</param>
+    public static async Task<string?> Forget(IProcessRunner changer, CancellationToken ct)
     {
         try
         {
-            _ = await HostProgram.Output(changer, HostProgram.StartInfo(Sudo, "-k"), "sudo", cancellationToken).ConfigureAwait(false);
+            _ = await HostProgram.Output(changer, HostProgram.StartInfo(Sudo, "-k"), "sudo", ct).ConfigureAwait(false);
             return null;
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
@@ -96,11 +96,11 @@ internal static class SudoReset
     }
 
     /// <summary>Reports whether Linux lets no program of this process gain rights, as a container with <c>no-new-privileges</c> does. A process cannot undo it.</summary>
-    private static async Task<bool> HasNoNewPrivileges(string systemRoot, CancellationToken cancellationToken)
+    private static async Task<bool> HasNoNewPrivileges(string systemRoot, CancellationToken ct)
     {
         try
         {
-            var lines = await File.ReadAllLinesAsync(Path.Join(systemRoot, "proc/self/status"), cancellationToken).ConfigureAwait(false);
+            var lines = await File.ReadAllLinesAsync(Path.Join(systemRoot, "proc/self/status"), ct).ConfigureAwait(false);
             return lines.Any(static line => line.StartsWith("NoNewPrivs:", StringComparison.Ordinal) && line.EndsWith("\t1", StringComparison.Ordinal));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

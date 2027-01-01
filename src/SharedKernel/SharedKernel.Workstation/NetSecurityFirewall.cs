@@ -83,7 +83,7 @@ internal sealed class NetSecurityFirewall(HyperVFirewallDeclaration declaration,
             RemoteAddresses: declaration.RemoteAddresses),
         cancellationToken).ConfigureAwait(false);
 
-    private async Task<string> Invoke(NetSecurityRequest request, CancellationToken cancellationToken)
+    private async Task<string> Invoke(NetSecurityRequest request, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo(Shell, "-NoProfile", "-NonInteractive", "-Command", Bridge);
         startInfo.WorkingDirectory = Environment.SystemDirectory;
@@ -92,6 +92,6 @@ internal sealed class NetSecurityFirewall(HyperVFirewallDeclaration declaration,
         startInfo.Environment[ModuleVariable] = Module;
         startInfo.Environment[RequestVariable] = JsonSerializer.Serialize(request, NetSecurityJsonContext.Default.NetSecurityRequest);
         return await HostProgram.Output(
-            runner, startInfo, $"The {request.Operation} operation of the NetSecurity module", cancellationToken).ConfigureAwait(false);
+            runner, startInfo, $"The {request.Operation} operation of the NetSecurity module", ct).ConfigureAwait(false);
     }
 }

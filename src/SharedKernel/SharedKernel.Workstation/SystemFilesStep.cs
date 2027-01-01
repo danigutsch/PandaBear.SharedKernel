@@ -56,13 +56,13 @@ public sealed class SystemFilesStep : IConvergenceStep
     public string Name => "system-files";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
         OperatingSystem.IsLinux()
-            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            ? await ObserveLinux(ct).ConfigureAwait(false)
             : StepObservation.Blocked("This step needs Linux.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveLinux(CancellationToken ct)
     {
         if (_declaration.UpdateDconf && !File.Exists(Path.Join(SystemRoot, UpdateDconf[0])))
         {
@@ -70,13 +70,13 @@ public sealed class SystemFilesStep : IConvergenceStep
         }
 
         SystemFile.RequireDirectories(SystemRoot, Receipt);
-        var record = await InstalledFile.ReadSystem(Path.Join(SystemRoot, Receipt), cancellationToken).ConfigureAwait(false);
+        var record = await InstalledFile.ReadSystem(Path.Join(SystemRoot, Receipt), ct).ConfigureAwait(false);
         var accepted = record is null ? string.Empty : TemplateText.Decode(record.Content.Span);
         var known = accepted.Split('\n');
         List<SystemFile> files = [];
         foreach (var entry in _declaration.Files)
         {
-            files.Add(await Read(entry, known, cancellationToken).ConfigureAwait(false));
+            files.Add(await Read(entry, known, ct).ConfigureAwait(false));
         }
 
         var receipt = string.Concat(files.Select(static file => Line(file.Path, file.Content.Span) + "\n"));
@@ -90,7 +90,7 @@ public sealed class SystemFilesStep : IConvergenceStep
         SshListenerPrograms programs = new(_observer, _privileged, CommandLimit);
         SystemFilesChange change = new(changed, programs, SystemRoot, _runtimeDirectory)
         {
-            Activate = _declaration.UpdateDconf ? async token => await programs.Run(UpdateDconf, token).ConfigureAwait(false) : static _ => Task.CompletedTask,
+            Activate = _declaration.UpdateDconf ? async ct => await programs.Run(UpdateDconf, ct).ConfigureAwait(false) : static ct => Task.CompletedTask,
             Reactivation = _declaration.UpdateDconf ? [UpdateDconf] : [],
             Receipt = (Receipt, Encoding.UTF8.GetBytes(receipt)),
         };
@@ -99,15 +99,15 @@ public sealed class SystemFilesStep : IConvergenceStep
     }
 
     [SupportedOSPlatform("linux")]
-    private async Task<SystemFile> Read(SystemFileEntry entry, string[] known, CancellationToken cancellationToken)
+    private async Task<SystemFile> Read(SystemFileEntry entry, string[] known, CancellationToken ct)
     {
-        var source = await TrustedSource.Read(_root, RepositoryPath.Parse(entry.Source), cancellationToken).ConfigureAwait(false);
+        var source = await TrustedSource.Read(_root, RepositoryPath.Parse(entry.Source), ct).ConfigureAwait(false);
         if (source.IsEmpty)
         {
             throw new InvalidOperationException($"{entry.Source} is empty.");
         }
 
-        var file = await SystemFile.Read(_observer, SystemRoot, entry.Target, _ => source, cancellationToken).ConfigureAwait(false);
+        var file = await SystemFile.Read(_observer, SystemRoot, entry.Target, _ => source, ct).ConfigureAwait(false);
         var isForeign = file.Previous is { } previous
             && !previous.Content.Span.SequenceEqual(source.Span)
             && !known.Contains(Line(entry.Target, previous.Content.Span), StringComparer.Ordinal);

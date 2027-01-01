@@ -44,7 +44,7 @@ public sealed class InterceptedEndpointBindingTests
         var parse = new CSharpParseOptions(LanguageVersion.Preview)
             .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "Demo.Generated")]);
         var syntax = CSharpSyntaxTree.ParseText(source, parse, "/Routes.cs", cancellationToken: ct);
-        var compilation = AnalyzerTestHarness.CreateCompilation(source, string.Empty).RemoveAllSyntaxTrees().AddSyntaxTrees(syntax);
+        var compilation = AnalyzerTestHarness.CreateCompilation(source, string.Empty).WithoutTestFramework().RemoveAllSyntaxTrees().AddSyntaxTrees(syntax);
         var root = await syntax.GetRootAsync(ct);
         var invocation = root.DescendantNodes().OfType<InvocationExpressionSyntax>().ShouldHaveSingleItem();
         var model = compilation.GetSemanticModel(syntax);

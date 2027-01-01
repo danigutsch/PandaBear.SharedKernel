@@ -64,10 +64,9 @@ public sealed class ConnectionCheckTests
         using var handler = TestProviders.Answer("{}", HttpStatusCode.Unauthorized);
 
         // Act
-        var act = async () => await TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).CheckConnection(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ModelRequestException>(async () => await TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).CheckConnection(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<ModelRequestException>();
         exception.Problem.ShouldBe(ModelProblem.KeyRefused);
     }
 

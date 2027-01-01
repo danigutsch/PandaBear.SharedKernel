@@ -30,13 +30,13 @@ public sealed class PodmanPrune
     /// <summary>Checks that the engine is a local rootless one and, when asked, prunes one kind after another until one fails.</summary>
     /// <param name="remove">Whether to remove anything.</param>
     /// <param name="output">Receives the output of the prunes.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <returns>How the prune ended.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
-    public async Task<PodmanPruneReport> Run(bool remove, TextWriter output, CancellationToken cancellationToken)
+    public async Task<PodmanPruneReport> Run(bool remove, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
-        if (await Refusal(cancellationToken).ConfigureAwait(false) is { } refusal)
+        if (await Refusal(ct).ConfigureAwait(false) is { } refusal)
         {
             return new PodmanPruneReport(PodmanPruneOutcome.Refused, refusal);
         }
@@ -50,7 +50,7 @@ public sealed class PodmanPrune
         var filter = string.Create(CultureInfo.InvariantCulture, $"until={_declaration.OlderThanHours}h");
         foreach (var resource in _declaration.Resources)
         {
-            var failure = await Failure(resource, filter, output, cancellationToken).ConfigureAwait(false);
+            var failure = await Failure(resource, filter, output, ct).ConfigureAwait(false);
             if (failure is not null)
             {
                 return new PodmanPruneReport(PodmanPruneOutcome.Failed, failure);
@@ -60,12 +60,12 @@ public sealed class PodmanPrune
         return new PodmanPruneReport(PodmanPruneOutcome.Pruned);
     }
 
-    private async Task<string?> Refusal(CancellationToken cancellationToken)
+    private async Task<string?> Refusal(CancellationToken ct)
     {
         try
         {
             var rootless = await HostProgram.Output(
-                _runner, Podman("info", "--format", "{{.Host.Security.Rootless}}"), "podman info", cancellationToken).ConfigureAwait(false);
+                _runner, Podman("info", "--format", "{{.Host.Security.Rootless}}"), "podman info", ct).ConfigureAwait(false);
             return rootless.Trim() == "true" ? null : "Podman does not report a local rootless engine for this account.";
         }
         catch (Exception exception) when (StepGuard.IsHostFailure(exception))
@@ -74,11 +74,11 @@ public sealed class PodmanPrune
         }
     }
 
-    private async Task<string?> Failure(string resource, string filter, TextWriter output, CancellationToken cancellationToken)
+    private async Task<string?> Failure(string resource, string filter, TextWriter output, CancellationToken ct)
     {
         try
         {
-            var result = await _runner.Run(Podman(resource, "prune", "--force", "--filter", filter), output, cancellationToken).ConfigureAwait(false);
+            var result = await _runner.Run(Podman(resource, "prune", "--force", "--filter", filter), output, ct).ConfigureAwait(false);
             return result.ExitCode == 0 ? null : HostProgram.Failed($"podman {resource} prune", result).Message;
         }
         catch (Exception exception) when (StepGuard.IsHostFailure(exception))

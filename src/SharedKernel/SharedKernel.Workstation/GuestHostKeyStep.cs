@@ -29,20 +29,20 @@ internal sealed class GuestHostKeyStep(GuestRun run) : GuestStep("host-key", run
         var description = current is null
             ? $"record the SSH host key of the guest {name} in {file}, once the guest answers"
             : GuestHostKey.Change(name, file, Text(installed), current);
-        return StepObservation.Changes([Elevated(description, async token => await Record(network, installed, token).ConfigureAwait(false))]);
+        return StepObservation.Changes([Elevated(description, async ct => await Record(network, installed, ct).ConfigureAwait(false))]);
     }
 
     private static string? Text(InstalledFile? file) => file is null ? null : System.Text.Encoding.Latin1.GetString(file.Content.Span);
 
     private HomeWrite Write(InstalledFile? installed, string line) => new(Run.Files.Record, installed, TemplateText.Utf8.GetBytes(line), HomeFileAccess.OwnerOnly);
 
-    private async Task Record(GuestNetwork network, InstalledFile? installed, CancellationToken cancellationToken)
+    private async Task Record(GuestNetwork network, InstalledFile? installed, CancellationToken ct)
     {
         GuestFirstBoot boot = new(Run, _shell);
-        await boot.Wait(cancellationToken).ConfigureAwait(false);
-        var line = await Read(network, boot.Left(), cancellationToken).ConfigureAwait(false)
+        await boot.Wait(ct).ConfigureAwait(false);
+        var line = await Read(network, boot.Left(), ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"The guest {Run.Declaration.Name} did not return its SSH host key.");
-        await Write(installed, line).Apply(cancellationToken).ConfigureAwait(false);
+        await Write(installed, line).Apply(ct).ConfigureAwait(false);
 
         if (Text(installed) is { } recorded && recorded != line)
         {
@@ -55,8 +55,8 @@ internal sealed class GuestHostKeyStep(GuestRun run) : GuestStep("host-key", run
     }
 
     /// <summary>Returns the line for the present host key, or <see langword="null"/> without an answer.</summary>
-    private async Task<string?> Read(GuestNetwork network, TimeSpan limit, CancellationToken cancellationToken) =>
-        await _shell.Ask(limit, ["/usr/bin/cat", "/etc/ssh/ssh_host_ed25519_key.pub"], cancellationToken).ConfigureAwait(false) is { ExitCode: 0 } answer
+    private async Task<string?> Read(GuestNetwork network, TimeSpan limit, CancellationToken ct) =>
+        await _shell.Ask(limit, ["/usr/bin/cat", "/etc/ssh/ssh_host_ed25519_key.pub"], ct).ConfigureAwait(false) is { ExitCode: 0 } answer
             ? GuestHostKey.Line(network.GuestAddress, Run.Declaration.Guest.SshPort, answer.StandardOutput)
             : null;
 }

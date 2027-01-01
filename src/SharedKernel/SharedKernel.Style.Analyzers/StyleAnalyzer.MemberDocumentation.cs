@@ -113,6 +113,21 @@ public sealed partial class StyleAnalyzer
         return true;
     }
 
+    /// <summary>Returns whether other assemblies can reach the symbol.</summary>
+    /// <param name="symbol">The symbol to inspect.</param>
+    internal static bool IsVisibleOutsideAssembly(ISymbol symbol)
+    {
+        for (var current = symbol; current is not (null or INamespaceSymbol); current = current.ContainingType)
+        {
+            if (current.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // A symbol is in the internal surface when it is not private at any level but also not reachable from outside the assembly.
     private static bool IsInternalSurface(ISymbol symbol)
     {

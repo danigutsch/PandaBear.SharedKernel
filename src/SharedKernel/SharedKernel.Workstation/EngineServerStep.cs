@@ -44,7 +44,7 @@ public sealed class EngineServerStep : IConvergenceStep
         OperatingSystem.IsWindows() || InstalledFile.Status(path) is not { } status ? null : status.Type == UnixFileType.Socket;
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         if (IsRoot)
         {
@@ -56,15 +56,15 @@ public sealed class EngineServerStep : IConvergenceStep
         // WHY: A socket that is still active would start its service again.
         foreach (var unit in _declaration.ForbiddenUnits.OrderBy(static unit => unit.EndsWith(".service", StringComparison.Ordinal)))
         {
-            var status = await Status(unit, cancellationToken).ConfigureAwait(false);
-            await RequireNoOtherTrigger(unit, status, cancellationToken).ConfigureAwait(false);
+            var status = await Status(unit, ct).ConfigureAwait(false);
+            await RequireNoOtherTrigger(unit, status, ct).ConfigureAwait(false);
             if (!status.IsOff)
             {
-                changes.Add(StepGuard.Change($"stop and disable {unit}", ChangePrivilege.Unprivileged, async stop => await TurnOff(unit, stop).ConfigureAwait(false)));
+                changes.Add(StepGuard.Change($"stop and disable {unit}", ChangePrivilege.Unprivileged, async ct => await TurnOff(unit, ct).ConfigureAwait(false)));
             }
         }
 
-        if (!await IsServed(cancellationToken).ConfigureAwait(false))
+        if (!await IsServed(ct).ConfigureAwait(false))
         {
             changes.Add(StepGuard.Change($"offer the engine at {SocketPath()} with {Socket}", ChangePrivilege.Unprivileged, Serve));
         }
@@ -73,11 +73,11 @@ public sealed class EngineServerStep : IConvergenceStep
     }).ConfigureAwait(false);
 
     /// <summary>Checks that no unit outside the declaration can start a forbidden one. It is not turned off, because the declaration does not name it.</summary>
-    private async Task RequireNoOtherTrigger(string unit, EngineUnitStatus status, CancellationToken cancellationToken)
+    private async Task RequireNoOtherTrigger(string unit, EngineUnitStatus status, CancellationToken ct)
     {
         foreach (var trigger in status.Triggers.Except(_declaration.ForbiddenUnits, StringComparer.Ordinal))
         {
-            var other = await Status(trigger, cancellationToken).ConfigureAwait(false);
+            var other = await Status(trigger, ct).ConfigureAwait(false);
             if (!other.IsOff)
             {
                 throw new InvalidOperationException($"{trigger} can start {unit}. Add {trigger} to forbiddenUnits, or change it by hand.");
@@ -85,17 +85,17 @@ public sealed class EngineServerStep : IConvergenceStep
         }
     }
 
-    private async Task TurnOff(string unit, CancellationToken cancellationToken)
+    private async Task TurnOff(string unit, CancellationToken ct)
     {
-        await Command(["disable", "--now", unit], cancellationToken).ConfigureAwait(false);
-        var status = await Status(unit, cancellationToken).ConfigureAwait(false);
+        await Command(["disable", "--now", unit], ct).ConfigureAwait(false);
+        var status = await Status(unit, ct).ConfigureAwait(false);
         if (!status.IsOff)
         {
             throw new InvalidOperationException($"{unit} is still active or enabled. Check which unit starts it.");
         }
     }
 
-    private async Task Serve(CancellationToken cancellationToken)
+    private async Task Serve(CancellationToken ct)
     {
         if (IsSocket(SocketPath()) == false)
         {
@@ -103,9 +103,9 @@ public sealed class EngineServerStep : IConvergenceStep
         }
 
         // WHY: A unit that is active although its socket was removed listens again only after a restart.
-        var status = await Status(Socket, cancellationToken).ConfigureAwait(false);
-        await Command(status.IsRunning ? ["restart", Socket] : ["enable", "--now", Socket], cancellationToken).ConfigureAwait(false);
-        if (!await IsServed(cancellationToken).ConfigureAwait(false))
+        var status = await Status(Socket, ct).ConfigureAwait(false);
+        await Command(status.IsRunning ? ["restart", Socket] : ["enable", "--now", Socket], ct).ConfigureAwait(false);
+        if (!await IsServed(ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException($"{Socket} did not stay active. See journalctl --user --unit {Socket}.");
         }
@@ -113,10 +113,10 @@ public sealed class EngineServerStep : IConvergenceStep
 
     /// <summary>Reports whether the socket unit of Podman runs and its socket exists.</summary>
     /// <exception cref="InvalidOperationException">Podman is not installed, or its socket unit listens elsewhere.</exception>
-    private async Task<bool> IsServed(CancellationToken cancellationToken)
+    private async Task<bool> IsServed(CancellationToken ct)
     {
         var path = SocketPath();
-        var socket = await Status(Socket, cancellationToken).ConfigureAwait(false);
+        var socket = await Status(Socket, ct).ConfigureAwait(false);
         return socket["LoadState"] != "loaded" ? throw new InvalidOperationException($"The user manager has no {Socket}. Install Podman first.")
             : socket["Listen"] != path + " (Stream)" ? throw new InvalidOperationException($"{Socket} must listen only at {path}.")
             : socket.IsRunning && IsSocket(path) == true;
@@ -126,9 +126,9 @@ public sealed class EngineServerStep : IConvergenceStep
         ? Path.Join(directory, "podman", "podman.sock")
         : throw new InvalidOperationException("XDG_RUNTIME_DIR is not set, so the account has no systemd user manager.");
 
-    private async Task<EngineUnitStatus> Status(string unit, CancellationToken cancellationToken) =>
-        await EngineUnitStatus.Read(_runner, unit, cancellationToken).ConfigureAwait(false);
+    private async Task<EngineUnitStatus> Status(string unit, CancellationToken ct) =>
+        await EngineUnitStatus.Read(_runner, unit, ct).ConfigureAwait(false);
 
-    private async Task Command(string[] arguments, CancellationToken cancellationToken) => await HostProgram.Output(
-        _runner, HostProgram.StartInfo("/usr/bin/systemctl", ["--user", .. arguments]), $"systemctl --user {string.Join(' ', arguments)}", cancellationToken).ConfigureAwait(false);
+    private async Task Command(string[] arguments, CancellationToken ct) => await HostProgram.Output(
+        _runner, HostProgram.StartInfo("/usr/bin/systemctl", ["--user", .. arguments]), $"systemctl --user {string.Join(' ', arguments)}", ct).ConfigureAwait(false);
 }

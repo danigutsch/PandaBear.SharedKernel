@@ -33,10 +33,9 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(connectionString);
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(UmamiConnections.Key, StringComparison.Ordinal);
         exception.Message.ShouldNotContain("secret", StringComparison.OrdinalIgnoreCase);
         exception.Message.ShouldNotContain(connectionString, StringComparison.Ordinal);
@@ -90,10 +89,9 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, options => options.QueueCapacity = capacity);
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(PageViewOptions.QueueCapacity), StringComparison.Ordinal);
     }
 
@@ -107,10 +105,9 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, options => options.ShutdownTimeout = TimeSpan.FromSeconds(seconds));
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(PageViewOptions.ShutdownTimeout), StringComparison.Ordinal);
     }
 
@@ -125,10 +122,9 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, configureUmami: options => options.ClientIpHeader = header);
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.ClientIpHeader), StringComparison.Ordinal);
     }
 
@@ -142,10 +138,9 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, configureUmami: options => options.Retention = retention);
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.Retention), StringComparison.Ordinal);
         exception.Message.ShouldNotContain(retention.ToString(), StringComparison.Ordinal);
     }
@@ -159,10 +154,9 @@ public sealed class PageViewOptionsTests
             addTargets: pageViews => pageViews.Services.Configure<UmamiPageViewTargetOptions>(UmamiPageViewBuilderExtensions.DefaultConnectionName, options => options.RequireConsent = true));
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.RequireConsent), StringComparison.Ordinal);
         exception.Message.ShouldContain("AddUmami(configure: ...)", StringComparison.Ordinal);
     }
@@ -177,10 +171,9 @@ public sealed class PageViewOptionsTests
             addTargets: pageViews => pageViews.Services.Configure<UmamiPageViewTargetOptions>(UmamiPageViewBuilderExtensions.DefaultConnectionName, options => options.Retention = retention));
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.Retention), StringComparison.Ordinal);
         exception.Message.ShouldContain("AddUmami(configure: ...)", StringComparison.Ordinal);
         exception.Message.ShouldNotContain(retention.ToString(), StringComparison.Ordinal);
@@ -225,10 +218,9 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, options => options.Hostname = hostname);
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(PageViewOptions.Hostname), StringComparison.Ordinal);
     }
 
@@ -239,10 +231,9 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, addTargets: pageViews => pageViews.AddTarget(_ => new RecordingPageViewTarget("umami")));
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("umami", StringComparison.Ordinal);
     }
 

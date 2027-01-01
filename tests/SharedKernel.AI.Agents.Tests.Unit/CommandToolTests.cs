@@ -47,10 +47,9 @@ public sealed class CommandToolTests
         var sandbox = new FakeSandbox(static _ => throw new ArgumentException("The image must be pinned."));
         session.Assignment = session.Assignment with { Tools = [AgentTools.ForCommands(sandbox, FakeSandbox.Shell)] };
         session.Model.Answers(ScriptedModel.Call("1", "run_command", new() { ["command"] = "ls" }));
-        Func<Task> run = async () => await session.Run();
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await session.Run());
 
         // Assert
         exception.Message.ShouldBe("The sandbox is not set up correctly: The image must be pinned.");
@@ -65,10 +64,9 @@ public sealed class CommandToolTests
         // Arrange
         text = text == "long" ? new string('\u00e9', 61_440) : text;
         var sandbox = new FakeSandbox();
-        Func<Task> call = async () => await AgentTools.ForCommands(sandbox, FakeSandbox.Shell).InvokeAsync(new() { ["command"] = text }, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await call.ShouldThrow<AgentToolException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<AgentToolException>(async () => await AgentTools.ForCommands(sandbox, FakeSandbox.Shell).InvokeAsync(new() { ["command"] = text }, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(expected);

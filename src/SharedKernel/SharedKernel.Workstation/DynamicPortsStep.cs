@@ -61,9 +61,9 @@ internal sealed class DynamicPortsStep : IConvergenceStep
             : null;
 
     private PlannedChange Change(string family, string description) =>
-        StepGuard.Change(description, ChangePrivilege.Elevated, async token => await Write(family, token).ConfigureAwait(false));
+        StepGuard.Change(description, ChangePrivilege.Elevated, async ct => await Write(family, ct).ConfigureAwait(false));
 
-    private async Task Write(string family, CancellationToken cancellationToken)
+    private async Task Write(string family, CancellationToken ct)
     {
         // WHY: The persistent store also changes the range in use.
         _ = await Netsh.Run(
@@ -73,24 +73,24 @@ internal sealed class DynamicPortsStep : IConvergenceStep
                 "interface", family, "set", "dynamicportrange", "protocol=tcp", string.Create(CultureInfo.InvariantCulture, $"startport={_declaration.Start}"),
                 string.Create(CultureInfo.InvariantCulture, $"numberofports={_declaration.Count}"), $"store={Persistent}",
             ],
-            cancellationToken).ConfigureAwait(false);
-        if (await ReadActive(family, cancellationToken).ConfigureAwait(false) != Declared || await Read(family, Persistent, cancellationToken).ConfigureAwait(false) != Declared)
+            ct).ConfigureAwait(false);
+        if (await ReadActive(family, ct).ConfigureAwait(false) != Declared || await Read(family, Persistent, ct).ConfigureAwait(false) != Declared)
         {
             throw new InvalidOperationException($"Windows did not keep the dynamic TCP ports of {family}.");
         }
     }
 
-    private async Task<(int Start, int Count)> ReadActive(string family, CancellationToken cancellationToken) =>
-        await Read(family, "active", cancellationToken).ConfigureAwait(false) ?? throw NotUnderstood();
+    private async Task<(int Start, int Count)> ReadActive(string family, CancellationToken ct) =>
+        await Read(family, "active", ct).ConfigureAwait(false) ?? throw NotUnderstood();
 
     /// <summary>Reads a range, or <see langword="null"/> when the store has none, as the persistent one of a new Windows.</summary>
-    private async Task<(int Start, int Count)?> Read(string family, string store, CancellationToken cancellationToken)
+    private async Task<(int Start, int Count)?> Read(string family, string store, CancellationToken ct)
     {
         var output = await Netsh.Run(
             _runner,
             $"Reading the {store} dynamic TCP ports of {family}",
             ["interface", family, "show", "dynamicportrange", "protocol=tcp", $"store={store}"],
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
         // WHY: Windows translates the names of both values, so only their order and the colon identify them.
         int[] values = [.. HostProgram.Lines(output).Select(Value).OfType<int>()];

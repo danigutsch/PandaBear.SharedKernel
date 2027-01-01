@@ -38,7 +38,7 @@ SharedKernel.Workstation.LoopbackOrderDeclaration.PreferIpv4.get -> bool
 SharedKernel.Workstation.LoopbackOrderStep
 SharedKernel.Workstation.LoopbackOrderStep.LoopbackOrderStep(SharedKernel.Workstation.LoopbackOrderDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
 SharedKernel.Workstation.LoopbackOrderStep.Name.get -> string!
-SharedKernel.Workstation.LoopbackOrderStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.LoopbackOrderStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.WorkstationConfiguration.LoopbackOrder.get -> SharedKernel.Workstation.LoopbackOrderDeclaration?
 SharedKernel.Workstation.WorkstationSteps.LoopbackOrder() -> SharedKernel.Convergence.IConvergenceStep!
 const SharedKernel.Workstation.WorkstationConfiguration.RelativePath = ".config/sharedkernel-workstation.json" -> string!
@@ -50,10 +50,10 @@ SharedKernel.Workstation.AcPowerDeclaration.StandbySeconds.get -> uint
 SharedKernel.Workstation.AcPowerStep
 SharedKernel.Workstation.AcPowerStep.AcPowerStep(SharedKernel.Workstation.AcPowerDeclaration! declaration, SharedKernel.Workstation.IAcPowerStore! store) -> void
 SharedKernel.Workstation.AcPowerStep.Name.get -> string!
-SharedKernel.Workstation.AcPowerStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.AcPowerStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.GitHubCliBridge
 SharedKernel.Workstation.GitHubCliBridge.GitHubCliBridge(SharedKernel.Workstation.GitHubCliBridgeDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner, string! home, string? runtimeDirectory) -> void
-SharedKernel.Workstation.GitHubCliBridge.Prepare(System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.GitHubCliLaunch!>!
+SharedKernel.Workstation.GitHubCliBridge.Prepare(System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.GitHubCliLaunch!>!
 SharedKernel.Workstation.GitHubCliBridgeDeclaration
 SharedKernel.Workstation.GitHubCliBridgeDeclaration.Cli.get -> string!
 SharedKernel.Workstation.GitHubCliBridgeDeclaration.CredentialCli.get -> string!
@@ -82,9 +82,9 @@ SharedKernel.Workstation.HyperVFirewallStep.AssignedAddresses.get -> System.Func
 SharedKernel.Workstation.HyperVFirewallStep.AssignedAddresses.init -> void
 SharedKernel.Workstation.HyperVFirewallStep.HyperVFirewallStep(SharedKernel.Workstation.HyperVFirewallDeclaration! declaration, string! distribution, SharedKernel.Processes.IProcessRunner! runner) -> void
 SharedKernel.Workstation.HyperVFirewallStep.Name.get -> string!
-SharedKernel.Workstation.HyperVFirewallStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.HyperVFirewallStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.IAcPowerStore
-SharedKernel.Workstation.IAcPowerStore.ActivateCurrent(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.IAcPowerStore.ActivateCurrent(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Workstation.IAcPowerStore.ActiveScheme() -> System.Guid
 SharedKernel.Workstation.IAcPowerStore.NeedsActivation(System.Guid scheme) -> bool
 SharedKernel.Workstation.IAcPowerStore.Read(System.Guid scheme, System.Guid setting) -> uint
@@ -100,7 +100,7 @@ SharedKernel.Workstation.LanRouteStep
 SharedKernel.Workstation.LanRouteStep.LanRouteStep(SharedKernel.Workstation.LanRouteDeclaration! declaration, string! home, SharedKernel.Processes.IProcessRunner! runner, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.LanRouteStep.Name.get -> string!
 SharedKernel.Workstation.LanRouteStep.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Workstation.LanRouteStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.LanRouteStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.LanRouteStep.SystemRoot.get -> string!
 SharedKernel.Workstation.LanRouteStep.SystemRoot.init -> void
 SharedKernel.Workstation.LibvirtNetworksDeclaration
@@ -110,12 +110,12 @@ SharedKernel.Workstation.LibvirtNetworksDeclaration.Stopped.get -> System.Collec
 SharedKernel.Workstation.LibvirtNetworksStep
 SharedKernel.Workstation.LibvirtNetworksStep.LibvirtNetworksStep(SharedKernel.Workstation.LibvirtNetworksDeclaration! declaration, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.LibvirtNetworksStep.Name.get -> string!
-SharedKernel.Workstation.LibvirtNetworksStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.LibvirtNetworksStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.LibvirtNetworksStep.SystemRoot.get -> string!
 SharedKernel.Workstation.LibvirtNetworksStep.SystemRoot.init -> void
 SharedKernel.Workstation.PodmanPrune
 SharedKernel.Workstation.PodmanPrune.PodmanPrune(SharedKernel.Workstation.PodmanPruneDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
-SharedKernel.Workstation.PodmanPrune.Run(bool remove, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.PodmanPruneReport!>!
+SharedKernel.Workstation.PodmanPrune.Run(bool remove, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.PodmanPruneReport!>!
 SharedKernel.Workstation.PodmanPruneDeclaration
 SharedKernel.Workstation.PodmanPruneDeclaration.OlderThanHours.get -> int
 SharedKernel.Workstation.PodmanPruneDeclaration.PodmanPruneDeclaration(int olderThanHours, System.Collections.Generic.IReadOnlyList<string!>! resources) -> void
@@ -139,7 +139,7 @@ SharedKernel.Workstation.UfwRule.From.get -> string?
 SharedKernel.Workstation.UfwRule.UfwRule(string! port, string! action, System.Collections.Generic.IReadOnlyList<string!>? aliases = null, string? from = null) -> void
 SharedKernel.Workstation.UfwStep
 SharedKernel.Workstation.UfwStep.Name.get -> string!
-SharedKernel.Workstation.UfwStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.UfwStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.UfwStep.SystemRoot.get -> string!
 SharedKernel.Workstation.UfwStep.SystemRoot.init -> void
 SharedKernel.Workstation.UfwStep.UfwStep(SharedKernel.Workstation.UfwDeclaration! declaration, SharedKernel.Processes.IProcessRunner! privileged) -> void
@@ -149,10 +149,10 @@ SharedKernel.Workstation.UserUnitsDeclaration.Units.get -> System.Collections.Ge
 SharedKernel.Workstation.UserUnitsDeclaration.UserUnitsDeclaration(System.Collections.Generic.IReadOnlyList<string!>! units, System.Collections.Generic.IReadOnlyList<string!>? reloadUnits = null) -> void
 SharedKernel.Workstation.UserUnitsStep
 SharedKernel.Workstation.UserUnitsStep.Name.get -> string!
-SharedKernel.Workstation.UserUnitsStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.UserUnitsStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.UserUnitsStep.UserUnitsStep(SharedKernel.Workstation.UserUnitsDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
 SharedKernel.Workstation.WindowsAcPowerStore
-SharedKernel.Workstation.WindowsAcPowerStore.ActivateCurrent(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.WindowsAcPowerStore.ActivateCurrent(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Workstation.WindowsAcPowerStore.ActiveScheme() -> System.Guid
 SharedKernel.Workstation.WindowsAcPowerStore.NeedsActivation(System.Guid scheme) -> bool
 SharedKernel.Workstation.WindowsAcPowerStore.Read(System.Guid scheme, System.Guid setting) -> uint
@@ -168,7 +168,7 @@ SharedKernel.Workstation.WorkstationConfiguration.LibvirtNetworks.get -> SharedK
 SharedKernel.Workstation.WorkstationConfiguration.PodmanPrune.get -> SharedKernel.Workstation.PodmanPruneDeclaration?
 SharedKernel.Workstation.WorkstationConfiguration.Ufw.get -> SharedKernel.Workstation.UfwDeclaration?
 SharedKernel.Workstation.WorkstationConfiguration.UserUnits.get -> SharedKernel.Workstation.UserUnitsDeclaration?
-static SharedKernel.Workstation.WorkstationConfiguration.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConfiguration!>!
+static SharedKernel.Workstation.WorkstationConfiguration.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConfiguration!>!
 SharedKernel.Workstation.HomeFile
 SharedKernel.Workstation.HomeFile.Alias.get -> string?
 SharedKernel.Workstation.HomeFile.Executable.get -> bool
@@ -219,21 +219,21 @@ SharedKernel.Workstation.PrivateFilesDeclaration.PrivateFilesDeclaration(string!
 SharedKernel.Workstation.PrivateFilesDeclaration.Receipt.get -> string!
 SharedKernel.Workstation.PrivateFilesStep
 SharedKernel.Workstation.PrivateFilesStep.Name.get -> string!
-SharedKernel.Workstation.PrivateFilesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.PrivateFilesStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.PrivateFilesStep.PrivateFilesStep(SharedKernel.Workstation.PrivateFilesDeclaration! declaration, SharedKernel.Workstation.PrivateDocument! document, string! home, string? revision = null) -> void
-static SharedKernel.Workstation.PrivateFilesStep.IsDelivered(SharedKernel.Workstation.PrivateFilesDeclaration! declaration, string! home, string! revision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static SharedKernel.Workstation.PrivateFilesStep.IsDelivered(SharedKernel.Workstation.PrivateFilesDeclaration! declaration, string! home, string! revision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
 SharedKernel.Workstation.WorkstationConfiguration.PrivateFiles.get -> SharedKernel.Workstation.PrivateFilesDeclaration?
 SharedKernel.Workstation.HomeFilesStep
 SharedKernel.Workstation.HomeFilesStep.HomeFilesStep(SharedKernel.Workstation.HomeFilesDeclaration! declaration, string! assets, string! home, System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.Workstation.IHomeFileKind!>? kinds = null, string? runtimeDirectory = null, SharedKernel.Workstation.PrivateFilesDeclaration? privateFiles = null) -> void
 SharedKernel.Workstation.HomeFilesStep.Name.get -> string!
-SharedKernel.Workstation.HomeFilesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.HomeFilesStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.HomeLink
 SharedKernel.Workstation.HomeLink.HomeLink(string! name, string! target, bool mayBeMissing = false) -> void
 SharedKernel.Workstation.HomeLink.MayBeMissing.get -> bool
 SharedKernel.Workstation.HomeLink.Name.get -> string!
 SharedKernel.Workstation.HomeLink.Target.get -> string!
 SharedKernel.Workstation.IHomeFileKind
-SharedKernel.Workstation.IHomeFileKind.Render(SharedKernel.Workstation.HomeFileContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.ReadOnlyMemory<byte>>!
+SharedKernel.Workstation.IHomeFileKind.Render(SharedKernel.Workstation.HomeFileContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.ReadOnlyMemory<byte>>!
 SharedKernel.Workstation.WorkstationConfiguration.HomeFiles.get -> SharedKernel.Workstation.HomeFilesDeclaration?
 SharedKernel.Workstation.SshClientDeclaration
 SharedKernel.Workstation.SshClientDeclaration.Fragment.get -> string!
@@ -241,7 +241,7 @@ SharedKernel.Workstation.SshClientDeclaration.KnownHosts.get -> string!
 SharedKernel.Workstation.SshClientDeclaration.SshClientDeclaration(string! fragment, string! knownHosts) -> void
 SharedKernel.Workstation.SshClientStep
 SharedKernel.Workstation.SshClientStep.Name.get -> string!
-SharedKernel.Workstation.SshClientStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.SshClientStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.SshClientStep.SshClientStep(SharedKernel.Workstation.SshClientDeclaration! declaration, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SshHost!>! hosts, string! home) -> void
 SharedKernel.Workstation.SshHost
 SharedKernel.Workstation.SshHost.Alias.get -> string!
@@ -272,7 +272,7 @@ SharedKernel.Workstation.AuthorizedKeysDeclaration.Recovery.get -> string!
 SharedKernel.Workstation.AuthorizedKeysStep
 SharedKernel.Workstation.AuthorizedKeysStep.AuthorizedKeysStep(SharedKernel.Workstation.AuthorizedKeysDeclaration! declaration, SharedKernel.Workstation.InboundKeys! keys, string! device, string! home) -> void
 SharedKernel.Workstation.AuthorizedKeysStep.Name.get -> string!
-SharedKernel.Workstation.AuthorizedKeysStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.AuthorizedKeysStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.InboundKeys
 SharedKernel.Workstation.InboundKeys.AuthorizedKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.InboundKeys.AuthorizedKeys.init -> void
@@ -289,7 +289,7 @@ SharedKernel.Workstation.SshListenerDeclaration.Port.get -> int
 SharedKernel.Workstation.SshListenerDeclaration.SshListenerDeclaration(int port, string! account, string! hardening) -> void
 SharedKernel.Workstation.SshListenerStep
 SharedKernel.Workstation.SshListenerStep.Name.get -> string!
-SharedKernel.Workstation.SshListenerStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.SshListenerStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.SshListenerStep.SshListenerStep(SharedKernel.Workstation.SshListenerDeclaration! declaration, string! root, string! home, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.SshListenerStep.SystemRoot.get -> string!
 SharedKernel.Workstation.SshListenerStep.SystemRoot.init -> void
@@ -307,7 +307,7 @@ SharedKernel.Workstation.EngineClientDeclaration.User.get -> string!
 SharedKernel.Workstation.EngineClientStep
 SharedKernel.Workstation.EngineClientStep.EngineClientStep(SharedKernel.Workstation.EngineClientDeclaration! declaration, string! home, string? podman, SharedKernel.Processes.IProcessRunner! runner) -> void
 SharedKernel.Workstation.EngineClientStep.Name.get -> string!
-SharedKernel.Workstation.EngineClientStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.EngineClientStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.EngineClientStep.SystemRoot.get -> string!
 SharedKernel.Workstation.EngineClientStep.SystemRoot.init -> void
 SharedKernel.Workstation.EngineDeclaration
@@ -326,7 +326,7 @@ SharedKernel.Workstation.EngineServerDeclaration.ForbiddenUnits.get -> System.Co
 SharedKernel.Workstation.EngineServerStep
 SharedKernel.Workstation.EngineServerStep.EngineServerStep(SharedKernel.Workstation.EngineServerDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! runner) -> void
 SharedKernel.Workstation.EngineServerStep.Name.get -> string!
-SharedKernel.Workstation.EngineServerStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.EngineServerStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.WorkstationConfiguration.Engine.get -> SharedKernel.Workstation.EngineDeclaration?
 SharedKernel.Workstation.SystemFileEntry
 SharedKernel.Workstation.SystemFileEntry.Source.get -> string!
@@ -339,14 +339,14 @@ SharedKernel.Workstation.SystemFilesDeclaration.OtherTargets.get -> System.Colle
 SharedKernel.Workstation.SystemFilesDeclaration.UpdateDconf.get -> bool
 SharedKernel.Workstation.SystemFilesStep
 SharedKernel.Workstation.SystemFilesStep.Name.get -> string!
-SharedKernel.Workstation.SystemFilesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.SystemFilesStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.SystemFilesStep.SystemFilesStep(SharedKernel.Workstation.SystemFilesDeclaration! declaration, string! root, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.SystemFilesStep.SystemRoot.get -> string!
 SharedKernel.Workstation.SystemFilesStep.SystemRoot.init -> void
 SharedKernel.Workstation.WorkstationConfiguration.SystemFiles.get -> SharedKernel.Workstation.SystemFilesDeclaration?
 SharedKernel.Workstation.WslConfStep
 SharedKernel.Workstation.WslConfStep.Name.get -> string!
-SharedKernel.Workstation.WslConfStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.WslConfStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.WslConfStep.SystemRoot.get -> string!
 SharedKernel.Workstation.WslConfStep.SystemRoot.init -> void
 SharedKernel.Workstation.WslConfStep.WslConfStep(SharedKernel.Workstation.WslDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
@@ -357,9 +357,9 @@ SharedKernel.Workstation.WslDeclaration.Journal.get -> System.Collections.Generi
 SharedKernel.Workstation.WslDeclaration.WslDeclaration(System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>? conf = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? journal = null, SharedKernel.Workstation.WslHealthDeclaration? health = null, bool allowBootCommand = false, bool allowRootUser = false) -> void
 SharedKernel.Workstation.WslDeclaration.AllowRootUser.get -> bool
 SharedKernel.Workstation.WslDeclaration.AllowBootCommand.get -> bool
-static SharedKernel.Workstation.WorkstationConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConfiguration!>!
+static SharedKernel.Workstation.WorkstationConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConfiguration!>!
 SharedKernel.Workstation.WslHealthCheck
-SharedKernel.Workstation.WslHealthCheck.Run(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Workstation.WslHealthCheck.Run(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 SharedKernel.Workstation.WslHealthCheck.SystemRoot.get -> string!
 SharedKernel.Workstation.WslHealthCheck.SystemRoot.init -> void
 SharedKernel.Workstation.WslHealthCheck.WslHealthCheck(SharedKernel.Workstation.WslDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
@@ -371,13 +371,13 @@ SharedKernel.Workstation.WslHealthDeclaration.NotifyUser.get -> string?
 SharedKernel.Workstation.WslHealthDeclaration.Processors.get -> int?
 SharedKernel.Workstation.WslHealthDeclaration.WslHealthDeclaration(int? processors = null, long? minMemoryKiB = null, long? maxMemoryKiB = null, string? notifyAddress = null, string? notifyUser = null) -> void
 SharedKernel.Workstation.HttpNotifier
-SharedKernel.Workstation.HttpNotifier.Send(System.Collections.Generic.IReadOnlyList<string!>! problems, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.HttpNotifier.Send(System.Collections.Generic.IReadOnlyList<string!>! problems, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Workstation.HttpNotifier.HttpNotifier(SharedKernel.Workstation.NotificationRecipient! recipient, System.Net.Http.HttpMessageHandler? handler = null) -> void
 SharedKernel.Workstation.NotificationRecipient
 static SharedKernel.Workstation.NotificationRecipient.ParseDocument(System.ReadOnlySpan<byte> json, string? address, string? user, string! addressSetting) -> SharedKernel.Workstation.NotificationRecipient!
 SharedKernel.Workstation.WslJournalStep
 SharedKernel.Workstation.WslJournalStep.Name.get -> string!
-SharedKernel.Workstation.WslJournalStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.WslJournalStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.WslJournalStep.SystemRoot.get -> string!
 SharedKernel.Workstation.WslJournalStep.SystemRoot.init -> void
 SharedKernel.Workstation.WslJournalStep.WslJournalStep(SharedKernel.Workstation.WslDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
@@ -395,7 +395,7 @@ SharedKernel.Workstation.AccountDeclaration.LoginShell.get -> string?
 SharedKernel.Workstation.AccountStep
 SharedKernel.Workstation.AccountStep.AccountStep(SharedKernel.Workstation.AccountDeclaration! declaration, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.AccountStep.Name.get -> string!
-SharedKernel.Workstation.AccountStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.AccountStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.AccountStep.SystemRoot.get -> string!
 SharedKernel.Workstation.AccountStep.SystemRoot.init -> void
 SharedKernel.Workstation.CpuPackagesDeclaration
@@ -404,7 +404,7 @@ SharedKernel.Workstation.CpuPackagesDeclaration.Vendors.get -> System.Collection
 SharedKernel.Workstation.CpuPackagesStep
 SharedKernel.Workstation.CpuPackagesStep.CpuPackagesStep(SharedKernel.Workstation.CpuPackagesDeclaration! declaration, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.CpuPackagesStep.Name.get -> string!
-SharedKernel.Workstation.CpuPackagesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.CpuPackagesStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.CpuPackagesStep.SystemRoot.get -> string!
 SharedKernel.Workstation.CpuPackagesStep.SystemRoot.init -> void
 SharedKernel.Workstation.DconfDeclaration
@@ -413,7 +413,7 @@ SharedKernel.Workstation.DconfDeclaration.Settings.get -> System.Collections.Gen
 SharedKernel.Workstation.DconfStep
 SharedKernel.Workstation.DconfStep.DconfStep(SharedKernel.Workstation.DconfDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
 SharedKernel.Workstation.DconfStep.Name.get -> string!
-SharedKernel.Workstation.DconfStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.DconfStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.DconfStep.SystemRoot.get -> string!
 SharedKernel.Workstation.DconfStep.SystemRoot.init -> void
 SharedKernel.Workstation.MarkerFilesDeclaration
@@ -422,7 +422,7 @@ SharedKernel.Workstation.MarkerFilesDeclaration.Paths.get -> System.Collections.
 SharedKernel.Workstation.MarkerFilesStep
 SharedKernel.Workstation.MarkerFilesStep.MarkerFilesStep(SharedKernel.Workstation.MarkerFilesDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.MarkerFilesStep.Name.get -> string!
-SharedKernel.Workstation.MarkerFilesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.MarkerFilesStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.MarkerFilesStep.SystemRoot.get -> string!
 SharedKernel.Workstation.MarkerFilesStep.SystemRoot.init -> void
 SharedKernel.Workstation.SystemdDropInEntry
@@ -436,7 +436,7 @@ SharedKernel.Workstation.SystemdDropInsDeclaration.AcknowledgedUnits.get -> Syst
 SharedKernel.Workstation.SystemdDropInsDeclaration.SystemdDropInsDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemdDropInEntry!>! files, System.Collections.Generic.IReadOnlyList<string!>? acknowledgedUnits = null) -> void
 SharedKernel.Workstation.SystemdDropInsStep
 SharedKernel.Workstation.SystemdDropInsStep.Name.get -> string!
-SharedKernel.Workstation.SystemdDropInsStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.SystemdDropInsStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.SystemdDropInsStep.SystemRoot.get -> string!
 SharedKernel.Workstation.SystemdDropInsStep.SystemRoot.init -> void
 SharedKernel.Workstation.SystemdDropInsStep.SystemdDropInsStep(SharedKernel.Workstation.SystemdDropInsDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
@@ -447,7 +447,7 @@ SharedKernel.Workstation.WorkstationConverge.Assets.get -> string?
 SharedKernel.Workstation.WorkstationConverge.Assets.init -> void
 SharedKernel.Workstation.WorkstationConverge.Distribution.get -> string?
 SharedKernel.Workstation.WorkstationConverge.Distribution.init -> void
-SharedKernel.Workstation.WorkstationConverge.Run(bool apply, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConvergeReport!>!
+SharedKernel.Workstation.WorkstationConverge.Run(bool apply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConvergeReport!>!
 SharedKernel.Workstation.WorkstationConverge.WorkstationConverge(string! root, SharedKernel.Workstation.WorkstationHost! host) -> void
 SharedKernel.Workstation.WorkstationConvergeReport
 SharedKernel.Workstation.WorkstationConvergeReport.CredentialFailure.get -> string?
@@ -537,11 +537,11 @@ SharedKernel.Workstation.WorkstationConverge.ReadDocuments.get -> System.Func<Sh
 SharedKernel.Workstation.WorkstationConverge.ReadDocuments.init -> void
 SharedKernel.Workstation.WorkstationConvergeReport.NotCompared.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.GuestConnection
-SharedKernel.Workstation.GuestConnection.Relay(System.IO.Stream! input, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.GuestConnection.Relay(System.IO.Stream! input, System.IO.Stream! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Workstation.GuestTokenDelivery
 SharedKernel.Workstation.GuestTokenDelivery.AccessDirectory.get -> string!
-SharedKernel.Workstation.GuestTokenDelivery.Check(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Workstation.GuestTokenDelivery.Deliver(string! token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.GuestTokenDelivery.Check(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.GuestTokenDelivery.Deliver(string! token, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Workstation.GuestTokenDelivery.Permissions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.Workstation.GuestTokenDelivery.Repositories.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.GuestVmSteps
@@ -557,18 +557,18 @@ SharedKernel.Workstation.GitCredentialsDeclaration.Receipt.get -> string!
 SharedKernel.Workstation.GitCredentialsStep
 SharedKernel.Workstation.GitCredentialsStep.GitCredentialsStep(SharedKernel.Workstation.GitCredentialsDeclaration! declaration, SharedKernel.Workstation.PrivateDocument! document, string! home, string? revision = null) -> void
 SharedKernel.Workstation.GitCredentialsStep.Name.get -> string!
-SharedKernel.Workstation.GitCredentialsStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.GitCredentialsStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.StoredCredential
 SharedKernel.Workstation.StoredCredential.Address.get -> string!
 SharedKernel.Workstation.StoredCredential.Member.get -> string!
 SharedKernel.Workstation.StoredCredential.StoredCredential(string! address, string! userName, string! member) -> void
 SharedKernel.Workstation.StoredCredential.UserName.get -> string!
 SharedKernel.Workstation.WorkstationConfiguration.GitCredentials.get -> SharedKernel.Workstation.GitCredentialsDeclaration?
-static SharedKernel.Workstation.GitCredentialsStep.IsDelivered(SharedKernel.Workstation.GitCredentialsDeclaration! declaration, string! home, string! revision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static SharedKernel.Workstation.GitCredentialsStep.IsDelivered(SharedKernel.Workstation.GitCredentialsDeclaration! declaration, string! home, string! revision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
 SharedKernel.Workstation.ConvergeDocuments.GitCredentials.get -> SharedKernel.Workstation.ConvergeDocument?
 SharedKernel.Workstation.ConvergeDocuments.GitCredentials.init -> void
 SharedKernel.Workstation.DocumentsDeclaration.GitCredentials.get -> SharedKernel.Workstation.DocumentDeclaration?
 SharedKernel.Workstation.RemoteSteps
 SharedKernel.Workstation.RemoteSteps.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.RemoteSteps.Steps.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.IConvergenceStep!>!
-static SharedKernel.Workstation.RemoteSteps.Create(SharedKernel.Workstation.WorkstationConfiguration! configuration, string! root, SharedKernel.Workstation.WorkstationHost! host, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.RemoteSteps!>!
+static SharedKernel.Workstation.RemoteSteps.Create(SharedKernel.Workstation.WorkstationConfiguration! configuration, string! root, SharedKernel.Workstation.WorkstationHost! host, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.RemoteSteps!>!

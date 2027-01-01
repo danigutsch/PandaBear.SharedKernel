@@ -13,7 +13,7 @@ internal sealed class GitIncludes(GitProgram git)
     public static byte[] Directive(string file) => Encoding.ASCII.GetBytes($"[include]\n    path = ~/{file}\n");
 
     /// <summary>Returns the configuration without any include of a file.</summary>
-    public async Task<byte[]> Without(byte[] body, string file, CancellationToken cancellationToken)
+    public async Task<byte[]> Without(byte[] body, string file, CancellationToken ct)
     {
         if (body.AsSpan().IndexOf(Encoding.ASCII.GetBytes(file)) < 0)
         {
@@ -21,10 +21,10 @@ internal sealed class GitIncludes(GitProgram git)
         }
 
         var entry = Entry(file);
-        var entries = await git.List(body, cancellationToken).ConfigureAwait(false);
+        var entries = await git.List(body, ct).ConfigureAwait(false);
         while (entries is not null && entries.Contains(entry))
         {
-            if (await WithoutOne(body, file, entries, cancellationToken).ConfigureAwait(false) is not { } reduced)
+            if (await WithoutOne(body, file, entries, ct).ConfigureAwait(false) is not { } reduced)
             {
                 break;
             }
@@ -37,15 +37,15 @@ internal sealed class GitIncludes(GitProgram git)
 
     /// <summary>Returns the configuration with an include as its last entry.</summary>
     /// <exception cref="InvalidOperationException">Git cannot read the configuration, or its end goes on into the next line.</exception>
-    public async Task<byte[]> Append(byte[] body, string file, CancellationToken cancellationToken)
+    public async Task<byte[]> Append(byte[] body, string file, CancellationToken ct)
     {
-        var before = await git.List(body, cancellationToken).ConfigureAwait(false)
+        var before = await git.List(body, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Git cannot read the installed configuration. Correct it first.");
         string[] separators = body.Length == 0 || body[^1] == '\n' ? [string.Empty, "\n"] : ["\n", "\n\n"];
         foreach (var separator in separators)
         {
             byte[] candidate = [.. body, .. Encoding.ASCII.GetBytes(separator), .. Directive(file)];
-            var after = await git.List(candidate, cancellationToken).ConfigureAwait(false);
+            var after = await git.List(candidate, ct).ConfigureAwait(false);
             if (after is not null && after.AsSpan().SequenceEqual([.. before, Entry(file)]))
             {
                 return candidate;
@@ -58,7 +58,7 @@ internal sealed class GitIncludes(GitProgram git)
     private static string Entry(string file) => $"include.path\n~/{file}";
 
     /// <summary>Removes the first line whose removal takes exactly one entry away.</summary>
-    private async Task<(byte[] Body, string[] Entries)?> WithoutOne(byte[] body, string file, string[] entries, CancellationToken cancellationToken)
+    private async Task<(byte[] Body, string[] Entries)?> WithoutOne(byte[] body, string file, string[] entries, CancellationToken ct)
     {
         // WHY: Latin-1 maps one byte to one character, so every other byte comes back unchanged.
         var text = Encoding.Latin1.GetString(body);
@@ -68,7 +68,7 @@ internal sealed class GitIncludes(GitProgram git)
             if (text.AsSpan(start, end - start).Contains(file, StringComparison.Ordinal))
             {
                 var candidate = Encoding.Latin1.GetBytes(WithoutLine(text, start, end));
-                var read = await git.List(candidate, cancellationToken).ConfigureAwait(false);
+                var read = await git.List(candidate, ct).ConfigureAwait(false);
                 if (read is not null && LacksOne(read, entries, Entry(file)))
                 {
                     return (candidate, read);

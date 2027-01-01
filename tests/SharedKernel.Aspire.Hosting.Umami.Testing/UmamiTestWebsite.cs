@@ -127,10 +127,10 @@ internal static class UmamiTestWebsite
     {
         ArgumentNullException.ThrowIfNull(application);
         return await HandOver(
-            async token =>
+            async ct =>
             {
-                await application.WaitForHealthy([UmamiResourceName, WebsiteResourceName], StartupTimeout, token).ConfigureAwait(false);
-                return await application.GetConnectionString(WebsiteResourceName, token).ConfigureAwait(false);
+                await application.WaitForHealthy([UmamiResourceName, WebsiteResourceName], StartupTimeout, ct).ConfigureAwait(false);
+                return await application.GetConnectionString(WebsiteResourceName, ct).ConfigureAwait(false);
             },
             error,
             ct);

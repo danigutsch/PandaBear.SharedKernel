@@ -36,7 +36,7 @@ public sealed class AcPowerStep : IConvergenceStep
     public string Name => "power";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(() =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(() =>
     {
         var scheme = _store.ActiveScheme();
         var pending = _settings.Where(setting => _store.Read(scheme, setting.Id) != setting.Seconds).ToArray();
@@ -60,7 +60,7 @@ public sealed class AcPowerStep : IConvergenceStep
             StepGuard.Change(
                 $"activate the settings of the scheme {scheme}",
                 ChangePrivilege.Elevated,
-                async token => await Activate(scheme, token).ConfigureAwait(false)),
+                async ct => await Activate(scheme, ct).ConfigureAwait(false)),
         ]));
     }).ConfigureAwait(false);
 
@@ -73,10 +73,10 @@ public sealed class AcPowerStep : IConvergenceStep
         _store.Write(scheme, setting, seconds);
     }
 
-    private async Task Activate(Guid scheme, CancellationToken cancellationToken)
+    private async Task Activate(Guid scheme, CancellationToken ct)
     {
         RequireActive(scheme);
-        await _store.ActivateCurrent(cancellationToken).ConfigureAwait(false);
+        await _store.ActivateCurrent(ct).ConfigureAwait(false);
         if (_settings.Any(setting => _store.Read(scheme, setting.Id) != setting.Seconds))
         {
             throw new InvalidOperationException("The power scheme did not keep the timeouts.");

@@ -52,18 +52,18 @@ internal sealed class PowerShellProgram(string home)
 
     /// <summary>Returns the path of the profile that the console of PowerShell runs for the user.</summary>
     /// <exception cref="InvalidOperationException">PowerShell failed.</exception>
-    public async Task<string> Profile(CancellationToken cancellationToken) => Encoding.UTF8.GetString(
-        await Run(AskProfile, default, "PowerShell could not name the profile of the user.", cancellationToken).ConfigureAwait(false));
+    public async Task<string> Profile(CancellationToken ct) => Encoding.UTF8.GetString(
+        await Run(AskProfile, default, "PowerShell could not name the profile of the user.", ct).ConfigureAwait(false));
 
     /// <summary>Returns how PowerShell reads a script.</summary>
     /// <exception cref="InvalidOperationException">The script has a syntax error or named blocks.</exception>
-    public async Task<PowerShellSyntax> Read(string script, CancellationToken cancellationToken)
+    public async Task<PowerShellSyntax> Read(string script, CancellationToken ct)
     {
         var answer = await Run(
             AskSyntax,
             TemplateText.Utf8.GetBytes(script),
             "PowerShell could not parse the installed profile, or it has named blocks such as begin. Correct it first.",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         try
         {
             return JsonSerializer.Deserialize(answer, WorkstationJsonContext.Default.PowerShellSyntax) ?? throw new InvalidOperationException(Unknown);
@@ -76,10 +76,10 @@ internal sealed class PowerShellProgram(string home)
     }
 
     /// <summary>Runs a script. PowerShell writes caches when it starts, and a plan must leave the home directory unchanged.</summary>
-    private async Task<byte[]> Run(string script, ReadOnlyMemory<byte> input, string failure, CancellationToken cancellationToken) =>
+    private async Task<byte[]> Run(string script, ReadOnlyMemory<byte> input, string failure, CancellationToken ct) =>
         await ScratchDirectory.Default.Use(async cache =>
         {
-            var result = await new BoundedProcessRunner(Limit).Capture(Start(script, cache), input, MaxOutputBytes, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
+            var result = await new BoundedProcessRunner(Limit).Capture(Start(script, cache), input, MaxOutputBytes, MaxErrorBytes, ct).ConfigureAwait(false);
             return result.ExitCode == 0 ? result.StandardOutput.ToArray() : throw new InvalidOperationException(failure);
         }).ConfigureAwait(false);
 

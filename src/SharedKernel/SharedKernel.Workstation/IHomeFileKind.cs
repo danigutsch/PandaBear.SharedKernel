@@ -11,8 +11,8 @@ public interface IHomeFileKind
     /// means that the target needs no change.
     /// </summary>
     /// <param name="context">The source and the installed target.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <returns>The content.</returns>
     /// <exception cref="InvalidOperationException">The content cannot be made. The message must not quote a file that can hold a secret.</exception>
-    Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken cancellationToken);
+    Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken ct);
 }

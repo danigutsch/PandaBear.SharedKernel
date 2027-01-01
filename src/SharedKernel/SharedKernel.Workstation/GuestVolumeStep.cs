@@ -48,9 +48,9 @@ internal sealed class GuestVolumeStep(GuestRun run) : GuestStep("volume", run)
     }
 
     /// <summary>Unlocks or uses the volume only when the line and the unlocked device are those of its own encryption, not only of the same name.</summary>
-    private async Task<StepObservation> Recognize(GuestVolumeSettings volume, string[][] entries, CancellationToken cancellationToken)
+    private async Task<StepObservation> Recognize(GuestVolumeSettings volume, string[][] entries, CancellationToken ct)
     {
-        var id = await EncryptionId(volume, cancellationToken).ConfigureAwait(false);
+        var id = await EncryptionId(volume, ct).ConfigureAwait(false);
         if (entries is not [[_, var source, ..]] || !source.Equals($"UUID={id}", StringComparison.OrdinalIgnoreCase))
         {
             return StepObservation.Blocked($"{Table} must name {volume.Mapper} once, with the UUID {id} of {volume.Volume}. The present entry is for something else, so nothing is unlocked or used.");
@@ -61,61 +61,61 @@ internal sealed class GuestVolumeStep(GuestRun run) : GuestStep("volume", run)
             return StepObservation.Changes([Open(volume, $"unlock {volume.Volume}")]);
         }
 
-        return await new GuestDevices(Run.Programs).IsOn(volume.Device, "/dev/" + volume.Volume, cancellationToken).ConfigureAwait(false)
+        return await new GuestDevices(Run.Programs).IsOn(volume.Device, "/dev/" + volume.Volume, ct).ConfigureAwait(false)
             ? StepObservation.Satisfied()
             : StepObservation.Blocked($"{volume.Device} is unlocked from another device than {volume.Volume}, so nothing on it is used.");
     }
 
-    private async Task<Guid> EncryptionId(GuestVolumeSettings volume, CancellationToken cancellationToken)
+    private async Task<Guid> EncryptionId(GuestVolumeSettings volume, CancellationToken ct)
     {
-        var output = await Run.Programs.Answer($"The identity of the encryption of {volume.Volume}", [Encryption, "luksUUID", "/dev/" + volume.Volume], cancellationToken).ConfigureAwait(false);
+        var output = await Run.Programs.Answer($"The identity of the encryption of {volume.Volume}", [Encryption, "luksUUID", "/dev/" + volume.Volume], ct).ConfigureAwait(false);
         return Guid.TryParseExact(output.Trim(), "D", out var id) ? id : throw new InvalidOperationException($"cryptsetup printed no UUID for {volume.Volume}.");
     }
 
-    private async Task<IReadOnlyList<PlannedChange>> Create(GuestVolumeSettings volume, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<PlannedChange>> Create(GuestVolumeSettings volume, CancellationToken ct)
     {
         List<PlannedChange> changes =
         [
-            Elevated($"create the logical volume {volume.Volume} with {volume.Size}", async token =>
+            Elevated($"create the logical volume {volume.Volume} with {volume.Size}", async ct =>
             {
                 // WHY: LVM would otherwise ask whether to remove an old signature. The next change refuses a volume that has one.
                 await Run.Programs.Run(
                     $"The creation of {volume.Volume}",
                     [CreateVolume, "--wipesignatures", "n", "-L", volume.Size, "-n", volume.LogicalVolume, volume.VolumeGroup],
-                    token).ConfigureAwait(false);
-                _created = await Identity(volume, token).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
+                _created = await Identity(volume, ct).ConfigureAwait(false);
             }),
         ];
 
         // WHY: A present key stays, because whatever else it unlocks would be lost with it.
-        var key = await Run.Programs.Ask(["/usr/bin/test", "-e", volume.KeyFile], cancellationToken).ConfigureAwait(false);
+        var key = await Run.Programs.Ask(["/usr/bin/test", "-e", volume.KeyFile], ct).ConfigureAwait(false);
         if (key.ExitCode == 0)
         {
-            await RequireKey(volume.KeyFile, cancellationToken).ConfigureAwait(false);
+            await RequireKey(volume.KeyFile, ct).ConfigureAwait(false);
         }
         else
         {
-            changes.Add(Elevated($"create the key {volume.KeyFile}, which only root can read", async token => await CreateKey(volume.KeyFile, token).ConfigureAwait(false)));
+            changes.Add(Elevated($"create the key {volume.KeyFile}, which only root can read", async ct => await CreateKey(volume.KeyFile, ct).ConfigureAwait(false)));
         }
 
-        changes.Add(Elevated($"encrypt {volume.Volume}", async token => await Format(volume, token).ConfigureAwait(false)));
+        changes.Add(Elevated($"encrypt {volume.Volume}", async ct => await Format(volume, ct).ConfigureAwait(false)));
         changes.Add(Open(volume, $"unlock {volume.Volume}"));
-        changes.Add(Elevated($"add {volume.Mapper} to {Table}", async token => await Record(volume, token).ConfigureAwait(false)));
+        changes.Add(Elevated($"add {volume.Mapper} to {Table}", async ct => await Record(volume, ct).ConfigureAwait(false)));
         return changes;
     }
 
-    private PlannedChange Open(GuestVolumeSettings volume, string description) => Elevated(description, async token =>
+    private PlannedChange Open(GuestVolumeSettings volume, string description) => Elevated(description, async ct =>
         await Run.Programs.Run(
-            $"The unlocking of {volume.Volume}", [Encryption, "open", "--key-file", volume.KeyFile, "/dev/" + volume.Volume, volume.Mapper], token).ConfigureAwait(false));
+            $"The unlocking of {volume.Volume}", [Encryption, "open", "--key-file", volume.KeyFile, "/dev/" + volume.Volume, volume.Mapper], ct).ConfigureAwait(false));
 
-    private async Task<string> Identity(GuestVolumeSettings volume, CancellationToken cancellationToken)
+    private async Task<string> Identity(GuestVolumeSettings volume, CancellationToken ct)
     {
-        var output = await Run.Programs.Answer($"The identity of {volume.Volume}", [Volumes, "--noheadings", "-o", "lv_uuid", volume.Volume], cancellationToken).ConfigureAwait(false);
+        var output = await Run.Programs.Answer($"The identity of {volume.Volume}", [Volumes, "--noheadings", "-o", "lv_uuid", volume.Volume], ct).ConfigureAwait(false);
         return HostProgram.Lines(output) is [var id] ? id : throw new InvalidOperationException($"lvs printed no single identity for {volume.Volume}.");
     }
 
     /// <summary>Creates the key as root under another name, so that a failure leaves no short key. No other program sees it.</summary>
-    private async Task CreateKey(string path, CancellationToken cancellationToken)
+    private async Task CreateKey(string path, CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -124,46 +124,46 @@ internal sealed class GuestVolumeStep(GuestRun run) : GuestStep("volume", run)
 
         const string Action = "The creation of the key";
         var draft = path + ".new";
-        await Run.Programs.Run(Action, ["/usr/bin/install", "-D", "-m", "0400", "--", "/dev/null", draft], cancellationToken).ConfigureAwait(false);
+        await Run.Programs.Run(Action, ["/usr/bin/install", "-D", "-m", "0400", "--", "/dev/null", draft], ct).ConfigureAwait(false);
         await Run.Programs.Run(
-            Action, ["/usr/bin/dd", "if=/dev/urandom", "of=" + draft, "bs=64", "count=1", "iflag=fullblock", "conv=notrunc,fsync", "status=none"], cancellationToken).ConfigureAwait(false);
-        await Run.Programs.Run(Action, ["/usr/bin/mv", "--no-clobber", "--no-target-directory", "--", draft, path], cancellationToken).ConfigureAwait(false);
+            Action, ["/usr/bin/dd", "if=/dev/urandom", "of=" + draft, "bs=64", "count=1", "iflag=fullblock", "conv=notrunc,fsync", "status=none"], ct).ConfigureAwait(false);
+        await Run.Programs.Run(Action, ["/usr/bin/mv", "--no-clobber", "--no-target-directory", "--", draft, path], ct).ConfigureAwait(false);
     }
 
-    private async Task Format(GuestVolumeSettings volume, CancellationToken cancellationToken)
+    private async Task Format(GuestVolumeSettings volume, CancellationToken ct)
     {
         // WHY: The plan is older than this moment, and the format cannot be undone.
-        if (_created is null || await Identity(volume, cancellationToken).ConfigureAwait(false) != _created)
+        if (_created is null || await Identity(volume, ct).ConfigureAwait(false) != _created)
         {
             throw new InvalidOperationException($"{volume.Volume} is not the volume that this run created, so it was not formatted.");
         }
 
         var device = "/dev/" + volume.Volume;
-        await Run.Programs.RequireBlank(device, cancellationToken).ConfigureAwait(false);
-        await RequireKey(volume.KeyFile, cancellationToken).ConfigureAwait(false);
+        await Run.Programs.RequireBlank(device, ct).ConfigureAwait(false);
+        await RequireKey(volume.KeyFile, ct).ConfigureAwait(false);
         await Run.Programs.Run(
-            $"The encryption of {volume.Volume}", [Encryption, "luksFormat", "--batch-mode", "--type", "luks2", "--key-file", volume.KeyFile, device], cancellationToken)
+            $"The encryption of {volume.Volume}", [Encryption, "luksFormat", "--batch-mode", "--type", "luks2", "--key-file", volume.KeyFile, device], ct)
             .ConfigureAwait(false);
         _created = null;
     }
 
-    private async Task RequireKey(string path, CancellationToken cancellationToken)
+    private async Task RequireKey(string path, CancellationToken ct)
     {
-        var status = await Run.Programs.Answer("The check of the key", ["/usr/bin/stat", "--format=%F:%u:%a:%s", "--", path], cancellationToken).ConfigureAwait(false);
+        var status = await Run.Programs.Answer("The check of the key", ["/usr/bin/stat", "--format=%F:%u:%a:%s", "--", path], ct).ConfigureAwait(false);
         if (status.Trim().Split(':') is not ["regular file", "0", "400", var size] || !int.TryParse(size, out var bytes) || bytes < MinKeyBytes)
         {
             throw new InvalidOperationException($"{path} must belong to root, be a regular file with the permissions 0400, and have at least {MinKeyBytes} bytes. Nothing was encrypted with it.");
         }
     }
 
-    private async Task Record(GuestVolumeSettings volume, CancellationToken cancellationToken)
+    private async Task Record(GuestVolumeSettings volume, CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
         {
             throw new PlatformNotSupportedException("This change needs Linux.");
         }
 
-        var id = await EncryptionId(volume, cancellationToken).ConfigureAwait(false);
-        await new GuestCrypttab(Run.Programs, Run.RuntimeDirectory).Add(volume.Mapper, $"{volume.Mapper} UUID={id} {volume.KeyFile} luks,nofail", cancellationToken).ConfigureAwait(false);
+        var id = await EncryptionId(volume, ct).ConfigureAwait(false);
+        await new GuestCrypttab(Run.Programs, Run.RuntimeDirectory).Add(volume.Mapper, $"{volume.Mapper} UUID={id} {volume.KeyFile} luks,nofail", ct).ConfigureAwait(false);
     }
 }

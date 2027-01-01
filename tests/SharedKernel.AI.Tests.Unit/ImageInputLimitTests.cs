@@ -24,10 +24,9 @@ public sealed class ImageInputLimitTests
         });
 
         // Act
-        Func<Task> generate = async () => await generator.GenerateImageText(
+        await ShouldAssertionExtensions.ShouldThrow<ImageTextGenerationException>(async () => await generator.GenerateImageText(
             new ImageTextGenerationRequest { Image = image, ContentType = "image/png", Language = "en" },
-            TestContext.Current.CancellationToken);
-        await generate.ShouldThrow<ImageTextGenerationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         handler.Requests.Count.ShouldBe(0);
@@ -82,8 +81,7 @@ public sealed class ImageInputLimitTests
             new ImageTextGenerationRequest { Image = image, ContentType = "image/png", Language = "en" }, cancellation.Token).AsTask();
         await image.ReadStarted.WaitAsync(TestContext.Current.CancellationToken);
         await cancellation.CancelAsync();
-        Func<Task> wait = async () => await pending;
-        var exception = await wait.ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await pending);
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);
@@ -108,9 +106,8 @@ public sealed class ImageInputLimitTests
         });
 
         // Act
-        Func<Task> generate = async () => await generator.GenerateImageText(
-            new ImageTextGenerationRequest { Image = image, ContentType = "image/png", Language = "en" }, TestContext.Current.CancellationToken);
-        await generate.ShouldThrow<ImageTextGenerationException>();
+        await ShouldAssertionExtensions.ShouldThrow<ImageTextGenerationException>(async () => await generator.GenerateImageText(
+            new ImageTextGenerationRequest { Image = image, ContentType = "image/png", Language = "en" }, TestContext.Current.CancellationToken));
 
         // Assert
         image.BytesRead.ShouldBe(4L);
@@ -163,9 +160,8 @@ public sealed class ImageInputLimitTests
         });
 
         // Act
-        Func<Task> generate = async () => await generator.GenerateImageText(
-            new ImageTextGenerationRequest { Image = image, ContentType = "image/png", Language = "en" }, TestContext.Current.CancellationToken);
-        await generate.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await generator.GenerateImageText(
+            new ImageTextGenerationRequest { Image = image, ContentType = "image/png", Language = "en" }, TestContext.Current.CancellationToken));
 
         // Assert
         image.BytesRead.ShouldBe(0L);

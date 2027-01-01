@@ -20,10 +20,9 @@ public sealed class ServerSideTicketStoreMetricsTests
         var protector = new TicketStoreTestProtector(_ => throw failure, static bytes => bytes);
         var store = context.CreateStore(dataProtection: protector);
         CancellationToken ct = TestContext.Current.CancellationToken;
-        Func<Task> renew = async () => await store.RenewAsync(TicketKey, context.CreateTicket(Subject), ct);
 
         // Act
-        var error = await renew.ShouldThrow<CryptographicException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<CryptographicException>(async () => await store.RenewAsync(TicketKey, context.CreateTicket(Subject), ct));
 
         // Assert
         error.ShouldBeSameAs(failure);
@@ -62,10 +61,9 @@ public sealed class ServerSideTicketStoreMetricsTests
         var failure = new InvalidOperationException(FailureMessage);
         var protector = new TicketStoreTestProtector(static bytes => bytes, _ => throw failure);
         var store = context.CreateStore(dataProtection: protector);
-        Func<Task> retrieve = async () => await store.RetrieveAsync(TicketKey, TestContext.Current.CancellationToken);
 
         // Act
-        var error = await retrieve.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.RetrieveAsync(TicketKey, TestContext.Current.CancellationToken));
 
         // Assert
         error.ShouldBeSameAs(failure);

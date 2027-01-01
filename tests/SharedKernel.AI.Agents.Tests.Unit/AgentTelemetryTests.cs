@@ -38,10 +38,9 @@ public sealed class AgentTelemetryTests
             }
         };
         session.Model.Answers(new TextContent("PRIVATE-answer"), TestSession.Call("1", "PRIVATE-argument"));
-        Func<Task> run = async () => await session.Run();
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await session.Run());
 
         // Assert
         exception.Message.ShouldBe("PRIVATE-failure");

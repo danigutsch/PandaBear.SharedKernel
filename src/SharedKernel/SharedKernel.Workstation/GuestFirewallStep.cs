@@ -52,46 +52,46 @@ internal sealed class GuestFirewallStep(GuestRun run) : GuestStep("firewall", ru
 
         return rules.Conflict(status) is { } conflict
             ? StepObservation.Blocked($"ufw has the rule '{UntrustedText.Shown(conflict)}', and it adds no second rule for the same traffic. Delete that rule, and run this command again.")
-            : StepObservation.Changes([Elevated($"put these ufw rules before every other one: {string.Join("; ", rules.Commands)}", async token =>
+            : StepObservation.Changes([Elevated($"put these ufw rules before every other one: {string.Join("; ", rules.Commands)}", async ct =>
             {
                 proxy.RequireFree(network, mayListen);
-                await PutFirst(rules, token).ConfigureAwait(false);
+                await PutFirst(rules, ct).ConfigureAwait(false);
             })]);
     }
 
     // WHY: ufw that gets IPv6 later has no rule for it, and then only the default decides.
-    private async Task<string?> DefaultProblem(CancellationToken cancellationToken)
+    private async Task<string?> DefaultProblem(CancellationToken ct)
     {
-        var status = await Run.Programs.Answer("The defaults of ufw", [Program, "status", "verbose"], cancellationToken).ConfigureAwait(false);
+        var status = await Run.Programs.Answer("The defaults of ufw", [Program, "status", "verbose"], ct).ConfigureAwait(false);
         return HostProgram.Lines(status).Any(static line =>
             line.StartsWith("Default: deny (incoming)", StringComparison.Ordinal) || line.StartsWith("Default: reject (incoming)", StringComparison.Ordinal))
             ? null
             : "ufw does not refuse incoming traffic by default, so traffic that no rule names, also over IPv6, reaches the host. Allow what you use first, such as SSH. Then run 'sudo ufw default deny incoming' and this command again.";
     }
 
-    private async Task PutFirst(GuestFirewallRules rules, CancellationToken cancellationToken)
+    private async Task PutFirst(GuestFirewallRules rules, CancellationToken ct)
     {
         // WHY: The first rule for IPv6 shows that ufw handles it, and only then the refusing rule can be found missing there.
         const int Rounds = 2;
         for (var round = 0; round < Rounds; round++)
         {
-            foreach (var (command, isPresent) in rules.Changes(await Status(cancellationToken).ConfigureAwait(false)))
+            foreach (var (command, isPresent) in rules.Changes(await Status(ct).ConfigureAwait(false)))
             {
-                await (isPresent ? Move(command, cancellationToken) : Ufw($"prepend {command}", cancellationToken)).ConfigureAwait(false);
+                await (isPresent ? Move(command, ct) : Ufw($"prepend {command}", ct)).ConfigureAwait(false);
             }
         }
 
         // WHY: ufw also succeeds when it skips a rule.
-        if (!rules.AreFirst(await Status(cancellationToken).ConfigureAwait(false)))
+        if (!rules.AreFirst(await Status(ct).ConfigureAwait(false)))
         {
             throw new InvalidOperationException("ufw did not put the rules of the bridge first, so the guest could reach the host. Check 'sudo ufw status numbered'.");
         }
     }
 
     /// <summary>Moves a rule to the top. ufw skips a rule that it has, so the rule is missing for a moment, which no cancellation may prolong.</summary>
-    private async Task Move(string command, CancellationToken cancellationToken)
+    private async Task Move(string command, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         await Ufw($"delete {command}", CancellationToken.None).ConfigureAwait(false);
         try
         {
@@ -117,9 +117,9 @@ internal sealed class GuestFirewallStep(GuestRun run) : GuestStep("firewall", ru
         }
     }
 
-    private async Task Ufw(string command, CancellationToken cancellationToken) =>
-        await Run.Programs.Run("The change of the ufw rules", [Program, .. command.Split(' ')], cancellationToken).ConfigureAwait(false);
+    private async Task Ufw(string command, CancellationToken ct) =>
+        await Run.Programs.Run("The change of the ufw rules", [Program, .. command.Split(' ')], ct).ConfigureAwait(false);
 
-    private async Task<string> Status(CancellationToken cancellationToken) =>
-        await Run.Programs.Answer("The status of ufw", [Program, "status"], cancellationToken).ConfigureAwait(false);
+    private async Task<string> Status(CancellationToken ct) =>
+        await Run.Programs.Answer("The status of ufw", [Program, "status"], ct).ConfigureAwait(false);
 }

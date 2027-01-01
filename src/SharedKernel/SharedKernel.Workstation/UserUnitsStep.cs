@@ -33,19 +33,19 @@ public sealed class UserUnitsStep : IConvergenceStep
     public string Name => "units";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         List<string> pending = [];
         foreach (var unit in _declaration.Units)
         {
-            var state = await State(unit, cancellationToken).ConfigureAwait(false);
+            var state = await State(unit, ct).ConfigureAwait(false);
             if (!state.Contains("UnitFileState=enabled") || !state.Contains("ActiveState=active") || state.Contains(NeedsReload))
             {
                 pending.Add(unit);
             }
         }
 
-        var stale = await StaleUnits(cancellationToken).ConfigureAwait(false);
+        var stale = await StaleUnits(ct).ConfigureAwait(false);
         if (pending.Count == 0 && stale.Count == 0)
         {
             return StepObservation.Satisfied();
@@ -58,26 +58,26 @@ public sealed class UserUnitsStep : IConvergenceStep
             .. pending.Select(unit => StepGuard.Change(
                 $"enable and start {unit}",
                 ChangePrivilege.Unprivileged,
-                async token => await Systemctl(["enable", "--now", unit], $"systemctl --user enable --now {unit}", token).ConfigureAwait(false))),
+                async ct => await Systemctl(["enable", "--now", unit], $"systemctl --user enable --now {unit}", ct).ConfigureAwait(false))),
         ]);
     }).ConfigureAwait(false);
 
-    private async Task Reload(CancellationToken cancellationToken)
+    private async Task Reload(CancellationToken ct)
     {
-        await Systemctl(["daemon-reload"], "systemctl --user daemon-reload", cancellationToken).ConfigureAwait(false);
-        var stale = await StaleUnits(cancellationToken).ConfigureAwait(false);
+        await Systemctl(["daemon-reload"], "systemctl --user daemon-reload", ct).ConfigureAwait(false);
+        var stale = await StaleUnits(ct).ConfigureAwait(false);
         if (stale.Count > 0)
         {
             throw new InvalidOperationException($"After the reload the user manager still has no current definition of {string.Join(", ", stale)}.");
         }
     }
 
-    private async Task<List<string>> StaleUnits(CancellationToken cancellationToken)
+    private async Task<List<string>> StaleUnits(CancellationToken ct)
     {
         List<string> stale = [];
         foreach (var unit in _declaration.ReloadUnits)
         {
-            var state = await State(unit, cancellationToken).ConfigureAwait(false);
+            var state = await State(unit, ct).ConfigureAwait(false);
             if (!state.Contains("LoadState=loaded") || state.Contains(NeedsReload))
             {
                 stale.Add(unit);
@@ -87,15 +87,15 @@ public sealed class UserUnitsStep : IConvergenceStep
         return stale;
     }
 
-    private async Task<HashSet<string>> State(string unit, CancellationToken cancellationToken)
+    private async Task<HashSet<string>> State(string unit, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo(
             "/usr/bin/systemctl", "--user", "show", "--property=LoadState,UnitFileState,ActiveState,NeedDaemonReload", unit);
-        var output = await _runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+        var output = await _runner.Run(startInfo, null, ct).ConfigureAwait(false);
         var fields = HostProgram.Lines(output.StandardOutput).ToHashSet(StringComparer.Ordinal);
         return output.ExitCode == 0 || fields.Contains(NotFound) ? fields : throw HostProgram.Failed($"systemctl --user show {unit}", output);
     }
 
-    private async Task Systemctl(string[] arguments, string action, CancellationToken cancellationToken) =>
-        await HostProgram.Output(_runner, HostProgram.StartInfo("/usr/bin/systemctl", ["--user", .. arguments]), action, cancellationToken).ConfigureAwait(false);
+    private async Task Systemctl(string[] arguments, string action, CancellationToken ct) =>
+        await HostProgram.Output(_runner, HostProgram.StartInfo("/usr/bin/systemctl", ["--user", .. arguments]), action, ct).ConfigureAwait(false);
 }

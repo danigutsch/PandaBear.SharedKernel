@@ -43,11 +43,8 @@ public sealed class LiteLlmEndpointTests
     [InlineData("file:///etc/secret")]
     public void Parse_rejects_other_schemes_without_echoing_the_value(string value)
     {
-        // Arrange
-        Func<object?> parse = () => LiteLlmEndpoint.Parse(value, Key, allowInsecureHttp: true);
-
         // Act
-        var failure = parse.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LiteLlmEndpoint.Parse(value, Key, allowInsecureHttp: true));
 
         // Assert
         failure.Message.ShouldBe($"Configuration value '{Key}' must use HTTPS or HTTP.", "the message names the key and never the value");
@@ -56,11 +53,8 @@ public sealed class LiteLlmEndpointTests
     [Fact]
     public void Parse_rejects_a_relative_URI_without_echoing_the_value()
     {
-        // Arrange
-        Func<object?> parse = () => LiteLlmEndpoint.Parse("not-a-uri-with-secret", Key, allowInsecureHttp: false);
-
         // Act
-        var failure = parse.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LiteLlmEndpoint.Parse("not-a-uri-with-secret", Key, allowInsecureHttp: false));
 
         // Assert
         failure.Message.ShouldBe($"Configuration value '{Key}' must be an absolute URI.", "the message names the key and never the value");

@@ -490,10 +490,9 @@ public sealed class CulturePathRedirectTests
         var context = new DefaultHttpContext();
 
         // Act
-        var remember = () => { context.Response.RememberCulture(Fr, Supported); };
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => { context.Response.RememberCulture(Fr, Supported); });
 
         // Assert
-        remember.ShouldThrow<ArgumentException>();
         context.Response.Headers.SetCookie.Count.ShouldBe(0);
     }
 }

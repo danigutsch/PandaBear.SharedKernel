@@ -51,27 +51,27 @@ public sealed class WslJournalStep : IConvergenceStep
     private SshListenerPrograms Programs => new(_observer, _privileged, SshListenerPrograms.DefaultLimit);
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
         OperatingSystem.IsLinux()
-            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            ? await ObserveLinux(ct).ConfigureAwait(false)
             : StepObservation.Blocked("This step runs in a WSL distribution.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveLinux(CancellationToken ct)
     {
-        await WslHost.Require(SystemRoot, cancellationToken).ConfigureAwait(false);
+        await WslHost.Require(SystemRoot, ct).ConfigureAwait(false);
         var text = Header + "[Journal]\n" + string.Concat(_declaration.Journal.OrderBy(static limit => limit.Key, StringComparer.Ordinal).Select(static limit => $"{limit.Key}={limit.Value}\n"));
         var content = Encoding.UTF8.GetBytes(text);
         var receipt = Encoding.UTF8.GetBytes(AuthorizedKeysText.Digest(content) + "\n");
-        var file = await SystemFile.Read(_observer, SystemRoot, FilePath, _ => content, cancellationToken).ConfigureAwait(false);
+        var file = await SystemFile.Read(_observer, SystemRoot, FilePath, _ => content, ct).ConfigureAwait(false);
         if (file.Previous is { } previous && !previous.Content.Span.StartsWith(Encoding.UTF8.GetBytes(Header)))
         {
             throw new InvalidOperationException($"Another program wrote {FilePath}. Move it away first.");
         }
 
-        var differences = await Differences(cancellationToken).ConfigureAwait(false);
+        var differences = await Differences(ct).ConfigureAwait(false);
         SystemFile.RequireDirectories(SystemRoot, Receipt);
-        var accepted = await InstalledFile.ReadSystem(Path.Join(SystemRoot, Receipt), cancellationToken).ConfigureAwait(false);
+        var accepted = await InstalledFile.ReadSystem(Path.Join(SystemRoot, Receipt), ct).ConfigureAwait(false);
         var isAccepted = accepted is not null && accepted.Content.Span.SequenceEqual(receipt);
         if (differences.Length == 0 && (file.Previous is null || (file.IsInstalled && isAccepted)))
         {
@@ -94,20 +94,20 @@ public sealed class WslJournalStep : IConvergenceStep
             $"{(file.IsInstalled ? string.Empty : file.Description + "; ")}restart {Service}", ChangePrivilege.Elevated, change.Apply)]);
     }
 
-    private async Task Activate(CancellationToken cancellationToken)
+    private async Task Activate(CancellationToken ct)
     {
-        var differences = await Differences(cancellationToken).ConfigureAwait(false);
+        var differences = await Differences(ct).ConfigureAwait(false);
         if (differences.Length > 0)
         {
             throw Overridden(differences);
         }
 
-        await Programs.Run(Restart, cancellationToken).ConfigureAwait(false);
-        await Programs.Run(["/usr/bin/systemctl", "is-active", "--quiet", Service], cancellationToken).ConfigureAwait(false);
+        await Programs.Run(Restart, ct).ConfigureAwait(false);
+        await Programs.Run(["/usr/bin/systemctl", "is-active", "--quiet", Service], ct).ConfigureAwait(false);
     }
 
-    private async Task<string[]> Differences(CancellationToken cancellationToken) =>
-        JournalLimits.Differences(_declaration.Journal, await JournalLimits.Effective(_observer, SystemRoot, cancellationToken).ConfigureAwait(false));
+    private async Task<string[]> Differences(CancellationToken ct) =>
+        JournalLimits.Differences(_declaration.Journal, await JournalLimits.Effective(_observer, SystemRoot, ct).ConfigureAwait(false));
 
     private static InvalidOperationException Overridden(string[] names) =>
         new($"Another file of journald.conf.d that systemd reads later sets {string.Join(", ", names)}. Remove it from that file first.");

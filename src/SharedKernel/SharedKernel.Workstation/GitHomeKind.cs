@@ -41,10 +41,10 @@ internal sealed class GitHomeKind(GitProgram git, GitDeclaration declaration, Ac
         }
     }
 
-    private async Task<ReadOnlyMemory<byte>> Merge(HomeFileContext context, CancellationToken cancellationToken)
+    private async Task<ReadOnlyMemory<byte>> Merge(HomeFileContext context, CancellationToken ct)
     {
         // WHY: An error in the defaults would stop every Git command of the user, also those that repair it.
-        if (await git.List(context.Source, cancellationToken).ConfigureAwait(false) is null)
+        if (await git.List(context.Source, ct).ConfigureAwait(false) is null)
         {
             throw new InvalidOperationException($"Git cannot read the source {context.File.Source}.");
         }
@@ -52,18 +52,18 @@ internal sealed class GitHomeKind(GitProgram git, GitDeclaration declaration, Ac
         var original = context.Installed is { } installed ? installed.ToArray() : [];
         var mark = GitText.MarkLength(original);
         var body = original[mark..];
-        body = await _includes.Without(body, declaration.Defaults!, cancellationToken).ConfigureAwait(false);
+        body = await _includes.Without(body, declaration.Defaults!, ct).ConfigureAwait(false);
         var global = RepositoryPath.Parse(context.File.Target).ResolveUnder(context.Home);
         List<(GitCredentialDeclaration Credential, GitHelperPlacement Placement)> helpers = [];
         foreach (var credential in declaration.Credentials)
         {
-            body = await _includes.Without(body, credential.Helper, cancellationToken).ConfigureAwait(false);
-            body = await _includes.Without(body, credential.Reset, cancellationToken).ConfigureAwait(false);
+            body = await _includes.Without(body, credential.Helper, ct).ConfigureAwait(false);
+            body = await _includes.Without(body, credential.Reset, ct).ConfigureAwait(false);
             var order = new GitHelperOrder(git, credential, declaration.CredentialFiles, note);
-            helpers.Add((credential, await order.Decide(global, cancellationToken).ConfigureAwait(false)));
+            helpers.Add((credential, await order.Decide(global, ct).ConfigureAwait(false)));
         }
 
-        if (!await IncludesIdentity(body, global, cancellationToken).ConfigureAwait(false))
+        if (!await IncludesIdentity(body, global, ct).ConfigureAwait(false))
         {
             body = GitText.IncludeIdentity(body, GitIncludes.Directive(declaration.Identity!), declaration.SigningKeys);
         }
@@ -72,12 +72,12 @@ internal sealed class GitHomeKind(GitProgram git, GitDeclaration declaration, Ac
         {
             if (placement == GitHelperPlacement.AfterUser)
             {
-                body = await _includes.Append(body, credential.Reset, cancellationToken).ConfigureAwait(false);
+                body = await _includes.Append(body, credential.Reset, ct).ConfigureAwait(false);
             }
 
             if (placement != GitHelperPlacement.None)
             {
-                body = await _includes.Append(body, credential.Helper, cancellationToken).ConfigureAwait(false);
+                body = await _includes.Append(body, credential.Helper, ct).ConfigureAwait(false);
             }
         }
 
@@ -86,25 +86,25 @@ internal sealed class GitHomeKind(GitProgram git, GitDeclaration declaration, Ac
             .. helpers.Where(static helper => helper.Placement == GitHelperPlacement.BeforeUser).SelectMany(static helper => GitIncludes.Directive(helper.Credential.Reset)),
         ];
         byte[] result = [.. original.AsSpan(0, mark), .. GitIncludes.Directive(declaration.Defaults!), .. resets, .. body];
-        await RequireReadable(result.AsMemory(mark), cancellationToken).ConfigureAwait(false);
+        await RequireReadable(result.AsMemory(mark), ct).ConfigureAwait(false);
         return result;
     }
 
-    private async Task<bool> IncludesIdentity(byte[] body, string global, CancellationToken cancellationToken)
+    private async Task<bool> IncludesIdentity(byte[] body, string global, CancellationToken ct)
     {
-        var includes = await git.Ask(null, body, ["--get-all", "include.path"], cancellationToken).ConfigureAwait(false)
+        var includes = await git.Ask(null, body, ["--get-all", "include.path"], ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Git cannot read the installed configuration. Correct it first.");
         return GitTemplateKind.Includes(includes, declaration.Identity!, git.Home, Path.GetDirectoryName(global)!);
     }
 
-    private async Task RequireReadable(ReadOnlyMemory<byte> result, CancellationToken cancellationToken)
+    private async Task RequireReadable(ReadOnlyMemory<byte> result, CancellationToken ct)
     {
         if (result.Length > MaxBytes)
         {
             throw new InvalidOperationException("The configuration would be larger than 2 MiB.");
         }
 
-        if (await git.List(result, cancellationToken).ConfigureAwait(false) is null)
+        if (await git.List(result, ct).ConfigureAwait(false) is null)
         {
             throw new InvalidOperationException("Git cannot read the merged configuration, so the installed one was kept.");
         }

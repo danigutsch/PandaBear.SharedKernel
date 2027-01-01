@@ -125,6 +125,6 @@ internal static class ServiceBoundaryTestHarness
             compilation,
             new ServiceBoundaryHttpAnalyzer(),
             additionalFiles,
-            cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
+            ct: TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 }

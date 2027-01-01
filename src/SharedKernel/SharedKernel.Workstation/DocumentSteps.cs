@@ -50,10 +50,10 @@ internal sealed class DocumentSteps : IDisposable
     /// <param name="host">The host.</param>
     /// <param name="apply">Whether the run changes the host and therefore needs the content of every document.</param>
     /// <param name="credentials">The credentials of <c>sudo</c>, which it forgets before the program that decrypts starts.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The device is not named, or a document is missing, not valid, or for another device. No message quotes a document. Or <c>sudo</c> does not forget its credentials.</exception>
     public static async Task<DocumentSteps> Read(
-        WorkstationConverge converge, WorkstationConfiguration configuration, WorkstationHost host, bool apply, SudoCredentials credentials, CancellationToken cancellationToken)
+        WorkstationConverge converge, WorkstationConfiguration configuration, WorkstationHost host, bool apply, SudoCredentials credentials, CancellationToken ct)
     {
         var declared = ForHost(configuration, host);
         if (converge.ReadDocuments is not { } read || declared is { PrivateFiles: null, SshClient: null, AuthorizedKeys: null, GitCredentials: null })
@@ -76,11 +76,11 @@ internal sealed class DocumentSteps : IDisposable
         {
             // WHY: The credentials can be from before this run, and the account can replace the program that decrypts.
             credentials.ExpectOthers();
-            await credentials.Require(cancellationToken).ConfigureAwait(false);
+            await credentials.Require(ct).ConfigureAwait(false);
         }
 
         // WHY: The parsed steps need no bytes, so the decrypted text ends here and not after the last section.
-        using var documents = await read(declared, apply, cancellationToken).ConfigureAwait(false);
+        using var documents = await read(declared, apply, ct).ConfigureAwait(false);
         return Create(documents, declared, configuration, host.RequireHome(), apply, converge.Device);
     }
 
@@ -137,8 +137,8 @@ internal sealed class DocumentSteps : IDisposable
         var revision = Revision(section, document);
         if (IsUncompared(document, apply))
         {
-            PrivateFiles = Leave(PrivateFilesName, async cancellationToken =>
-                await PrivateFilesStep.IsDelivered(configuration.PrivateFiles!, home, revision, cancellationToken).ConfigureAwait(false));
+            PrivateFiles = Leave(PrivateFilesName, async ct =>
+                await PrivateFilesStep.IsDelivered(configuration.PrivateFiles!, home, revision, ct).ConfigureAwait(false));
             return;
         }
 
@@ -189,8 +189,8 @@ internal sealed class DocumentSteps : IDisposable
         var revision = Revision(section, document);
         if (IsUncompared(document, apply))
         {
-            GitCredentials = Leave(GitCredentialsName, async cancellationToken =>
-                await GitCredentialsStep.IsDelivered(configuration.GitCredentials!, home, revision, cancellationToken).ConfigureAwait(false));
+            GitCredentials = Leave(GitCredentialsName, async ct =>
+                await GitCredentialsStep.IsDelivered(configuration.GitCredentials!, home, revision, ct).ConfigureAwait(false));
             return;
         }
 
@@ -212,8 +212,8 @@ internal sealed class DocumentSteps : IDisposable
     private IConvergenceStep Leave(string name, Func<CancellationToken, Task<bool>> isDelivered)
     {
         _uncompared.Add(name);
-        return ConvergenceStep.From(name, async cancellationToken =>
-            await isDelivered(cancellationToken).ConfigureAwait(false) ? StepObservation.Satisfied() : Uncompared());
+        return ConvergenceStep.From(name, async ct =>
+            await isDelivered(ct).ConfigureAwait(false) ? StepObservation.Satisfied() : Uncompared());
     }
 
     private static IConvergenceStep Refused(string name) => ConvergenceStep.From(name, static _ => Task.FromResult(

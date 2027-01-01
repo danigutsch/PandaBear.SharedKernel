@@ -71,8 +71,7 @@ public sealed class PhoneConfigurationTests : IDisposable
     public async Task An_invalid_setting_is_named_by_its_path(string json, string path)
     {
         // Act
-        Func<Task> act = async () => await _repository.Read(json);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _repository.Read(json));
 
         // Assert
         exception.Message.ShouldContain(path, StringComparison.Ordinal);
@@ -85,8 +84,7 @@ public sealed class PhoneConfigurationTests : IDisposable
         var configuration = await _repository.Read("""{ "version": 1 }""");
 
         // Act
-        Func<object?> act = () => configuration.GetCapture("feeds");
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => configuration.GetCapture("feeds"));
 
         // Assert
         exception.Message.ShouldContain("declares no capture", StringComparison.Ordinal);

@@ -43,6 +43,23 @@ public static class AnalyzerTestHarness
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
     }
 
+    /// <summary>
+    /// Removes the xUnit assemblies that the test host brings into every compilation, so that a rule which treats test code differently
+    /// sees production code.
+    /// </summary>
+    /// <param name="compilation">A compilation from <see cref="CreateCompilation"/>.</param>
+    /// <returns>The compilation without a reference to an assembly whose file name starts with <c>xunit</c>.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="compilation"/> is <see langword="null"/>.</exception>
+    public static CSharpCompilation WithoutTestFramework(this CSharpCompilation compilation)
+    {
+        ArgumentNullException.ThrowIfNull(compilation);
+        return compilation.RemoveReferences(compilation.References.Where(IsTestFramework));
+    }
+
+    /// <summary>Returns whether the reference is an xUnit assembly.</summary>
+    internal static bool IsTestFramework(MetadataReference reference) =>
+        Path.GetFileName(reference.Display)?.StartsWith("xunit", StringComparison.OrdinalIgnoreCase) == true;
+
     /// <summary>Returns the cached metadata references for the runtime's trusted platform assemblies.</summary>
     internal static ImmutableArray<MetadataReference> GetTrustedPlatformReferences() => TrustedPlatformReferences.Value;
 

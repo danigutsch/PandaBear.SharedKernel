@@ -35,44 +35,44 @@ internal sealed class SshListenerPrograms(IProcessRunner observer, IProcessRunne
 
     /// <summary>Reads what systemd reports about a unit.</summary>
     /// <exception cref="InvalidOperationException">systemd cannot be asked.</exception>
-    public async Task<SshUnitState> State(string unit, CancellationToken cancellationToken)
+    public async Task<SshUnitState> State(string unit, CancellationToken ct)
     {
-        var output = await observer.Run(HostProgram.StartInfo(Systemctl, "show", SshUnitState.Properties, unit), null, cancellationToken).ConfigureAwait(false);
+        var output = await observer.Run(HostProgram.StartInfo(Systemctl, "show", SshUnitState.Properties, unit), null, ct).ConfigureAwait(false);
         return output.ExitCode == 0 || output.StandardOutput.Contains("LoadState=not-found", StringComparison.Ordinal)
             ? SshUnitState.Parse(unit, output.StandardOutput)
             : throw HostProgram.Failed($"systemctl show {unit}", output);
     }
 
     /// <summary>Copies a file with permissions, and creates the directories on the way.</summary>
-    public async Task Copy(string source, string target, UnixFileMode mode, CancellationToken cancellationToken) =>
-        await Run([Install, "-D", "-m", "0" + Convert.ToString((int)mode, 8), "--", source, target], cancellationToken).ConfigureAwait(false);
+    public async Task Copy(string source, string target, UnixFileMode mode, CancellationToken ct) =>
+        await Run([Install, "-D", "-m", "0" + Convert.ToString((int)mode, 8), "--", source, target], ct).ConfigureAwait(false);
 
     /// <summary>Removes a file.</summary>
-    public async Task Remove(string path, CancellationToken cancellationToken) =>
-        await Run(["/usr/bin/rm", "-f", "--", path], cancellationToken).ConfigureAwait(false);
+    public async Task Remove(string path, CancellationToken ct) =>
+        await Run(["/usr/bin/rm", "-f", "--", path], ct).ConfigureAwait(false);
 
     /// <summary>Checks the settings of the server.</summary>
     /// <param name="file">The file to check in the place of the main settings, or <see langword="null"/> for all that the server reads.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
-    public async Task Check(string? file, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the check.</param>
+    public async Task Check(string? file, CancellationToken ct)
     {
         // WHY: sshd refuses to check its settings without the directory that its unit otherwise creates.
-        await Run([Install, "-d", "-m", "0755", "--", "/run/sshd"], cancellationToken).ConfigureAwait(false);
-        await Run(file is null ? [Server, "-t"] : [Server, "-t", "-f", file], cancellationToken).ConfigureAwait(false);
+        await Run([Install, "-d", "-m", "0755", "--", "/run/sshd"], ct).ConfigureAwait(false);
+        await Run(file is null ? [Server, "-t"] : [Server, "-t", "-f", file], ct).ConfigureAwait(false);
     }
 
     /// <summary>Changes units of systemd.</summary>
-    public async Task Units(string[] arguments, CancellationToken cancellationToken) =>
-        await Run([Systemctl, .. arguments], cancellationToken).ConfigureAwait(false);
+    public async Task Units(string[] arguments, CancellationToken ct) =>
+        await Run([Systemctl, .. arguments], ct).ConfigureAwait(false);
 
     /// <summary>Runs one program as root.</summary>
     /// <param name="command">The absolute path of the program and its arguments.</param>
-    /// <param name="cancellationToken">Cancels the run before it starts.</param>
+    /// <param name="ct">Cancels the run before it starts.</param>
     /// <exception cref="InvalidOperationException">The program failed.</exception>
     /// <exception cref="TimeoutException">The program exceeded the limit.</exception>
-    public async Task Run(string[] command, CancellationToken cancellationToken)
+    public async Task Run(string[] command, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var action = $"{Path.GetFileName(command[0])} {string.Join(' ', command[1..])}";
         using CancellationTokenSource timeout = new(limit);
         try

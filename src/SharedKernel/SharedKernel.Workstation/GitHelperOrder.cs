@@ -16,12 +16,12 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
 
     /// <summary>Returns the place of the include that clears earlier helpers.</summary>
     /// <param name="global">The global configuration.</param>
-    /// <param name="cancellationToken">Cancels the questions to Git.</param>
+    /// <param name="ct">Cancels the questions to Git.</param>
     /// <exception cref="InvalidOperationException">Git is too old, cannot read a file, or refuses a setting.</exception>
-    public async Task<GitHelperPlacement> Decide(string global, CancellationToken cancellationToken)
+    public async Task<GitHelperPlacement> Decide(string global, CancellationToken ct)
     {
-        await git.RequireGivenConfiguration(cancellationToken).ConfigureAwait(false);
-        var settings = await Settings(global, cancellationToken).ConfigureAwait(false);
+        await git.RequireGivenConfiguration(ct).ConfigureAwait(false);
+        var settings = await Settings(global, ct).ConfigureAwait(false);
         foreach (var setting in settings.Where(static setting => setting is { IsHelper: true, Value: null }))
         {
             note($"{setting.File} has the key {setting.ShownKey} without a value, which Git refuses. Give the key a value or remove it.");
@@ -30,14 +30,14 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
         // WHY: A key can have a password, so the question has a pattern for all of them and never a key as an argument.
         foreach (var file in settings.Where(static setting => setting is { IsHelper: false, IsConditional: false }).Select(static setting => setting.File).Distinct())
         {
-            if (await git.Refusal(file, ["--type=bool", "--get-regexp", GitSetting.PathRuleKeys], cancellationToken).ConfigureAwait(false) is { } reason)
+            if (await git.Refusal(file, ["--type=bool", "--get-regexp", GitSetting.PathRuleKeys], ct).ConfigureAwait(false) is { } reason)
             {
                 throw new InvalidOperationException($"Git refuses a credential setting of {file}: {reason}");
             }
         }
 
-        var requests = await Requests(settings, cancellationToken).ConfigureAwait(false);
-        var conditional = await Conditional(settings, cancellationToken).ConfigureAwait(false);
+        var requests = await Requests(settings, ct).ConfigureAwait(false);
+        var conditional = await Conditional(settings, ct).ConfigureAwait(false);
         var placement = Asked(requests[0].Applied, GitHelperPlacement.None).Helpers.Count != 0 ? GitHelperPlacement.None
             : settings.Any(static setting => setting is { IsLocal: false, NamesHelper: true }) || conditional.Any(static include => !include.IsLocal) ? GitHelperPlacement.BeforeUser
             : GitHelperPlacement.AfterUser;
@@ -45,7 +45,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
         return placement;
     }
 
-    private async Task<List<GitSetting>> Settings(string global, CancellationToken cancellationToken)
+    private async Task<List<GitSetting>> Settings(string global, CancellationToken ct)
     {
         string[] origins = [.. managed.Select(Origin)];
         List<GitSetting> settings = [];
@@ -56,7 +56,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
                 continue;
             }
 
-            var fields = await git.Ask(file, default, ["--includes", "--show-origin", "--get-regexp", GitSetting.Keys], cancellationToken).ConfigureAwait(false)
+            var fields = await git.Ask(file, default, ["--includes", "--show-origin", "--get-regexp", GitSetting.Keys], ct).ConfigureAwait(false)
                 ?? throw Unreadable(file);
             settings.AddRange(fields.Chunk(2)
                 .Where(pair => pair.Length == 2 && !origins.Contains(pair[0]))
@@ -70,7 +70,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
     private string Origin(string file) => "file:" + Path.Join(git.Home, file);
 
     /// <summary>Asks Git which helpers apply to the managed address, and to each address below it that a helper of the user is limited to.</summary>
-    private async Task<List<(string Address, List<GitSetting> Applied)>> Requests(List<GitSetting> settings, CancellationToken cancellationToken)
+    private async Task<List<(string Address, List<GitSetting> Applied)>> Requests(List<GitSetting> settings, CancellationToken ct)
     {
         var probed = settings.Where(static setting => !setting.IsConditional && (!setting.IsHelper || setting.Value is not null)).ToArray();
         string[] addresses =
@@ -78,8 +78,8 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
             .. settings.Where(static setting => setting.IsHelper && setting.Scope.Length != 0).Select(setting => Below(setting.Scope)).Prepend(credential.Address).Distinct(),
         ];
         var answers = new List<GitSetting>?[addresses.Length];
-        await Parallel.ForEachAsync(Enumerable.Range(0, addresses.Length), cancellationToken, async (index, stop) =>
-            answers[index] = await Applied(addresses[index], probed, stop).ConfigureAwait(false)).ConfigureAwait(false);
+        await Parallel.ForEachAsync(Enumerable.Range(0, addresses.Length), ct, async (index, ct) =>
+            answers[index] = await Applied(addresses[index], probed, ct).ConfigureAwait(false)).ConfigureAwait(false);
         if (answers[0] is null)
         {
             throw new InvalidOperationException($"Git does not apply the managed credential helper to {credential.Address}.");
@@ -93,7 +93,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
     /// the place of each helper, so no program of the user runs.
     /// </summary>
     /// <returns>The settings, or <see langword="null"/> when the managed helper does not apply to the address.</returns>
-    private async Task<List<GitSetting>?> Applied(string address, GitSetting[] probed, CancellationToken cancellationToken)
+    private async Task<List<GitSetting>?> Applied(string address, GitSetting[] probed, CancellationToken ct)
     {
         (string, string)[] probes =
         [
@@ -103,7 +103,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
             (credential.Key, $"!echo {Probe}managed >&2;:"),
             ("credential.helper", "!echo username=probe; echo password=probe;:"),
         ];
-        var (isAnswered, error) = await git.Fill(address, probes, cancellationToken).ConfigureAwait(false);
+        var (isAnswered, error) = await git.Fill(address, probes, ct).ConfigureAwait(false);
         if (!isAnswered && GitProgram.Reason(error) is { } reason)
         {
             var files = string.Join(" and ", probed.Select(static setting => setting.File).Distinct());
@@ -127,7 +127,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
     }
 
     /// <summary>Returns the conditional includes whose file names or clears a helper.</summary>
-    private async Task<List<GitSetting>> Conditional(List<GitSetting> settings, CancellationToken cancellationToken)
+    private async Task<List<GitSetting>> Conditional(List<GitSetting> settings, CancellationToken ct)
     {
         List<GitSetting> found = [];
         foreach (var include in settings.Where(static setting => setting is { IsConditional: true, Value: not null }))
@@ -140,7 +140,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
                 continue;
             }
 
-            var helpers = await git.Ask(target, default, ["--includes", "--get-regexp", GitSetting.HelperKeys], cancellationToken).ConfigureAwait(false)
+            var helpers = await git.Ask(target, default, ["--includes", "--get-regexp", GitSetting.HelperKeys], ct).ConfigureAwait(false)
                 ?? throw Unreadable(target);
             if (helpers.Length != 0)
             {

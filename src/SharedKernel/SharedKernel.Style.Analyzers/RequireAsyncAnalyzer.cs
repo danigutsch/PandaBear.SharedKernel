@@ -57,7 +57,9 @@ public sealed class RequireAsyncAnalyzer : DiagnosticAnalyzer
         }
 
         if (ElidedAwait.Elides(context.Node, context.SemanticModel, types, context.CancellationToken)
-            && !RuleExemptions.Exempts(Function(context), StyleDiagnosticIds.ElidedAwait))
+            && Function(context) is var function
+            && !BenchmarkCode.Contains(function)
+            && !RuleExemptions.Exempts(function, StyleDiagnosticIds.ElidedAwait))
         {
             var (location, name) = Describe(context.Node);
             context.ReportWrittenCode(Diagnostic.Create(Rule, location, name));

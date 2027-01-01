@@ -19,19 +19,19 @@ internal sealed class GuestCrypttab(GuestPrograms programs, string? runtimeDirec
     /// <summary>Returns the fields of every line for a name.</summary>
     /// <exception cref="InvalidOperationException">The table is no regular file.</exception>
     /// <exception cref="IOException">The table cannot be read.</exception>
-    public async Task<string[][]> Entries(string mapper, CancellationToken cancellationToken) =>
-        Entries(await Read(cancellationToken).ConfigureAwait(false), mapper);
+    public async Task<string[][]> Entries(string mapper, CancellationToken ct) =>
+        Entries(await Read(ct).ConfigureAwait(false), mapper);
 
     /// <summary>Adds a line for a name that the table does not have. The present table stays beside it as a backup.</summary>
     /// <param name="mapper">The name.</param>
     /// <param name="line">The line.</param>
-    /// <param name="cancellationToken">Cancels the change before the next program.</param>
+    /// <param name="ct">Cancels the change before the next program.</param>
     /// <exception cref="InvalidOperationException">The table names the device already, changed meanwhile, or cannot be replaced safely.</exception>
     /// <exception cref="IOException">The table cannot be read.</exception>
-    public async Task Add(string mapper, string line, CancellationToken cancellationToken)
+    public async Task Add(string mapper, string line, CancellationToken ct)
     {
-        await SystemFile.RequireProtected(programs.Observer, programs.SystemRoot, Table, cancellationToken).ConfigureAwait(false);
-        var present = await Read(cancellationToken).ConfigureAwait(false);
+        await SystemFile.RequireProtected(programs.Observer, programs.SystemRoot, Table, ct).ConfigureAwait(false);
+        var present = await Read(ct).ConfigureAwait(false);
         if (Entries(present, mapper).Length > 0)
         {
             throw new InvalidOperationException($"{Table} names {mapper} already, so nothing was added to it.");
@@ -39,7 +39,7 @@ internal sealed class GuestCrypttab(GuestPrograms programs, string? runtimeDirec
 
         var text = Text(present);
         var content = TemplateText.Utf8.GetBytes($"{text}{(text is "" or [.., '\n'] ? string.Empty : "\n")}{line}\n");
-        await GuestStaging.Use(runtimeDirectory, content, async source => await Replace(source, present, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        await GuestStaging.Use(runtimeDirectory, content, async source => await Replace(source, present, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     private static string Text(InstalledFile? table) => table is null ? string.Empty : TemplateText.Decode(table.Content.Span);
@@ -52,17 +52,17 @@ internal sealed class GuestCrypttab(GuestPrograms programs, string? runtimeDirec
     ];
 
     /// <summary>Reads the table as the account, or through root when only root can read it.</summary>
-    private async Task<InstalledFile?> Read(CancellationToken cancellationToken)
+    private async Task<InstalledFile?> Read(CancellationToken ct)
     {
         var file = Path.Join(programs.SystemRoot, Table);
         try
         {
-            return await InstalledFile.ReadSystem(file, cancellationToken).ConfigureAwait(false);
+            return await InstalledFile.ReadSystem(file, ct).ConfigureAwait(false);
         }
         catch (IOException) when (InstalledFile.Status(file) is { Type: UnixFileType.RegularFile } entry && !entry.Mode.HasFlag(UnixFileMode.OtherRead))
         {
             var status = InstalledFile.Status(file);
-            var text = await programs.Answer("The content of " + Table, ["/usr/bin/cat", "--", Table], cancellationToken).ConfigureAwait(false);
+            var text = await programs.Answer("The content of " + Table, ["/usr/bin/cat", "--", Table], ct).ConfigureAwait(false);
 
             // WHY: The runner replaces what is not UTF-8, and a table that is written again would lose it.
             return text.Contains('\uFFFD', StringComparison.Ordinal)
@@ -71,25 +71,25 @@ internal sealed class GuestCrypttab(GuestPrograms programs, string? runtimeDirec
         }
     }
 
-    private async Task Replace(string source, InstalledFile? present, CancellationToken cancellationToken)
+    private async Task Replace(string source, InstalledFile? present, CancellationToken ct)
     {
         try
         {
-            await programs.Files.Copy(source, Draft, present?.Mode ?? SystemFile.Mode, cancellationToken).ConfigureAwait(false);
+            await programs.Files.Copy(source, Draft, present?.Mode ?? SystemFile.Mode, ct).ConfigureAwait(false);
 
             // WHY: A rename can reach the disk before the content, and a crash would then leave an empty table.
-            await programs.Run(Action, [Sync, "--", Draft], cancellationToken).ConfigureAwait(false);
+            await programs.Run(Action, [Sync, "--", Draft], ct).ConfigureAwait(false);
             if (present is not null)
             {
-                await programs.Run(Action, ["/usr/bin/cp", "--remove-destination", "--preserve=mode,ownership,timestamps", "--", Table, Backup], cancellationToken).ConfigureAwait(false);
+                await programs.Run(Action, ["/usr/bin/cp", "--remove-destination", "--preserve=mode,ownership,timestamps", "--", Table, Backup], ct).ConfigureAwait(false);
             }
 
-            if (!InstalledFile.AreSame(await Read(cancellationToken).ConfigureAwait(false), present))
+            if (!InstalledFile.AreSame(await Read(ct).ConfigureAwait(false), present))
             {
                 throw new InvalidOperationException($"{Table} changed while it was replaced, and was kept. Run the command again.");
             }
 
-            await programs.Run(Action, ["/usr/bin/mv", "--force", "--no-target-directory", "--", Draft, Table], cancellationToken).ConfigureAwait(false);
+            await programs.Run(Action, ["/usr/bin/mv", "--force", "--no-target-directory", "--", Draft, Table], ct).ConfigureAwait(false);
         }
         catch
         {
@@ -97,7 +97,7 @@ internal sealed class GuestCrypttab(GuestPrograms programs, string? runtimeDirec
             throw;
         }
 
-        await programs.Run(Action, [Sync, "--", "/etc"], cancellationToken).ConfigureAwait(false);
+        await programs.Run(Action, [Sync, "--", "/etc"], ct).ConfigureAwait(false);
     }
 
     private async Task RemoveDraft()

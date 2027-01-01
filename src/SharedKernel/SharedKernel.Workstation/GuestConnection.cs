@@ -42,28 +42,28 @@ public sealed class GuestConnection
     /// <summary>Connects, and copies the input to the guest and what the guest sends to the output until one side ends.</summary>
     /// <param name="input">What the guest gets. A read of it that still waits at the end is left behind.</param>
     /// <param name="output">Receives what the guest sends.</param>
-    /// <param name="cancellationToken">Cancels the connection attempt and the relay.</param>
+    /// <param name="ct">Cancels the connection attempt and the relay.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="IOException">The guest does not answer through the device. A later attempt may pass.</exception>
     /// <exception cref="InvalidOperationException">
     /// The device does not have exactly one IPv4 network, the address is not in it, or the host does not allow the connection.
     /// </exception>
     /// <exception cref="PlatformNotSupportedException">The host does not run Linux.</exception>
-    public async Task Relay(Stream input, Stream output, CancellationToken cancellationToken)
+    public async Task Relay(Stream input, Stream output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
-        using var socket = await Open(GuestInterfaces.Addresses, cancellationToken).ConfigureAwait(false);
-        await Copy(input, output, socket, Grace, cancellationToken).ConfigureAwait(false);
+        using var socket = await Open(GuestInterfaces.Addresses, ct).ConfigureAwait(false);
+        await Copy(input, output, socket, Grace, ct).ConfigureAwait(false);
     }
 
     /// <summary>Connects a socket that the kernel keeps on the device.</summary>
     /// <param name="addresses">Returns the IPv4 addresses of a device with their prefixes.</param>
-    /// <param name="cancellationToken">Cancels the attempt.</param>
+    /// <param name="ct">Cancels the attempt.</param>
     /// <exception cref="IOException">The guest does not answer through the device. A later attempt may pass.</exception>
     /// <exception cref="InvalidOperationException">The address is not in the one network of the device, or the host does not allow the connection.</exception>
     /// <exception cref="PlatformNotSupportedException">The host does not run Linux.</exception>
-    internal async Task<Socket> Open(Func<string, IReadOnlyList<string>> addresses, CancellationToken cancellationToken)
+    internal async Task<Socket> Open(Func<string, IReadOnlyList<string>> addresses, CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
         {
@@ -75,7 +75,7 @@ public sealed class GuestConnection
             throw new InvalidOperationException($"The address {_address} is not in the one IPv4 network that the device {_device} must have.");
         }
 
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(ConnectLimit);
         Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         try
@@ -87,7 +87,7 @@ public sealed class GuestConnection
         catch (Exception exception)
         {
             socket.Dispose();
-            if (exception is SocketException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            if (exception is SocketException || (exception is OperationCanceledException && !ct.IsCancellationRequested))
             {
                 throw GuestSocket.Failure(string.Create(CultureInfo.InvariantCulture, $"{_address}:{_port} through {_device}"), exception);
             }
@@ -101,8 +101,8 @@ public sealed class GuestConnection
     /// <param name="output">Receives what the far side sends.</param>
     /// <param name="socket">The socket.</param>
     /// <param name="grace">How long to wait for the far side after the input ended.</param>
-    /// <param name="cancellationToken">Cancels the copy.</param>
-    internal static async Task Copy(Stream input, Stream output, Socket socket, TimeSpan grace, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the copy.</param>
+    internal static async Task Copy(Stream input, Stream output, Socket socket, TimeSpan grace, CancellationToken ct)
     {
         NetworkStream stream = new(socket, ownsSocket: false);
         await using (stream.ConfigureAwait(false))
@@ -110,18 +110,18 @@ public sealed class GuestConnection
             // WHY: A read of a console or a pipe cannot be canceled, so a thread that does not keep the process alive does it.
             TaskCompletionSource sent = new(TaskCreationOptions.RunContinuationsAsynchronously);
             new Thread(() => Send(input, stream, socket, sent)) { IsBackground = true }.Start();
-            var received = stream.CopyToAsync(output, cancellationToken);
+            var received = stream.CopyToAsync(output, ct);
             await Task.WhenAny(received, sent.Task).ConfigureAwait(false);
             try
             {
-                await received.WaitAsync(grace, cancellationToken).ConfigureAwait(false);
+                await received.WaitAsync(grace, ct).ConfigureAwait(false);
             }
             catch (TimeoutException)
             {
                 // WHY: The input has ended and the far side sends nothing more, so nobody waits for the rest.
             }
 
-            await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+            await output.FlushAsync(ct).ConfigureAwait(false);
         }
     }
 

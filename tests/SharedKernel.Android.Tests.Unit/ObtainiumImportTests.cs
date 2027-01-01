@@ -89,8 +89,7 @@ public sealed class ObtainiumImportTests
     public void An_app_longer_than_the_limit_is_refused()
     {
         // Act
-        Func<object?> act = static () => Create().ToLinkFile(100);
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(static () => Create().ToLinkFile(100));
 
         // Assert
         exception.Message.ShouldContain("linkLimit", StringComparison.Ordinal);
@@ -113,8 +112,7 @@ public sealed class ObtainiumImportTests
     public void An_invalid_declaration_is_refused_without_its_values(string declaration, string expected)
     {
         // Act
-        Func<object?> act = () => Create(declaration);
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => Create(declaration));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
@@ -131,8 +129,7 @@ public sealed class ObtainiumImportTests
     public void An_invalid_export_is_refused_without_its_values(string export, string expected)
     {
         // Act
-        Func<object?> act = () => Create(export: export);
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => Create(export: export));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);

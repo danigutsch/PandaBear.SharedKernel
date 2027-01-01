@@ -15,7 +15,7 @@ public sealed partial class TestingAnalyzer
         TestingDiagnosticIds.XunitTestScope,
         "xUnit test methods should declare exactly one valid test scope",
         "xUnit test method '{0}' {1}",
-        TestingCategory, DiagnosticSeverity.Info, true,
+        TestingCategory, DiagnosticSeverity.Warning, true,
         description: "Every xUnit test declares the seam it exercises through TestScope or Trait(\"Scope\", ...) on the method, an enclosing or base type, or the assembly. The nearest level that declares a scope wins. Raise the severity once a repository is fully tagged; narrow the allowed values with sharedkernel_testing_allowed_scopes.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest018");
 

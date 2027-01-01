@@ -32,18 +32,18 @@ internal sealed class TailscaleStep : IConvergenceStep
             ? []
             : [StepGuard.Change("keep Tailscale connected while nobody is signed in", ChangePrivilege.Unprivileged, Apply)])).ConfigureAwait(false);
 
-    private async Task Apply(CancellationToken cancellationToken)
+    private async Task Apply(CancellationToken ct)
     {
-        _ = await Run("Setting the unattended mode of Tailscale", ["set", "--unattended"], cancellationToken).ConfigureAwait(false);
-        if (!await IsUnattended(cancellationToken).ConfigureAwait(false))
+        _ = await Run("Setting the unattended mode of Tailscale", ["set", "--unattended"], ct).ConfigureAwait(false);
+        if (!await IsUnattended(ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException("Tailscale did not keep the unattended mode.");
         }
     }
 
-    private async Task<bool> IsUnattended(CancellationToken cancellationToken)
+    private async Task<bool> IsUnattended(CancellationToken ct)
     {
-        var output = await Run("Reading the unattended mode of Tailscale", ["get", "unattended"], cancellationToken).ConfigureAwait(false);
+        var output = await Run("Reading the unattended mode of Tailscale", ["get", "unattended"], ct).ConfigureAwait(false);
         return output.Trim() switch
         {
             "true" => true,
@@ -52,8 +52,8 @@ internal sealed class TailscaleStep : IConvergenceStep
         };
     }
 
-    private async Task<string> Run(string action, string[] arguments, CancellationToken cancellationToken) =>
+    private async Task<string> Run(string action, string[] arguments, CancellationToken ct) =>
         _executable is null
             ? throw new InvalidOperationException("Tailscale is not installed.")
-            : await HostProgram.Output(_runner, HostProgram.StartInfo(_executable, arguments), action, cancellationToken).ConfigureAwait(false);
+            : await HostProgram.Output(_runner, HostProgram.StartInfo(_executable, arguments), action, ct).ConfigureAwait(false);
 }

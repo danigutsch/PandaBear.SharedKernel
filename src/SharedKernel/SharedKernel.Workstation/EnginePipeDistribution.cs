@@ -131,10 +131,10 @@ internal sealed class EnginePipeDistribution(
 
     /// <summary>Checks that the distribution is registered, and that the account of the engine is not root.</summary>
     /// <exception cref="InvalidOperationException">It is not, or the distribution does not start.</exception>
-    public async Task Require(CancellationToken cancellationToken)
+    public async Task Require(CancellationToken ct)
     {
-        _ = await WslDistributions.Require(runner, distribution, cancellationToken).ConfigureAwait(false);
-        var output = await HostProgram.Output(runner, Start("/usr/bin/id", "-u"), $"id in the WSL distribution {distribution}", cancellationToken).ConfigureAwait(false);
+        _ = await WslDistributions.Require(runner, distribution, ct).ConfigureAwait(false);
+        var output = await HostProgram.Output(runner, Start("/usr/bin/id", "-u"), $"id in the WSL distribution {distribution}", ct).ConfigureAwait(false);
         if (!uint.TryParse(output.AsSpan().Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == 0)
         {
             throw new InvalidOperationException($"The account {user} of the WSL distribution {distribution} must be one other than root.");
@@ -146,10 +146,10 @@ internal sealed class EnginePipeDistribution(
     /// from the network. The pipe prefers ECDSA to ed25519, and compares only the key that it gets.
     /// </summary>
     /// <exception cref="InvalidOperationException">The distribution has no such key.</exception>
-    public async Task<string> ServerKey(CancellationToken cancellationToken)
+    public async Task<string> ServerKey(CancellationToken ct)
     {
         var output = await HostProgram.Output(
-            runner, Start("/bin/cat", ServerKeyFile), $"The reading of {ServerKeyFile} in the WSL distribution {distribution}", cancellationToken).ConfigureAwait(false);
+            runner, Start("/bin/cat", ServerKeyFile), $"The reading of {ServerKeyFile} in the WSL distribution {distribution}", ct).ConfigureAwait(false);
         return output.Trim().Split(' ') is [['e', 'c', 'd', 's', 'a', '-', ..] and var type, var encoded, ..] && KnownHostKey.Canonical(type, encoded) is { } key
             ? $"{type} {key}"
             : throw new InvalidOperationException($"{ServerKeyFile} in the WSL distribution {distribution} is not an ECDSA public key.");
@@ -157,20 +157,20 @@ internal sealed class EnginePipeDistribution(
 
     /// <summary>Reports whether the key of the pipe has its line in <c>authorized_keys</c>, and no other line.</summary>
     /// <param name="key">The Base64 text of the ed25519 public key.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
+    /// <param name="ct">Cancels the reading.</param>
     /// <exception cref="InvalidOperationException">The file cannot be used, or allows the key more.</exception>
-    public async Task<bool> IsAuthorized(string key, CancellationToken cancellationToken) => await RunScript("plan", key, cancellationToken).ConfigureAwait(false);
+    public async Task<bool> IsAuthorized(string key, CancellationToken ct) => await RunScript("plan", key, ct).ConfigureAwait(false);
 
     /// <summary>Gives the key of the pipe its line in <c>authorized_keys</c>, in the place of a former key of the pipe.</summary>
     /// <param name="key">The Base64 text of the ed25519 public key.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <exception cref="InvalidOperationException">The file cannot be used, allows the key more, or changed meanwhile.</exception>
-    public async Task Authorize(string key, CancellationToken cancellationToken) => _ = await RunScript("apply", key, cancellationToken).ConfigureAwait(false);
+    public async Task Authorize(string key, CancellationToken ct) => _ = await RunScript("apply", key, ct).ConfigureAwait(false);
 
-    private async Task<bool> RunScript(string mode, string key, CancellationToken cancellationToken)
+    private async Task<bool> RunScript(string mode, string key, CancellationToken ct)
     {
         // WHY: Windows and wsl.exe both take a command line apart, so the script goes to standard input, and the arguments need no quotes.
-        var output = await sendInput(Start("/bin/sh", "-s", "--", mode, key), ScriptBytes, cancellationToken).ConfigureAwait(false);
+        var output = await sendInput(Start("/bin/sh", "-s", "--", mode, key), ScriptBytes, ct).ConfigureAwait(false);
         var isWhole = HostProgram.Lines(output.StandardError) is [.., FinalWord];
         return output.ExitCode switch
         {

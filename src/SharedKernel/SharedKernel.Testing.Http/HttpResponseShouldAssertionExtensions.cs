@@ -13,18 +13,18 @@ public static class HttpResponseShouldAssertionExtensions
     /// <param name="expectedStatus">The expected HTTP status.</param>
     /// <param name="expectedDetail">The exact detail, or null to leave it unchecked.</param>
     /// <param name="expectedCode">The exact top-level code extension, or null to leave it unchecked.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>A detached JSON object for additional assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<JsonElement> ShouldBeProblem(this HttpResponseMessage actual, HttpStatusCode expectedStatus,
-        string? expectedDetail = null, string? expectedCode = null, CancellationToken cancellationToken = default)
+        string? expectedDetail = null, string? expectedCode = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(actual);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         actual.StatusCode.ShouldBe(expectedStatus);
         actual.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json", StringComparer.OrdinalIgnoreCase);
-        var bytes = await actual.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        var bytes = await actual.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         using var document = JsonDocument.Parse(bytes);
         var problem = document.RootElement;
         problem.ValueKind.ShouldBe(JsonValueKind.Object);
@@ -49,26 +49,26 @@ public static class HttpResponseShouldAssertionExtensions
     /// <param name="expectedDetail">The exact detail, or null to leave it unchecked.</param>
     /// <param name="expectedCode">The exact top-level code extension, or null to leave it unchecked.</param>
     /// <param name="userMessage">Why the test expects the assertion to hold; the failure message starts with it.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>A detached JSON object for additional assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<JsonElement> ShouldBeProblem(this HttpResponseMessage actual, HttpStatusCode expectedStatus,
-        string? expectedDetail, string? expectedCode, string userMessage, CancellationToken cancellationToken = default) =>
-        await WithUserMessage(userMessage, async () => await actual.ShouldBeProblem(expectedStatus, expectedDetail, expectedCode, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        string? expectedDetail, string? expectedCode, string userMessage, CancellationToken ct = default) =>
+        await WithUserMessage(userMessage, async () => await actual.ShouldBeProblem(expectedStatus, expectedDetail, expectedCode, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 400 problem response with a nonempty validation errors object.</summary>
     /// <param name="actual">The response, which remains owned by the caller.</param>
     /// <param name="expectedDetail">The exact detail, or null to leave it unchecked.</param>
     /// <param name="expectedCode">The exact top-level code extension, or null to leave it unchecked.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>A detached JSON object for additional assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<JsonElement> ShouldBeValidationProblem(this HttpResponseMessage actual,
-        string? expectedDetail = null, string? expectedCode = null, CancellationToken cancellationToken = default)
+        string? expectedDetail = null, string? expectedCode = null, CancellationToken ct = default)
     {
-        var problem = await actual.ShouldBeProblem(HttpStatusCode.BadRequest, expectedDetail, expectedCode, cancellationToken).ConfigureAwait(false);
+        var problem = await actual.ShouldBeProblem(HttpStatusCode.BadRequest, expectedDetail, expectedCode, ct).ConfigureAwait(false);
         var errors = GetRequiredProperty(problem, "errors");
         errors.ValueKind.ShouldBe(JsonValueKind.Object);
         errors.EnumerateObject().ShouldNotBeEmpty();
@@ -90,13 +90,13 @@ public static class HttpResponseShouldAssertionExtensions
     /// <param name="expectedDetail">The exact detail, or null to leave it unchecked.</param>
     /// <param name="expectedCode">The exact top-level code extension, or null to leave it unchecked.</param>
     /// <param name="userMessage">Why the test expects the assertion to hold; the failure message starts with it.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>A detached JSON object for additional assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<JsonElement> ShouldBeValidationProblem(this HttpResponseMessage actual,
-        string? expectedDetail, string? expectedCode, string userMessage, CancellationToken cancellationToken = default) =>
-        await WithUserMessage(userMessage, async () => await actual.ShouldBeValidationProblem(expectedDetail, expectedCode, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        string? expectedDetail, string? expectedCode, string userMessage, CancellationToken ct = default) =>
+        await WithUserMessage(userMessage, async () => await actual.ShouldBeValidationProblem(expectedDetail, expectedCode, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies that a case-sensitive validation field exists and returns its messages.</summary>
     /// <param name="actual">The parsed validation problem.</param>

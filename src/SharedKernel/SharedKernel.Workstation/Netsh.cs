@@ -9,13 +9,13 @@ internal static class Netsh
     /// <param name="runner">Runs the program. A write needs an elevated process.</param>
     /// <param name="action">What the command does, for the message of a failure.</param>
     /// <param name="arguments">The arguments.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException"><c>netsh</c> failed.</exception>
-    public static async Task<string> Run(IProcessRunner runner, string action, string[] arguments, CancellationToken cancellationToken)
+    public static async Task<string> Run(IProcessRunner runner, string action, string[] arguments, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo(Path.Join(Environment.SystemDirectory, "netsh.exe"), arguments);
         startInfo.WorkingDirectory = Environment.SystemDirectory;
-        var output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+        var output = await runner.Run(startInfo, null, ct).ConfigureAwait(false);
 
         // WHY: netsh prints its errors to the standard output.
         return output.ExitCode == 0

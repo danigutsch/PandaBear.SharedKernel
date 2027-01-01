@@ -88,11 +88,11 @@ public sealed class ScriptedProcessRunner : IProcessRunner
         ArgumentNullException.ThrowIfNull(answers);
         Func<ProcessStartInfo, CancellationToken, ProcessOutput>[] script = [.. answers];
         var next = 0;
-        return new((startInfo, _, cancellationToken) =>
+        return new((startInfo, _, ct) =>
         {
             var index = Interlocked.Increment(ref next) - 1;
             return index < script.Length
-                ? Task.FromResult(script[index](startInfo, cancellationToken))
+                ? Task.FromResult(script[index](startInfo, ct))
                 : throw new InvalidOperationException($"Run {index + 1} of {startInfo.FileName} has no scripted answer; the script has {script.Length}.");
         });
     }
@@ -113,11 +113,11 @@ public sealed class ScriptedProcessRunner : IProcessRunner
     /// <summary>Records the run and returns the scripted answer.</summary>
     /// <param name="startInfo">The process that the code under test would start.</param>
     /// <param name="forward">The writer the output would go to, or <see langword="null"/>.</param>
-    /// <param name="cancellationToken">The token of the run, passed to the script.</param>
+    /// <param name="ct">The token of the run, passed to the script.</param>
     /// <returns>The scripted output.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is <see langword="null"/>.</exception>
     [RuleExemption(RuleIds.SKSTYLE021, "The double reports a scripted start failure the way a process start does: as a synchronous throw, not as a faulted task.")]
-    public Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)
+    public Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(startInfo);
         lock (_gate)
@@ -125,6 +125,6 @@ public sealed class ScriptedProcessRunner : IProcessRunner
             _runs.Add(new RecordedProcessRun(startInfo, forward));
         }
 
-        return _respond(startInfo, forward, cancellationToken);
+        return _respond(startInfo, forward, ct);
     }
 }

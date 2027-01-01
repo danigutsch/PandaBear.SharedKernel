@@ -5,11 +5,11 @@ internal static class WslHost
 {
     /// <summary>Checks that the kernel is the one of WSL.</summary>
     /// <param name="systemRoot">The directory that holds the files of the system.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">It is not.</exception>
-    public static async Task Require(string systemRoot, CancellationToken cancellationToken)
+    public static async Task Require(string systemRoot, CancellationToken ct)
     {
-        if (!await IsWsl(systemRoot, cancellationToken).ConfigureAwait(false))
+        if (!await IsWsl(systemRoot, ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException("This host is not a WSL distribution.");
         }
@@ -17,11 +17,11 @@ internal static class WslHost
 
     /// <summary>Reports whether the kernel is the one of WSL.</summary>
     /// <param name="systemRoot">The directory that holds the files of the system.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    public static async Task<bool> IsWsl(string systemRoot, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the read.</param>
+    public static async Task<bool> IsWsl(string systemRoot, CancellationToken ct)
     {
         var path = Path.Join(systemRoot, "proc/sys/kernel/osrelease");
-        var release = File.Exists(path) ? await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false) : string.Empty;
+        var release = File.Exists(path) ? await File.ReadAllTextAsync(path, ct).ConfigureAwait(false) : string.Empty;
         return release.Contains("microsoft", StringComparison.OrdinalIgnoreCase);
     }
 }

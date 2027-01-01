@@ -37,33 +37,33 @@ internal sealed class SudoCredentials(WorkstationHost host, bool apply)
     public string? Elsewhere { get; private set; }
 
     /// <summary>Makes <c>sudo</c> forget its credentials, or returns why they can still be cached. A <c>sudo</c> that cannot elevate has none.</summary>
-    /// <param name="cancellationToken">Cancels the work. A canceled token would leave the credentials in place.</param>
-    public async Task<string?> Forget(CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the work. A canceled token would leave the credentials in place.</param>
+    public async Task<string?> Forget(CancellationToken ct)
     {
         if (!Runner.MayHaveCredentials && !_mayHaveOthers)
         {
             return null;
         }
 
-        var presence = await SudoReset.Find(host.Observer, host.SystemRoot, cancellationToken).ConfigureAwait(false);
+        var presence = await SudoReset.Find(host.Observer, host.SystemRoot, ct).ConfigureAwait(false);
         if (presence == SudoPresence.Missing)
         {
             Elsewhere = OtherDirectories.Select(static directory => directory + "/sudo").FirstOrDefault(path => File.Exists(Path.Join(host.SystemRoot, path)));
         }
 
         var failure = presence != SudoPresence.CanElevate ? null
-            : Runner.MayHaveCredentials ? await Runner.Forget(host.Observer, cancellationToken).ConfigureAwait(false)
-            : await SudoReset.Forget(host.Changer, cancellationToken).ConfigureAwait(false);
+            : Runner.MayHaveCredentials ? await Runner.Forget(host.Observer, ct).ConfigureAwait(false)
+            : await SudoReset.Forget(host.Changer, ct).ConfigureAwait(false);
         _mayHaveOthers &= failure is not null;
         return failure is null ? null : $"{failure} The credentials of sudo can still be cached. Run sudo -k.";
     }
 
     /// <summary>Makes <c>sudo</c> forget its credentials before a program that the account can replace, such as podman on <c>PATH</c>, starts.</summary>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <exception cref="InvalidOperationException">The credentials can still be cached, so that program could elevate with them.</exception>
-    public async Task Require(CancellationToken cancellationToken)
+    public async Task Require(CancellationToken ct)
     {
-        if (await Forget(cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Forget(ct).ConfigureAwait(false) is { } failure)
         {
             throw new InvalidOperationException(failure);
         }

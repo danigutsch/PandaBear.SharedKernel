@@ -15,12 +15,9 @@ public sealed class ClientAddressTrustValidationTests
     [Fact]
     public async Task A_remote_address_policy_without_a_trusted_proxy_is_refused_at_startup_outside_development()
     {
-        // Arrange
-        Func<Task> start = async () => await ClientAddressTrustHost.Start(
-            Environments.Production, ClientAddressTrustHost.NoSettings, ClientAddressTrustHost.RemoteIpPolicy);
-
         // Act
-        var exception = await start.ShouldThrow<OptionsValidationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ClientAddressTrustHost.Start(
+            Environments.Production, ClientAddressTrustHost.NoSettings, ClientAddressTrustHost.RemoteIpPolicy));
 
         // Assert
         exception.Message.ShouldContain(ClientAddressTrustHost.PolicyName, StringComparison.Ordinal, "the message names what depends on the client address");
@@ -50,23 +47,17 @@ public sealed class ClientAddressTrustValidationTests
     [Fact]
     public async Task Direct_client_connections_set_to_false_do_not_acknowledge_anything()
     {
-        // Arrange
-        Func<Task> start = async () => await ClientAddressTrustHost.Start(
-            Environments.Production, ClientAddressTrustHost.Setting("DirectClientConnections", "false"), ClientAddressTrustHost.RemoteIpPolicy);
-
         // Act, Assert
-        await start.ShouldThrow<OptionsValidationException>();
+        await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ClientAddressTrustHost.Start(
+            Environments.Production, ClientAddressTrustHost.Setting("DirectClientConnections", "false"), ClientAddressTrustHost.RemoteIpPolicy));
     }
 
     [Fact]
     public async Task A_direct_client_connections_value_that_is_not_a_boolean_is_refused()
     {
-        // Arrange
-        Func<Task> start = async () => await ClientAddressTrustHost.Start(
-            Environments.Production, ClientAddressTrustHost.Setting("DirectClientConnections", "yes"), ClientAddressTrustHost.RemoteIpPolicy);
-
         // Act
-        var exception = await start.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ClientAddressTrustHost.Start(
+            Environments.Production, ClientAddressTrustHost.Setting("DirectClientConnections", "yes"), ClientAddressTrustHost.RemoteIpPolicy));
 
         // Assert
         exception.Message.ShouldContain("Security:ForwardedHeaders:DirectClientConnections", StringComparison.Ordinal);
@@ -87,14 +78,11 @@ public sealed class ClientAddressTrustValidationTests
     [Fact]
     public async Task The_shared_remote_address_policy_is_refused_like_the_process_local_one()
     {
-        // Arrange
-        Func<Task> start = async () => await ClientAddressTrustHost.Start(
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ClientAddressTrustHost.Start(
             Environments.Production,
             ClientAddressTrustHost.NoSettings,
-            static options => options.AddSharedRemoteIpFixedWindowPolicy("shared-visitors", 10, TimeSpan.FromMinutes(1)));
-
-        // Act
-        var exception = await start.ShouldThrow<OptionsValidationException>();
+            static options => options.AddSharedRemoteIpFixedWindowPolicy("shared-visitors", 10, TimeSpan.FromMinutes(1))));
 
         // Assert
         exception.Message.ShouldContain("shared-visitors", StringComparison.Ordinal);
@@ -103,14 +91,11 @@ public sealed class ClientAddressTrustValidationTests
     [Fact]
     public async Task An_application_owned_policy_declared_as_remote_address_policy_is_refused()
     {
-        // Arrange
-        Func<Task> start = async () => await ClientAddressTrustHost.Start(
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ClientAddressTrustHost.Start(
             Environments.Production,
             ClientAddressTrustHost.NoSettings,
-            static options => options.DeclareRemoteAddressPolicy("own-policy"));
-
-        // Act
-        var exception = await start.ShouldThrow<OptionsValidationException>();
+            static options => options.DeclareRemoteAddressPolicy("own-policy")));
 
         // Assert
         exception.Message.ShouldContain("own-policy", StringComparison.Ordinal);
@@ -119,15 +104,12 @@ public sealed class ClientAddressTrustValidationTests
     [Fact]
     public async Task A_feature_listed_as_consumer_is_refused()
     {
-        // Arrange
-        Func<Task> start = async () => await ClientAddressTrustHost.Start(
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ClientAddressTrustHost.Start(
             Environments.Production,
             ClientAddressTrustHost.NoSettings,
             limiter: null,
-            static builder => builder.Services.Configure<ClientAddressTrustOptions>(static options => options.Consumers.Add("visit-log")));
-
-        // Act
-        var exception = await start.ShouldThrow<OptionsValidationException>();
+            static builder => builder.Services.Configure<ClientAddressTrustOptions>(static options => options.Consumers.Add("visit-log"))));
 
         // Assert
         exception.Message.ShouldContain("visit-log", StringComparison.Ordinal);
@@ -138,18 +120,15 @@ public sealed class ClientAddressTrustValidationTests
     [InlineData(false)]
     public async Task A_host_that_registers_only_the_rate_limiting_services_is_checked_too(bool sharedRateLimiting)
     {
-        // Arrange
-        Func<Task> start = async () => await ClientAddressTrustHost.Start(
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ClientAddressTrustHost.Start(
             Environments.Production,
             ClientAddressTrustHost.NoSettings,
             ClientAddressTrustHost.RemoteIpPolicy,
             builder => _ = sharedRateLimiting
                 ? builder.Services.AddSharedFixedWindowRateLimiting()
                 : builder.Services.AddRateLimitEventTelemetry(),
-            forwardedHeaders: false);
-
-        // Act, Assert
-        await start.ShouldThrow<OptionsValidationException>();
+            forwardedHeaders: false));
     }
 
     [Fact]

@@ -37,11 +37,11 @@ public sealed class RequestProbeStartupFilter(RequestLifetimeProbe probe) : ISta
                 await using var registration = context.RequestAborted.Register(probe.OnAborted).ConfigureAwait(false);
                 var originalBody = context.Request.Body;
                 using var observedBody = new ReadObservingStream(
-                    async (buffer, cancellationToken) =>
+                    async (buffer, ct) =>
                     {
                         try
                         {
-                            return await originalBody.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+                            return await originalBody.ReadAsync(buffer, ct).ConfigureAwait(false);
                         }
                         catch (Microsoft.AspNetCore.Connections.ConnectionResetException)
                         {

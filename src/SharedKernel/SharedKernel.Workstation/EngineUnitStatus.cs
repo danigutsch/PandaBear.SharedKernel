@@ -26,13 +26,13 @@ internal sealed class EngineUnitStatus
     /// <summary>Reads the properties of a unit. A unit that does not exist has the <c>LoadState</c> <c>not-found</c>.</summary>
     /// <param name="runner">Runs <c>systemctl</c>.</param>
     /// <param name="name">The name of the unit.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException"><c>systemctl</c> failed.</exception>
-    public static async Task<EngineUnitStatus> Read(IProcessRunner runner, string name, CancellationToken cancellationToken)
+    public static async Task<EngineUnitStatus> Read(IProcessRunner runner, string name, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo(
             "/usr/bin/systemctl", "--user", "show", "--property=LoadState,UnitFileState,ActiveState,Listen,TriggeredBy", name);
-        var output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+        var output = await runner.Run(startInfo, null, ct).ConfigureAwait(false);
 
         // WHY: A socket with several addresses has one Listen line for each, and all of them must be compared.
         EngineUnitStatus status = new(HostProgram.Lines(output.StandardOutput)

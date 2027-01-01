@@ -55,7 +55,7 @@ public sealed class EngineClientStep : IConvergenceStep
     public string SystemRoot { get; init; } = "/";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         // WHY: Every program of the account can add a directory to PATH, and its podman must not get administrator rights.
         if (IsElevated)
@@ -63,13 +63,13 @@ public sealed class EngineClientStep : IConvergenceStep
             throw new InvalidOperationException("podman comes from PATH, so this command does not run with administrator rights. Use an ordinary terminal.");
         }
 
-        await RequirePin(cancellationToken).ConfigureAwait(false);
+        await RequirePin(ct).ConfigureAwait(false);
         List<PlannedChange> changes = [];
-        var connections = await Connections(cancellationToken).ConfigureAwait(false);
+        var connections = await Connections(ct).ConfigureAwait(false);
         var installed = Named(connections);
         if (Difference(installed) is { } difference)
         {
-            changes.Add(StepGuard.Change(difference, ChangePrivilege.Unprivileged, async stop => await Store(installed, stop).ConfigureAwait(false)));
+            changes.Add(StepGuard.Change(difference, ChangePrivilege.Unprivileged, async ct => await Store(installed, ct).ConfigureAwait(false)));
         }
 
         if (_declaration.MakeDefault && installed is not { IsDefault: true })
@@ -95,42 +95,42 @@ public sealed class EngineClientStep : IConvergenceStep
         _ => null,
     };
 
-    private async Task Store(EngineConnection? planned, CancellationToken cancellationToken)
+    private async Task Store(EngineConnection? planned, CancellationToken ct)
     {
-        if (Named(await Connections(cancellationToken).ConfigureAwait(false)) != planned)
+        if (Named(await Connections(ct).ConfigureAwait(false)) != planned)
         {
             throw new InvalidOperationException($"The Podman connection {_declaration.Connection} changed after it was read, and was kept. Run the command again.");
         }
 
-        await RequirePin(cancellationToken).ConfigureAwait(false);
+        await RequirePin(ct).ConfigureAwait(false);
         if (planned is not null)
         {
-            _ = await Podman(["remove", _declaration.Connection], cancellationToken).ConfigureAwait(false);
+            _ = await Podman(["remove", _declaration.Connection], ct).ConfigureAwait(false);
         }
 
-        _ = await Podman(["add", "--identity", _identity, _declaration.Connection, _declaration.Address], cancellationToken).ConfigureAwait(false);
+        _ = await Podman(["add", "--identity", _identity, _declaration.Connection, _declaration.Address], ct).ConfigureAwait(false);
         if (planned is { IsDefault: true })
         {
             // WHY: Podman forgets the default when it removes that connection.
-            await MakeDefault(cancellationToken).ConfigureAwait(false);
+            await MakeDefault(ct).ConfigureAwait(false);
         }
     }
 
-    private async Task RequirePin(CancellationToken cancellationToken)
+    private async Task RequirePin(CancellationToken ct)
     {
-        await PodmanSshConfiguration.RequireSameHost(_home, Path.Join(SystemRoot, "etc/ssh/ssh_config"), _declaration.Host, cancellationToken).ConfigureAwait(false);
-        await KnownHosts.RequirePin(_home, _declaration.KnownHostsName, cancellationToken).ConfigureAwait(false);
+        await PodmanSshConfiguration.RequireSameHost(_home, Path.Join(SystemRoot, "etc/ssh/ssh_config"), _declaration.Host, ct).ConfigureAwait(false);
+        await KnownHosts.RequirePin(_home, _declaration.KnownHostsName, ct).ConfigureAwait(false);
     }
 
     /// <summary>Selects the connection. Podman ignores <c>--default</c> of a new SSH connection, so this is a command of its own.</summary>
-    private async Task MakeDefault(CancellationToken cancellationToken) =>
-        _ = await Podman(["default", _declaration.Connection], cancellationToken).ConfigureAwait(false);
+    private async Task MakeDefault(CancellationToken ct) =>
+        _ = await Podman(["default", _declaration.Connection], ct).ConfigureAwait(false);
 
     private EngineConnection? Named(EngineConnection[] connections) => connections.FirstOrDefault(connection => connection.Name == _declaration.Connection);
 
-    private async Task<EngineConnection[]> Connections(CancellationToken cancellationToken)
+    private async Task<EngineConnection[]> Connections(CancellationToken ct)
     {
-        var output = await Podman(["list", "--format", "json"], cancellationToken).ConfigureAwait(false);
+        var output = await Podman(["list", "--format", "json"], ct).ConfigureAwait(false);
         try
         {
             return [.. (JsonSerializer.Deserialize(output, EngineConnectionJsonContext.Default.EngineConnectionArray) ?? []).OfType<EngineConnection>()];
@@ -142,11 +142,11 @@ public sealed class EngineClientStep : IConvergenceStep
         }
     }
 
-    private async Task<string> Podman(string[] arguments, CancellationToken cancellationToken)
+    private async Task<string> Podman(string[] arguments, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo(_podman ?? throw new InvalidOperationException("podman was not found on PATH."), ["system", "connection", .. arguments]);
         ProcessEnvironment.Remove(startInfo, ["CONTAINER_HOST", "CONTAINER_CONNECTION"]);
         startInfo.StandardOutputEncoding = Encoding.UTF8;
-        return await HostProgram.Output(_runner, startInfo, $"podman system connection {arguments[0]}", cancellationToken).ConfigureAwait(false);
+        return await HostProgram.Output(_runner, startInfo, $"podman system connection {arguments[0]}", ct).ConfigureAwait(false);
     }
 }

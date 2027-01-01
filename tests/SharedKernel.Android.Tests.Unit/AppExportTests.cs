@@ -43,8 +43,7 @@ public sealed class AppExportTests : IDisposable
         File.CreateSymbolicLink(Path.Combine(_home.Path, "Sync/phone/feeds-1.json"), Path.Combine(_home.Path, "Sync/phone/other.json"));
 
         // Act, Assert
-        Func<Task> act = async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
-        await act.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -54,8 +53,7 @@ public sealed class AppExportTests : IDisposable
     public void An_invalid_export_is_refused_without_its_content(string export)
     {
         // Act
-        Func<object?> act = () => AppExport.Normalize(Encoding.UTF8.GetBytes(export), []);
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => AppExport.Normalize(Encoding.UTF8.GetBytes(export), []));
 
         // Assert
         exception.ToString().ShouldNotContain("PRIVATE", StringComparison.Ordinal);
@@ -68,8 +66,7 @@ public sealed class AppExportTests : IDisposable
         _home.Add("feeds-1.json", "{}" + new string(' ', (16 * 1024 * 1024) - 1), DateTime.UnixEpoch);
 
         // Act
-        Func<Task> act = async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("larger than 16 MiB", StringComparison.Ordinal);
@@ -82,8 +79,7 @@ public sealed class AppExportTests : IDisposable
         _home.Add("feeds-1.json", "{}", TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(1));
 
         // Act
-        Func<Task> act = async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("future", StringComparison.Ordinal);
@@ -96,8 +92,7 @@ public sealed class AppExportTests : IDisposable
         _home.Add("feeds-12:30.json", "{}", DateTime.UnixEpoch);
 
         // Act
-        Func<Task> act = async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("the name of the newest export", StringComparison.OrdinalIgnoreCase);

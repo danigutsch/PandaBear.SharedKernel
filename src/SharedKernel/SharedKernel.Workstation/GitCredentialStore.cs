@@ -24,16 +24,16 @@ internal sealed class GitCredentialStore(string home)
     public string? Executable { get; init; } = new GitProgram(home).Executable;
 
     /// <summary>Reports whether Git has a credential helper for an address. Without one it keeps nothing.</summary>
-    public async Task<bool> HasHelper(string address, CancellationToken cancellationToken)
+    public async Task<bool> HasHelper(string address, CancellationToken ct)
     {
-        var (exitCode, output) = await Run(["config", "--get-urlmatch", "credential.helper", address], default, cancellationToken).ConfigureAwait(false);
+        var (exitCode, output) = await Run(["config", "--get-urlmatch", "credential.helper", address], default, ct).ConfigureAwait(false);
         return exitCode == 0 && output.Split('\n').Any(static line => line.Trim().Length != 0);
     }
 
     /// <summary>Returns the password that Git has for a credential, or <see langword="null"/> when it has none.</summary>
-    public async Task<string?> Find(StoredCredential credential, CancellationToken cancellationToken)
+    public async Task<string?> Find(StoredCredential credential, CancellationToken ct)
     {
-        var (exitCode, output) = await Run(["credential", "fill"], Description(credential, password: null), cancellationToken).ConfigureAwait(false);
+        var (exitCode, output) = await Run(["credential", "fill"], Description(credential, password: null), ct).ConfigureAwait(false);
         return exitCode == 0
             ? output.Split('\n').FirstOrDefault(static line => line.StartsWith(PasswordKey, StringComparison.Ordinal))?[PasswordKey.Length..]
             : null;
@@ -41,12 +41,12 @@ internal sealed class GitCredentialStore(string home)
 
     /// <summary>Gives Git a credential to keep. Whether a helper kept it, only <see cref="Find"/> tells.</summary>
     /// <exception cref="InvalidOperationException">Git failed.</exception>
-    public async Task Keep(StoredCredential credential, string password, CancellationToken cancellationToken)
+    public async Task Keep(StoredCredential credential, string password, CancellationToken ct)
     {
         var description = Description(credential, password);
         try
         {
-            var (exitCode, _) = await Run(["credential", "approve"], description, cancellationToken).ConfigureAwait(false);
+            var (exitCode, _) = await Run(["credential", "approve"], description, ct).ConfigureAwait(false);
             if (exitCode != 0)
             {
                 throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"git credential approve failed with exit code {exitCode} for {credential.Address}."));
@@ -64,7 +64,7 @@ internal sealed class GitCredentialStore(string home)
         return Encoding.UTF8.GetBytes($"protocol=https\nhost={host}\nusername={credential.UserName}\n{(password is null ? string.Empty : PasswordKey + password + "\n")}\n");
     }
 
-    private async Task<(int ExitCode, string Output)> Run(string[] arguments, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private async Task<(int ExitCode, string Output)> Run(string[] arguments, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         // WHY: an empty core.askPass keeps Git from starting a program that asks, and the interactive setting and variable tell Git
         // Credential Manager to fail where it would open a prompt. GitStartInfo forbids the terminal prompt.
@@ -81,7 +81,7 @@ internal sealed class GitCredentialStore(string home)
 
         // WHY: Git would otherwise look for a repository around the working directory, and read the helpers of its configuration.
         start.Environment["GIT_DIR"] = Path.Join(home, ".no-git-repository");
-        var result = await new BoundedProcessRunner(Limit).Capture(start, input, MaxAnswerBytes, MaxAnswerBytes, cancellationToken).ConfigureAwait(false);
+        var result = await new BoundedProcessRunner(Limit).Capture(start, input, MaxAnswerBytes, MaxAnswerBytes, ct).ConfigureAwait(false);
         return (result.ExitCode, Encoding.UTF8.GetString(result.StandardOutput.Span));
     }
 }

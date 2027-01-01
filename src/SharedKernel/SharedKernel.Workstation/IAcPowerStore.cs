@@ -34,7 +34,7 @@ public interface IAcPowerStore
     void SetPending(Guid scheme, bool pending);
 
     /// <summary>Makes Windows apply the settings of the scheme that is active.</summary>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <returns>The running work.</returns>
-    Task ActivateCurrent(CancellationToken cancellationToken);
+    Task ActivateCurrent(CancellationToken ct);
 }

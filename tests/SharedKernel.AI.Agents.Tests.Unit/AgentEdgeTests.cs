@@ -64,10 +64,9 @@ public sealed class AgentEdgeTests
             ct.ThrowIfCancellationRequested();
             throw new InvalidOperationException("It was not canceled.");
         });
-        Func<Task> run = async () => await session.Run(cancel.Token);
 
         // Act
-        await run.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await session.Run(cancel.Token));
 
         // Assert
         (session.Log.Entries[^1].Kind, session.Log.Entries[^1].Text).ShouldBe((AgentEventKind.End, "Canceled"));

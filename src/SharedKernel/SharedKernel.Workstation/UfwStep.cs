@@ -41,16 +41,16 @@ public sealed class UfwStep : IConvergenceStep
     public string Name => "ufw";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         if (!File.Exists(Path.Join(SystemRoot, Program)))
         {
             return StepObservation.Blocked($"ufw is not installed: {Program} does not exist.");
         }
 
-        var ipv6 = await Setting("etc/default/ufw", "IPV6", cancellationToken).ConfigureAwait(false);
-        var startup = await Setting("etc/ufw/ufw.conf", "ENABLED", cancellationToken).ConfigureAwait(false);
-        var rows = new UfwRows(await Ufw(["status"], cancellationToken).ConfigureAwait(false), GuestBridge);
+        var ipv6 = await Setting("etc/default/ufw", "IPV6", ct).ConfigureAwait(false);
+        var startup = await Setting("etc/ufw/ufw.conf", "ENABLED", ct).ConfigureAwait(false);
+        var rows = new UfwRows(await Ufw(["status"], ct).ConfigureAwait(false), GuestBridge);
         var active = rows.Header switch
         {
             "Status: active" => true,
@@ -59,7 +59,7 @@ public sealed class UfwStep : IConvergenceStep
         };
         if (!active)
         {
-            await RequireNoStoredConflict(cancellationToken).ConfigureAwait(false);
+            await RequireNoStoredConflict(ct).ConfigureAwait(false);
         }
 
         var changes = _declaration.Rules
@@ -75,11 +75,11 @@ public sealed class UfwStep : IConvergenceStep
     }).ConfigureAwait(false);
 
     private PlannedChange Change(string description, params string[] arguments) => StepGuard.Change(
-        description, ChangePrivilege.Elevated, async token => await Ufw(arguments, token).ConfigureAwait(false));
+        description, ChangePrivilege.Elevated, async ct => await Ufw(arguments, ct).ConfigureAwait(false));
 
-    private async Task RequireNoStoredConflict(CancellationToken cancellationToken)
+    private async Task RequireNoStoredConflict(CancellationToken ct)
     {
-        var stored = new UfwRows(await Ufw(["show", "added"], cancellationToken).ConfigureAwait(false), GuestBridge);
+        var stored = new UfwRows(await Ufw(["show", "added"], ct).ConfigureAwait(false), GuestBridge);
         if (!stored.Header.StartsWith("Added user rules", StringComparison.Ordinal))
         {
             throw new InvalidOperationException("ufw printed stored rules that are not understood.");
@@ -92,9 +92,9 @@ public sealed class UfwStep : IConvergenceStep
     }
 
     /// <summary>Reads a setting that every account can read.</summary>
-    private async Task<bool> Setting(string path, string key, CancellationToken cancellationToken)
+    private async Task<bool> Setting(string path, string key, CancellationToken ct)
     {
-        var lines = await File.ReadAllLinesAsync(Path.Join(SystemRoot, path), cancellationToken).ConfigureAwait(false);
+        var lines = await File.ReadAllLinesAsync(Path.Join(SystemRoot, path), ct).ConfigureAwait(false);
         string[] values =
         [
             .. lines.Select(static line => line.Split('#')[0].Trim())
@@ -109,6 +109,6 @@ public sealed class UfwStep : IConvergenceStep
         };
     }
 
-    private async Task<string> Ufw(string[] arguments, CancellationToken cancellationToken) => await HostProgram.Output(
-        _privileged, HostProgram.StartInfo(Program, arguments), $"ufw {string.Join(' ', arguments)}", cancellationToken).ConfigureAwait(false);
+    private async Task<string> Ufw(string[] arguments, CancellationToken ct) => await HostProgram.Output(
+        _privileged, HostProgram.StartInfo(Program, arguments), $"ufw {string.Join(' ', arguments)}", ct).ConfigureAwait(false);
 }

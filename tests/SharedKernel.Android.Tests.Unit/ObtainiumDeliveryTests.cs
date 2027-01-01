@@ -88,8 +88,7 @@ public sealed class ObtainiumDeliveryTests : IDisposable
         _scenario.Phone.Rewrite = static (_, _) => new CapturedProcessOutput(0, "warning"u8.ToArray(), string.Empty);
 
         // Act
-        Func<Task> act = async () => await delivery.IsImportCurrent(DeliveryScenario.Import, TestContext.Current.CancellationToken);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await delivery.IsImportCurrent(DeliveryScenario.Import, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldNotContain("warning", StringComparison.Ordinal);
@@ -103,8 +102,7 @@ public sealed class ObtainiumDeliveryTests : IDisposable
         _scenario.Phone.Rewrite = static (script, output) => script.Contains("echo missing", StringComparison.Ordinal) ? new CapturedProcessOutput(0, "missing\n"u8.ToArray(), string.Empty) : output;
 
         // Act
-        Func<Task> act = async () => await delivery.CopyImport(DeliveryScenario.Import, TestContext.Current.CancellationToken);
-        var exception = await act.ShouldThrow<IOException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await delivery.CopyImport(DeliveryScenario.Import, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("differs", StringComparison.Ordinal);
@@ -166,8 +164,7 @@ public sealed class ObtainiumDeliveryTests : IDisposable
         var delivery = await _scenario.Delivery();
 
         // Act
-        Func<Task> act = async () => await delivery.OpenLinks(DeliveryScenario.Links, TimeSpan.FromMilliseconds(50), _scenario.Output, TestContext.Current.CancellationToken);
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await delivery.OpenLinks(DeliveryScenario.Links, TimeSpan.FromMilliseconds(50), _scenario.Output, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("Stopped at link 1 of 2", StringComparison.Ordinal);
@@ -183,8 +180,7 @@ public sealed class ObtainiumDeliveryTests : IDisposable
         _scenario.Phone.OpenStatus = "timeout";
 
         // Act
-        Func<Task> act = async () => await _scenario.Open(delivery, TimeSpan.FromMinutes(1));
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Open(delivery, TimeSpan.FromMinutes(1)));
 
         // Assert
         exception.Message.ShouldContain("did not open Obtainium", StringComparison.Ordinal);
@@ -200,8 +196,7 @@ public sealed class ObtainiumDeliveryTests : IDisposable
     public void A_file_with_another_content_is_not_a_link_file(string content)
     {
         // Act, Assert
-        Func<object?> act = () => ObtainiumDelivery.CountLinks(Encoding.UTF8.GetBytes(content));
-        act.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => ObtainiumDelivery.CountLinks(Encoding.UTF8.GetBytes(content)));
     }
 
     /// <inheritdoc />

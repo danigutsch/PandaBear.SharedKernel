@@ -82,8 +82,7 @@ public sealed class PackageReceiptTests : IDisposable
         await using FileStream held = new(Path.Combine(_scenario.State, "phone-packages.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
         // Act
-        Func<Task> act = async () => await _scenario.Preview(PackageAction.Undo, First);
-        var exception = await act.ShouldThrow<IOException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await _scenario.Preview(PackageAction.Undo, First));
 
         // Assert
         exception.Message.ShouldContain("Another run", StringComparison.Ordinal);
@@ -99,8 +98,7 @@ public sealed class PackageReceiptTests : IDisposable
     public void An_invalid_list_is_refused_by_line(string content, string expected)
     {
         // Act
-        Func<object?> act = () => PackageList.Parse(Encoding.UTF8.GetBytes(content));
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => PackageList.Parse(Encoding.UTF8.GetBytes(content)));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
@@ -111,10 +109,9 @@ public sealed class PackageReceiptTests : IDisposable
     public void A_list_that_is_not_text_or_too_large_is_refused()
     {
         // Act, Assert
-        Func<object?> act = static () => PackageList.Parse([0xFF]);
-        act.ShouldThrow<InvalidOperationException>();
-        Func<object?> second = static () => PackageList.Parse(new byte[PackageList.MaxBytes + 1]);
-        second.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(static () => PackageList.Parse([0xFF]));
+
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(static () => PackageList.Parse(new byte[PackageList.MaxBytes + 1]));
     }
 
     [Theory]

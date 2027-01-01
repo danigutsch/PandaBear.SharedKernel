@@ -90,7 +90,7 @@ internal sealed class FakePhone : IDisposable
 
     private static CapturedProcessOutput Answer(string output, int exitCode = 0, string error = "") => new(exitCode, Encoding.UTF8.GetBytes(output), error);
 
-    private async Task<CapturedProcessOutput> Run(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, int maxOutputBytes, CancellationToken cancellationToken)
+    private async Task<CapturedProcessOutput> Run(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, int maxOutputBytes, CancellationToken ct)
     {
         string[] arguments = [.. startInfo.ArgumentList];
         Calls.Add(arguments);
@@ -101,7 +101,7 @@ internal sealed class FakePhone : IDisposable
             ["connect", var endpoint] => Connect(endpoint),
             ["-s", var serial, "get-state"] => Attached.Contains($"{serial}\tdevice") ? Answer("device\n") : Answer(string.Empty, 1, "error: device not found"),
             ["-s", var serial, "shell", "-T", "getprop ro.serialno"] => Answer(OtherHardware.GetValueOrDefault(serial, Hardware) + "\n"),
-            ["-s", _, "shell", "-T", var script] => Rewrite(script, await Shell(script, input, maxOutputBytes, cancellationToken)),
+            ["-s", _, "shell", "-T", var script] => Rewrite(script, await Shell(script, input, maxOutputBytes, ct)),
             _ => throw new InvalidOperationException("The fake adb does not know this call."),
         };
     }
@@ -116,7 +116,7 @@ internal sealed class FakePhone : IDisposable
         return Answer("done\n");
     }
 
-    private async Task<CapturedProcessOutput> Shell(string script, ReadOnlyMemory<byte> input, int maxOutputBytes, CancellationToken cancellationToken)
+    private async Task<CapturedProcessOutput> Shell(string script, ReadOnlyMemory<byte> input, int maxOutputBytes, CancellationToken ct)
     {
         if (Packages.Answer(script, Encoding.UTF8.GetString(input.Span)) is { } answer)
         {
@@ -126,7 +126,7 @@ internal sealed class FakePhone : IDisposable
         ProcessStartInfo shell = new("/bin/sh") { UseShellExecute = false };
         shell.ArgumentList.Add("-c");
         shell.ArgumentList.Add($"opened='{OpenStatus}'\n" + Commands + StandIns + "\n" + script);
-        var output = await new BoundedProcessRunner().Capture(shell, input, maxOutputBytes, 4096, cancellationToken);
+        var output = await new BoundedProcessRunner().Capture(shell, input, maxOutputBytes, 4096, ct);
         if (script.Contains("am start", StringComparison.Ordinal))
         {
             var link = Encoding.UTF8.GetString(input.Span).Split('\n')[1];

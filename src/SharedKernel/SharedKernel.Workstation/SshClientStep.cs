@@ -36,7 +36,7 @@ public sealed class SshClientStep : IConvergenceStep
     public string Name => "ssh-client";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         if (OperatingSystem.IsWindows())
         {
@@ -46,9 +46,9 @@ public sealed class SshClientStep : IConvergenceStep
         // WHY: The configuration comes last, so an interrupted apply never includes a file that is missing or whose pins are missing.
         PlannedChange?[] changes =
         [
-            await Plan(_declaration.KnownHosts, Fixed(_declaration.KnownHosts, SshClientText.KnownHosts(_hosts)), cancellationToken).ConfigureAwait(false),
-            await Plan(_declaration.Fragment, Fixed(_declaration.Fragment, SshClientText.Fragment(_hosts, _declaration.KnownHosts)), cancellationToken).ConfigureAwait(false),
-            await Plan("config", installed => SshClientText.Including(installed, _declaration.Fragment), cancellationToken).ConfigureAwait(false),
+            await Plan(_declaration.KnownHosts, Fixed(_declaration.KnownHosts, SshClientText.KnownHosts(_hosts)), ct).ConfigureAwait(false),
+            await Plan(_declaration.Fragment, Fixed(_declaration.Fragment, SshClientText.Fragment(_hosts, _declaration.KnownHosts)), ct).ConfigureAwait(false),
+            await Plan("config", installed => SshClientText.Including(installed, _declaration.Fragment), ct).ConfigureAwait(false),
         ];
         return StepGuard.Planned([.. changes.OfType<PlannedChange>()]);
     }).ConfigureAwait(false);
@@ -65,10 +65,10 @@ public sealed class SshClientStep : IConvergenceStep
     }
 
     private async Task<PlannedChange?> Plan(
-        string name, Func<ReadOnlyMemory<byte>?, ReadOnlyMemory<byte>> render, CancellationToken cancellationToken)
+        string name, Func<ReadOnlyMemory<byte>?, ReadOnlyMemory<byte>> render, CancellationToken ct)
     {
         HomeDescent descent = new(_home, RepositoryPath.Parse($".ssh/{name}"), AllowsGroupWrite: false);
-        var installed = await HomeWrite.Observe(descent, cancellationToken).ConfigureAwait(false);
+        var installed = await HomeWrite.Observe(descent, ct).ConfigureAwait(false);
         return new HomeWrite(descent, installed, render(installed?.Content), HomeFileAccess.OwnerOnly).Plan();
     }
 }

@@ -22,7 +22,7 @@ internal sealed record HomeLinkWrite(HomeDescent Descent, string Text)
             : StepGuard.Change($"link {Descent.Target} to {Text}", ChangePrivilege.Unprivileged, Apply);
     }
 
-    private Task Apply(CancellationToken cancellationToken)
+    private Task Apply(CancellationToken ct)
     {
         using var location = HomeLocation.Create(Descent);
         if (!Exists(location.Path))

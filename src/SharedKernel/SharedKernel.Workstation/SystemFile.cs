@@ -32,12 +32,12 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content, Ins
     /// <param name="observer">Runs <c>stat</c>, as the account.</param>
     /// <param name="systemRoot">The directory that holds the files of the system.</param>
     /// <param name="path">The absolute path.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <exception cref="InvalidOperationException">The file belongs to another account or group, or <c>stat</c> failed.</exception>
-    public static async Task RequireRoot(IProcessRunner observer, string systemRoot, string path, CancellationToken cancellationToken)
+    public static async Task RequireRoot(IProcessRunner observer, string systemRoot, string path, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo("/usr/bin/stat", "--format=%u:%g", "--", System.IO.Path.Join(systemRoot, path));
-        var ownership = await HostProgram.Output(observer, startInfo, $"stat {path}", cancellationToken).ConfigureAwait(false);
+        var ownership = await HostProgram.Output(observer, startInfo, $"stat {path}", ct).ConfigureAwait(false);
         if (ownership.Trim() != "0:0")
         {
             throw new InvalidOperationException($"{path} must belong to root and its group, because a restore would not bring another owner or group back.");
@@ -48,12 +48,12 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content, Ins
     /// <param name="observer">Runs <c>stat</c>, as the account.</param>
     /// <param name="systemRoot">The directory that holds the files of the system, whose owner the file must have.</param>
     /// <param name="path">The absolute path.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns><see langword="false"/> when nothing has the name.</returns>
     /// <exception cref="InvalidOperationException">The entry is another one, or <c>stat</c> failed.</exception>
     /// <exception cref="IOException">The status cannot be read.</exception>
     [UnsupportedOSPlatform("windows")]
-    public static async Task<bool> RequireProtected(IProcessRunner observer, string systemRoot, string path, CancellationToken cancellationToken)
+    public static async Task<bool> RequireProtected(IProcessRunner observer, string systemRoot, string path, CancellationToken ct)
     {
         RequireDirectories(systemRoot, path);
         if (InstalledFile.Status(System.IO.Path.Join(systemRoot, path)) is not { } status)
@@ -68,7 +68,7 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content, Ins
             throw new InvalidOperationException($"{path} must be a regular file of root that neither its group nor others can write to.");
         }
 
-        await RequireRoot(observer, systemRoot, path, cancellationToken).ConfigureAwait(false);
+        await RequireRoot(observer, systemRoot, path, ct).ConfigureAwait(false);
         return true;
     }
 
@@ -104,7 +104,7 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content, Ins
     /// <param name="systemRoot">The directory that holds the files of the system, whose owner every file must have.</param>
     /// <param name="path">The absolute path.</param>
     /// <param name="content">Returns the content that the file should have from the present one, or from <see langword="null"/>.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">
     /// The name belongs to a link, a directory, or another entry that is not a regular file, the file does not belong to root and its group, or
     /// another account can change a directory above it.
@@ -112,14 +112,14 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content, Ins
     /// <exception cref="IOException">The file cannot be read.</exception>
     [UnsupportedOSPlatform("windows")]
     public static async Task<SystemFile> Read(
-        IProcessRunner observer, string systemRoot, string path, Func<InstalledFile?, ReadOnlyMemory<byte>> content, CancellationToken cancellationToken)
+        IProcessRunner observer, string systemRoot, string path, Func<InstalledFile?, ReadOnlyMemory<byte>> content, CancellationToken ct)
     {
         RequireDirectories(systemRoot, path);
         var installed = System.IO.Path.Join(systemRoot, path);
-        var previous = await InstalledFile.ReadSystem(installed, cancellationToken).ConfigureAwait(false);
+        var previous = await InstalledFile.ReadSystem(installed, ct).ConfigureAwait(false);
         if (previous is not null)
         {
-            await RequireRoot(observer, systemRoot, path, cancellationToken).ConfigureAwait(false);
+            await RequireRoot(observer, systemRoot, path, ct).ConfigureAwait(false);
         }
 
         var owner = InstalledFile.Status(systemRoot)?.Owner;

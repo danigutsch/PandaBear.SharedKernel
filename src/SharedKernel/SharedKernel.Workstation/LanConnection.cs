@@ -36,14 +36,14 @@ internal sealed partial class LanConnection(LanRouteDeclaration declaration, Lan
     /// <param name="device">The interface, whose name was checked.</param>
     /// <param name="runner">Runs <c>nmcli</c> as the account.</param>
     /// <param name="note">Gets why there is no connection.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The connection, or <see langword="null"/> when NetworkManager does not manage the interface.</returns>
     /// <exception cref="InvalidOperationException">The connections cannot be read, or the interface has several.</exception>
     public static async Task<LanConnection?> Find(
-        LanRouteDeclaration declaration, LanPrefix prefix, string device, IProcessRunner runner, Action<string> note, CancellationToken cancellationToken)
+        LanRouteDeclaration declaration, LanPrefix prefix, string device, IProcessRunner runner, Action<string> note, CancellationToken ct)
     {
         var output = await runner.Run(
-            HostProgram.StartInfo(Program, "-t", "-f", "UUID,DEVICE", "connection", "show", "--active"), null, cancellationToken).ConfigureAwait(false);
+            HostProgram.StartInfo(Program, "-t", "-f", "UUID,DEVICE", "connection", "show", "--active"), null, ct).ConfigureAwait(false);
         if (output.ExitCode == NotRunning)
         {
             note($"NetworkManager does not run, so nothing keeps the local network on the link of {device}.");
@@ -74,11 +74,11 @@ internal sealed partial class LanConnection(LanRouteDeclaration declaration, Lan
 
     /// <summary>Reports whether the connection stores the rule.</summary>
     /// <param name="runner">Runs <c>nmcli</c> as the account.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The rules cannot be read, or the connection stores another rule with the priority.</exception>
-    public async Task<bool> IsSaved(IProcessRunner runner, CancellationToken cancellationToken)
+    public async Task<bool> IsSaved(IProcessRunner runner, CancellationToken ct)
     {
-        var stored = await prefix.Run(runner, "nmcli connection show", Program, ["-g", Rules, "connection", "show", "uuid", profile], cancellationToken).ConfigureAwait(false);
+        var stored = await prefix.Run(runner, "nmcli connection show", Program, ["-g", Rules, "connection", "show", "uuid", profile], ct).ConfigureAwait(false);
         string[][] own =
         [
             .. stored.Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries)
@@ -108,21 +108,21 @@ internal sealed partial class LanConnection(LanRouteDeclaration declaration, Lan
 
     /// <summary>Stores the rule in the connection.</summary>
     /// <param name="privileged">Runs <c>nmcli</c> as root.</param>
-    /// <param name="cancellationToken">Cancels the change.</param>
+    /// <param name="ct">Cancels the change.</param>
     /// <exception cref="InvalidOperationException">NetworkManager refused the rule.</exception>
-    public async Task Save(IProcessRunner privileged, CancellationToken cancellationToken) => await prefix.Run(
+    public async Task Save(IProcessRunner privileged, CancellationToken ct) => await prefix.Run(
         privileged,
         "nmcli connection modify",
         Program,
         ["connection", "modify", "uuid", profile, "+" + Rules, $"priority {_priority} to {prefix.Text} {MainTable} {Limit} {prefix.Suppressed}"],
-        cancellationToken).ConfigureAwait(false);
+        ct).ConfigureAwait(false);
 
     /// <summary>Puts the stored rules of the connection into the kernel without ending the connection.</summary>
     /// <param name="privileged">Runs <c>nmcli</c> as root.</param>
-    /// <param name="cancellationToken">Cancels the change.</param>
+    /// <param name="ct">Cancels the change.</param>
     /// <exception cref="InvalidOperationException">NetworkManager refused it.</exception>
-    public async Task Reapply(IProcessRunner privileged, CancellationToken cancellationToken) => await prefix.Run(
-        privileged, "nmcli device reapply", Program, ["device", "reapply", device], cancellationToken).ConfigureAwait(false);
+    public async Task Reapply(IProcessRunner privileged, CancellationToken ct) => await prefix.Run(
+        privileged, "nmcli device reapply", Program, ["device", "reapply", device], ct).ConfigureAwait(false);
 
     private static string AnotherLimit(LanRouteDeclaration declaration) =>
         $"the routing rule with the priority {declaration.Priority} without the {Limit} that the command sets, so it can send the traffic for the prefix to the gateway of another network. ";

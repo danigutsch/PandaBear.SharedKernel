@@ -21,10 +21,10 @@ internal static partial class SshServerSettings
     /// </summary>
     /// <param name="systemRoot">The directory that holds the files of the system.</param>
     /// <param name="hardening">The settings that the listener installs.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="UnauthorizedAccessException">The account cannot read a settings file.</exception>
     /// <exception cref="IOException">A settings file cannot be read.</exception>
-    public static async Task<string?> OtherLogin(string systemRoot, string hardening, CancellationToken cancellationToken)
+    public static async Task<string?> OtherLogin(string systemRoot, string hardening, CancellationToken ct)
     {
         var directory = Path.Join(systemRoot, DropIns);
         var main = Path.Join(systemRoot, Main);
@@ -32,7 +32,7 @@ internal static partial class SshServerSettings
         List<string> settings = [hardening];
         foreach (var file in files)
         {
-            settings.Add(await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false));
+            settings.Add(await File.ReadAllTextAsync(file, ct).ConfigureAwait(false));
         }
 
         return settings

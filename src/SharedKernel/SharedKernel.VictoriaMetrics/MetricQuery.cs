@@ -52,10 +52,10 @@ public sealed class MetricQuery
     /// <summary>Reads the native data field. Client errors and unreachable stores have distinct statuses.</summary>
     /// <param name="client">The caller's HTTP client and transport policy.</param>
     /// <param name="origin">The site's HTTP or HTTPS VictoriaMetrics endpoint, optionally including its base path.</param>
-    /// <param name="cancellationToken">Cancels the native read.</param>
+    /// <param name="ct">Cancels the native read.</param>
     /// <exception cref="ArgumentNullException">The client or origin is null.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the read.</exception>
-    public async Task<Result<JsonElement>> Read(HttpClient client, Uri origin, CancellationToken cancellationToken)
+    public async Task<Result<JsonElement>> Read(HttpClient client, Uri origin, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(origin);
@@ -67,13 +67,13 @@ public sealed class MetricQuery
         try
         {
             var url = new UriBuilder(origin) { Path = origin.AbsolutePath.TrimEnd('/') + "/api/v1/" + _path, Query = _query }.Uri;
-            using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 return Refused(response.StatusCode);
             }
 
-            var bytes = await BoundedReader.ReadContent(response.Content, 2 * 1024 * 1024, cancellationToken).ConfigureAwait(false);
+            var bytes = await BoundedReader.ReadContent(response.Content, 2 * 1024 * 1024, ct).ConfigureAwait(false);
             if (bytes is not null)
             {
                 using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false });
@@ -85,7 +85,7 @@ public sealed class MetricQuery
                 }
             }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return Result.Unavailable<JsonElement>("The metrics query timed out.");
         }

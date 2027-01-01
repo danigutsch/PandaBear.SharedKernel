@@ -54,16 +54,16 @@ public sealed class HyperVFirewallStep : IConvergenceStep
     public string Name => "hyperv-firewall";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
-        var addresses = await Addresses(cancellationToken).ConfigureAwait(false);
-        var pending = await Pending(addresses, cancellationToken).ConfigureAwait(false);
+        var addresses = await Addresses(ct).ConfigureAwait(false);
+        var pending = await Pending(addresses, ct).ConfigureAwait(false);
         return StepGuard.Planned(
         [
             .. pending.Select(change => StepGuard.Change(
                 Description(change.Rule, change.Current, addresses),
                 ChangePrivilege.Elevated,
-                async token => await Apply(change.Rule, addresses, token).ConfigureAwait(false))),
+                async ct => await Apply(change.Rule, addresses, ct).ConfigureAwait(false))),
         ]);
     }).ConfigureAwait(false);
 
@@ -84,42 +84,42 @@ public sealed class HyperVFirewallStep : IConvergenceStep
     private static string Join(IReadOnlyCollection<string> addresses) =>
         addresses.Count == 0 ? HyperVRuleComparison.AnyAddress : string.Join(", ", addresses);
 
-    private async Task Apply(HyperVFirewallRule rule, string[] addresses, CancellationToken cancellationToken)
+    private async Task Apply(HyperVFirewallRule rule, string[] addresses, CancellationToken ct)
     {
         // WHY: The rules and the addresses can change between the plan and this write, and a stale scope would open another address.
-        var current = await Pending(addresses, cancellationToken).ConfigureAwait(false);
+        var current = await Pending(addresses, ct).ConfigureAwait(false);
         var index = current.FindIndex(change => ReferenceEquals(change.Rule, rule));
         if (index < 0)
         {
             return;
         }
 
-        var refreshed = await Addresses(cancellationToken).ConfigureAwait(false);
+        var refreshed = await Addresses(ct).ConfigureAwait(false);
         if (!addresses.SequenceEqual(refreshed, StringComparer.Ordinal))
         {
             throw new InvalidOperationException("The addresses of the host changed. Plan again before an apply.");
         }
 
-        await _firewall.Write(rule, addresses, create: current[index].Current is null, cancellationToken).ConfigureAwait(false);
+        await _firewall.Write(rule, addresses, create: current[index].Current is null, ct).ConfigureAwait(false);
     }
 
-    private async Task<List<(HyperVFirewallRule Rule, StoredHyperVRule? Current)>> Pending(string[] addresses, CancellationToken cancellationToken)
+    private async Task<List<(HyperVFirewallRule Rule, StoredHyperVRule? Current)>> Pending(string[] addresses, CancellationToken ct)
     {
-        var persistent = await _firewall.Read("PersistentStore", cancellationToken).ConfigureAwait(false);
-        var active = await _firewall.Read("ActiveStore", cancellationToken).ConfigureAwait(false);
+        var persistent = await _firewall.Read("PersistentStore", ct).ConfigureAwait(false);
+        var active = await _firewall.Read("ActiveStore", ct).ConfigureAwait(false);
         return _comparison.Pending(persistent, active, addresses);
     }
 
-    private async Task<string[]> Addresses(CancellationToken cancellationToken)
+    private async Task<string[]> Addresses(CancellationToken ct)
     {
-        _ = await WslDistributions.Require(_runner, _distribution, cancellationToken).ConfigureAwait(false);
+        _ = await WslDistributions.Require(_runner, _distribution, ct).ConfigureAwait(false);
         if (_declaration.LocalAddressCommand.Count == 0)
         {
             return [HyperVRuleComparison.AnyAddress];
         }
 
         var command = HostProgram.StartInfo(_declaration.LocalAddressCommand[0], [.. _declaration.LocalAddressCommand.Skip(1)]);
-        var reported = HostProgram.Lines(await HostProgram.Output(_runner, command, "The local address command", cancellationToken).ConfigureAwait(false));
+        var reported = HostProgram.Lines(await HostProgram.Output(_runner, command, "The local address command", ct).ConfigureAwait(false));
         return Confirmed(reported);
     }
 

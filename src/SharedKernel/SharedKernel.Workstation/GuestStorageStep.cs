@@ -23,16 +23,16 @@ internal sealed class GuestStorageStep(GuestRun run) : GuestStep("storage", run)
                 await devices.RequireFree(device, cancellationToken).ConfigureAwait(false);
             }
 
-            changes.Add(Elevated($"create the storage of {provider.Title} on {device}", async token =>
+            changes.Add(Elevated($"create the storage of {provider.Title} on {device}", async ct =>
             {
-                await devices.RequireFree(device, token).ConfigureAwait(false);
-                await provider.CreateStorage(device, token).ConfigureAwait(false);
+                await devices.RequireFree(device, ct).ConfigureAwait(false);
+                await provider.CreateStorage(device, ct).ConfigureAwait(false);
             }));
         }
 
         if (!hasStorage || !await provider.HasPersistentVolume(cancellationToken).ConfigureAwait(false))
         {
-            changes.Add(Elevated("create the persistent volume of the guest", async token => await provider.CreatePersistentVolume(token).ConfigureAwait(false)));
+            changes.Add(Elevated("create the persistent volume of the guest", async ct => await provider.CreatePersistentVolume(ct).ConfigureAwait(false)));
         }
 
         return StepGuard.Planned(changes);

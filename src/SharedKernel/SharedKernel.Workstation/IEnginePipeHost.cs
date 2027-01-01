@@ -44,20 +44,20 @@ internal interface IEnginePipeHost
     string? MachineVariable(string name);
 
     /// <summary>Returns the process that serves a named pipe, or <see langword="null"/> when no pipe has the name.</summary>
-    Task<PipeOwner?> Owner(string pipe, CancellationToken cancellationToken);
+    Task<PipeOwner?> Owner(string pipe, CancellationToken ct);
 
     /// <summary>
     /// Returns the process that wrote its number into the state directory when it started, or <see langword="null"/> when it has ended. A younger
     /// process with the same number does not count.
     /// </summary>
-    Task<PipeOwner?> Recorded(CancellationToken cancellationToken);
+    Task<PipeOwner?> Recorded(CancellationToken ct);
 
     /// <summary>Starts a program that outlives this process.</summary>
     StartedProgram Start(ProcessStartInfo startInfo);
 
     /// <summary>Ends a process and waits for its end.</summary>
-    Task Stop(PipeOwner owner, CancellationToken cancellationToken);
+    Task Stop(PipeOwner owner, CancellationToken ct);
 
     /// <summary>Reports whether a container engine answers behind a named pipe.</summary>
-    Task<bool> Answers(string pipe, CancellationToken cancellationToken);
+    Task<bool> Answers(string pipe, CancellationToken ct);
 }

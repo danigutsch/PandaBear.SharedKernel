@@ -46,17 +46,17 @@ public sealed class CpuPackagesStep : IConvergenceStep
     public string Name => "cpu-packages";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         if (!OperatingSystem.IsLinux())
         {
             return StepObservation.Blocked("This step needs Linux.");
         }
 
-        if (await IsVirtual(cancellationToken).ConfigureAwait(false)
-            || await Vendor(cancellationToken).ConfigureAwait(false) is not { } vendor
+        if (await IsVirtual(ct).ConfigureAwait(false)
+            || await Vendor(ct).ConfigureAwait(false) is not { } vendor
             || !_declaration.Vendors.TryGetValue(vendor, out var package)
-            || await IsInstalled(package, cancellationToken).ConfigureAwait(false))
+            || await IsInstalled(package, ct).ConfigureAwait(false))
         {
             return StepObservation.Satisfied();
         }
@@ -65,30 +65,30 @@ public sealed class CpuPackagesStep : IConvergenceStep
         return StepObservation.Changes([StepGuard.Change(
             $"install the package {package} for the processor of {vendor}",
             ChangePrivilege.Elevated,
-            async token => await programs.Run([.. Install, package], token).ConfigureAwait(false))]);
+            async ct => await programs.Run([.. Install, package], ct).ConfigureAwait(false))]);
     }).ConfigureAwait(false);
 
-    private async Task<bool> IsVirtual(CancellationToken cancellationToken)
+    private async Task<bool> IsVirtual(CancellationToken ct)
     {
         const string Program = "/usr/bin/systemd-detect-virt";
-        var output = await _observer.Run(HostProgram.StartInfo(Program), null, cancellationToken).ConfigureAwait(false);
+        var output = await _observer.Run(HostProgram.StartInfo(Program), null, ct).ConfigureAwait(false);
         var isNone = output.StandardOutput.Trim() == "none";
 
         // WHY: The program exits with 1 on a physical host, and also when it fails, but then without the word.
         return output.ExitCode == 0 || isNone ? !isNone : throw HostProgram.Failed("systemd-detect-virt", output);
     }
 
-    private async Task<string?> Vendor(CancellationToken cancellationToken)
+    private async Task<string?> Vendor(CancellationToken ct)
     {
-        var lines = await File.ReadAllLinesAsync(Path.Join(SystemRoot, "proc/cpuinfo"), cancellationToken).ConfigureAwait(false);
+        var lines = await File.ReadAllLinesAsync(Path.Join(SystemRoot, "proc/cpuinfo"), ct).ConfigureAwait(false);
         return lines.Select(static line => line.Split(':', 2, StringSplitOptions.TrimEntries))
             .FirstOrDefault(static parts => parts is ["vendor_id", { Length: > 0 }])?[1];
     }
 
-    private async Task<bool> IsInstalled(string package, CancellationToken cancellationToken)
+    private async Task<bool> IsInstalled(string package, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo("/usr/bin/dpkg-query", "-W", "-f=${db:Status-Status}", "--", package);
-        var output = await _observer.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+        var output = await _observer.Run(startInfo, null, ct).ConfigureAwait(false);
         return output.ExitCode switch
         {
             0 => output.StandardOutput.Trim() == "installed",

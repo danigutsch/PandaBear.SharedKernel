@@ -11,10 +11,10 @@ internal static class GuestStaging
     /// <param name="runtimeDirectory">The private runtime directory of the account.</param>
     /// <param name="content">The content.</param>
     /// <param name="use">Gets the absolute path of the file.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <param name="ct">Cancels the write.</param>
     /// <exception cref="InvalidOperationException">The directory is not for the account only.</exception>
     /// <exception cref="IOException">The file cannot be written.</exception>
-    public static async Task Use(string? runtimeDirectory, ReadOnlyMemory<byte> content, Func<string, Task> use, CancellationToken cancellationToken)
+    public static async Task Use(string? runtimeDirectory, ReadOnlyMemory<byte> content, Func<string, Task> use, CancellationToken ct)
     {
         var directory = Path.Join(StagingDirectory.Require(runtimeDirectory), $"workstation-{Guid.NewGuid():N}");
         PrivateDirectory.Create(directory);
@@ -25,7 +25,7 @@ internal static class GuestStaging
             FileStream stream = new(file, options);
             await using (stream.ConfigureAwait(false))
             {
-                await stream.WriteAsync(content, cancellationToken).ConfigureAwait(false);
+                await stream.WriteAsync(content, ct).ConfigureAwait(false);
             }
 
             await use(file).ConfigureAwait(false);

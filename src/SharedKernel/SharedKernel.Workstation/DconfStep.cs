@@ -35,7 +35,7 @@ public sealed class DconfStep : IConvergenceStep
     public string Name => "dconf";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         if (!File.Exists(Path.Join(SystemRoot, Program)))
         {
@@ -45,13 +45,13 @@ public sealed class DconfStep : IConvergenceStep
         List<PlannedChange> changes = [];
         foreach (var (key, value) in _declaration.Settings.OrderBy(static setting => setting.Key, StringComparer.Ordinal))
         {
-            var present = await Read(key, cancellationToken).ConfigureAwait(false);
+            var present = await Read(key, ct).ConfigureAwait(false);
             if (present != value)
             {
                 changes.Add(StepGuard.Change(
                     $"set the dconf key {key} to {value} (now {Shown(present)})",
                     ChangePrivilege.Unprivileged,
-                    async token => await Write(key, value, token).ConfigureAwait(false)));
+                    async ct => await Write(key, value, ct).ConfigureAwait(false)));
             }
         }
 
@@ -60,16 +60,16 @@ public sealed class DconfStep : IConvergenceStep
 
     private static string Shown(string value) => value.Length == 0 ? "unset" : value;
 
-    private async Task<string> Read(string key, CancellationToken cancellationToken)
+    private async Task<string> Read(string key, CancellationToken ct)
     {
-        var output = await HostProgram.Output(_runner, HostProgram.StartInfo(Program, "read", key), $"dconf read {key}", cancellationToken).ConfigureAwait(false);
+        var output = await HostProgram.Output(_runner, HostProgram.StartInfo(Program, "read", key), $"dconf read {key}", ct).ConfigureAwait(false);
         return output.Trim();
     }
 
-    private async Task Write(string key, string value, CancellationToken cancellationToken)
+    private async Task Write(string key, string value, CancellationToken ct)
     {
-        _ = await HostProgram.Output(_runner, HostProgram.StartInfo(Program, "write", key, value), $"dconf write {key}", cancellationToken).ConfigureAwait(false);
-        var present = await Read(key, cancellationToken).ConfigureAwait(false);
+        _ = await HostProgram.Output(_runner, HostProgram.StartInfo(Program, "write", key, value), $"dconf write {key}", ct).ConfigureAwait(false);
+        var present = await Read(key, ct).ConfigureAwait(false);
         if (present != value)
         {
             throw new InvalidOperationException($"{key} is {Shown(present)} after the write, not {value}. Declare the value in the form that dconf read prints.");

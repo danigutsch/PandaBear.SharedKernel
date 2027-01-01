@@ -65,10 +65,8 @@ public sealed class LiteLlmImageTextGeneratorTransportTests
             client.CancelPendingRequests();
         }
 
-        Func<Task> action = async () => await pending;
-
         // Assert
-        var exception = await action.ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await pending);
         caller.IsCancellationRequested.ShouldBe(cancelCaller);
         if (cancelCaller)
         {

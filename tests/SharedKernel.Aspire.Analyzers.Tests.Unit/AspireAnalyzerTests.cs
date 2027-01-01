@@ -487,4 +487,35 @@ public sealed class AspireAnalyzerTests
         // Assert
         diagnostics.Count(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest).ShouldBe(2);
     }
+
+    [Theory]
+    [InlineData("builder.WithImage(\"redis\", \"8.8\")", 0)]
+    [InlineData("builder.WithImage(\"redis\", tag: null)", 1)]
+    [InlineData("builder.WithImage(\"redis\")", 1)]
+    public async Task A_digest_is_paired_by_a_tag_argument_of_another_call(string image, int expected)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            public sealed class ImageBuilder
+            {
+                public ImageBuilder WithImage(string image, string? tag = null) => this;
+
+                public ImageBuilder WithImageSHA256(string digest) => this;
+            }
+
+            public sealed class AppHost
+            {
+                public void Configure(ImageBuilder builder) =>
+                    {{image}}.WithImageSHA256("2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32");
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.Length.ShouldBe(expected);
+    }
 }

@@ -46,22 +46,22 @@ internal sealed class GuestPrograms(IProcessRunner observer, IProcessRunner priv
     /// <summary>Runs a program as the account and returns what it prints.</summary>
     /// <param name="action">What the program does, for the message of a failure.</param>
     /// <param name="command">The absolute path of the program and its arguments.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The program failed.</exception>
-    public async Task<string> Read(string action, string[] command, CancellationToken cancellationToken) =>
-        Output(action, await observer.Run(HostProgram.StartInfo(command[0], command[1..]), null, cancellationToken).ConfigureAwait(false));
+    public async Task<string> Read(string action, string[] command, CancellationToken ct) =>
+        Output(action, await observer.Run(HostProgram.StartInfo(command[0], command[1..]), null, ct).ConfigureAwait(false));
 
     /// <summary>
     /// Asks a question that root answers, or the guest through root, and returns how the program ended. The answer is limited in time and in size.
     /// </summary>
     /// <param name="command">The absolute path of the program and its arguments.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The program could not start.</exception>
     /// <exception cref="TimeoutException">There is no answer in time, or it is too long to use.</exception>
-    public async Task<ProcessOutput> Ask(string[] command, CancellationToken cancellationToken)
+    public async Task<ProcessOutput> Ask(string[] command, CancellationToken ct)
     {
         using CancellationTokenSource limit = new(QuestionLimit);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
         ProcessOutput output;
         try
         {
@@ -69,7 +69,7 @@ internal sealed class GuestPrograms(IProcessRunner observer, IProcessRunner priv
         }
         catch (Exception exception) when (IsNoAnswer(exception))
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             throw new TimeoutException(string.Create(
                 CultureInfo.InvariantCulture, $"{command[0]} gave no answer that can be used within {QuestionLimit.TotalSeconds:0.###} seconds."), exception);
         }
@@ -82,11 +82,11 @@ internal sealed class GuestPrograms(IProcessRunner observer, IProcessRunner priv
     /// <summary>Asks a question like <see cref="Ask"/> and returns the answer of a program that must succeed.</summary>
     /// <param name="action">What the program does, for the message of a failure.</param>
     /// <param name="command">The absolute path of the program and its arguments.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The program failed.</exception>
     /// <exception cref="TimeoutException">There is no answer in time, or it is too long to use.</exception>
-    public async Task<string> Answer(string action, string[] command, CancellationToken cancellationToken) =>
-        Output(action, await Ask(command, cancellationToken).ConfigureAwait(false));
+    public async Task<string> Answer(string action, string[] command, CancellationToken ct) =>
+        Output(action, await Ask(command, ct).ConfigureAwait(false));
 
     /// <summary>
     /// Runs a program that changes the host as root to its end or its time limit. A cancellation takes effect before the next one, because the
@@ -94,12 +94,12 @@ internal sealed class GuestPrograms(IProcessRunner observer, IProcessRunner priv
     /// </summary>
     /// <param name="action">What the program does, for the message of a failure.</param>
     /// <param name="command">The absolute path of the program and its arguments.</param>
-    /// <param name="cancellationToken">Cancels the run before it starts.</param>
+    /// <param name="ct">Cancels the run before it starts.</param>
     /// <exception cref="InvalidOperationException">The program failed.</exception>
     /// <exception cref="TimeoutException">The program exceeded the limit.</exception>
-    public async Task Run(string action, string[] command, CancellationToken cancellationToken)
+    public async Task Run(string action, string[] command, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         using CancellationTokenSource limit = new(Limit);
         try
         {
@@ -114,12 +114,12 @@ internal sealed class GuestPrograms(IProcessRunner observer, IProcessRunner priv
 
     /// <summary>Checks that a block device holds nothing that a program knows, because what comes next overwrites it.</summary>
     /// <param name="device">The device.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <exception cref="InvalidOperationException">The device has a signature, or it cannot be read.</exception>
-    public async Task RequireBlank(string device, CancellationToken cancellationToken)
+    public async Task RequireBlank(string device, CancellationToken ct)
     {
         // WHY: Without --all the program only lists what it finds, and --no-act makes sure of it.
-        var found = await Answer($"The search for a signature on {device}", [Signatures, "--no-act", "--noheadings", "--output", "TYPE", "--", device], cancellationToken)
+        var found = await Answer($"The search for a signature on {device}", [Signatures, "--no-act", "--noheadings", "--output", "TYPE", "--", device], ct)
             .ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(found))
         {

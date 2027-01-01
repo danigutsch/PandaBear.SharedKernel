@@ -66,10 +66,9 @@ public sealed class ModelRouterTests
         var source = new FixedModelSource(new ModelCandidate(provider, TestProviders.Model), new ModelCandidate(provider, TestProviders.Model with { Id = "another" }));
         using var router = new ModelRouter(source, TestProviders.Clock());
 
-        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await act.ShouldThrow<NoModelAvailableException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NoModelAvailableException>(async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken));
 
         // Assert
         handler.Requests.ShouldHaveCount(1);
@@ -92,10 +91,9 @@ public sealed class ModelRouterTests
         var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(handler), TestProviders.Model));
         using var router = new ModelRouter(source, TestProviders.Clock());
 
-        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await act.ShouldThrow<NoModelAvailableException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NoModelAvailableException>(async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Rejections.ShouldHaveSingleItem().ShouldBe(new ModelRejection("one", "small-model", problem, TestProviders.Now.AddMinutes(minutes)) { ConcernsProvider = concernsProvider });
@@ -124,10 +122,9 @@ public sealed class ModelRouterTests
         using var router = new ModelRouter(source, clock);
 
         // Act
-        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<NoModelAvailableException>(async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken));
 
         // Assert
-        await act.ShouldThrow<NoModelAvailableException>();
         var answer = await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
 
         answer.Text.ShouldBe("Hello");
@@ -144,10 +141,9 @@ public sealed class ModelRouterTests
         using var router = new ModelRouter(source, TestProviders.Clock());
 
         // Act
-        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        var refusal = await ShouldAssertionExtensions.ShouldThrow<ModelRequestException>(async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken));
 
         // Assert
-        var refusal = await act.ShouldThrow<ModelRequestException>();
         refusal.Problem.ShouldBe(ModelProblem.RequestRefused);
         second.Requests.ShouldBeEmpty();
     }
@@ -168,10 +164,9 @@ public sealed class ModelRouterTests
         };
         using var router = new ModelRouter(source, TestProviders.Clock());
 
-        Func<Task> act = async () => await router.GetResponseAsync(Question, Conversations.WithTool, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await act.ShouldThrow<NoModelAvailableException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NoModelAvailableException>(async () => await router.GetResponseAsync(Question, Conversations.WithTool, TestContext.Current.CancellationToken));
 
         // Assert
         handler.Requests.ShouldBeEmpty();
@@ -193,10 +188,9 @@ public sealed class ModelRouterTests
         source.Mode = new ModelMode(FreeOnly: true, DataProtection.None);
 
         // Act
-        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<NoModelAvailableException>(async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken));
 
         // Assert
-        await act.ShouldThrow<NoModelAvailableException>();
         handler.Requests.ShouldHaveCount(1);
     }
 
@@ -301,10 +295,9 @@ public sealed class ModelRouterTests
         second.Release();
         await Task.WhenAny(two);
         clock.Advance(TimeSpan.FromMinutes(5));
-        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await act.ShouldThrow<NoModelAvailableException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NoModelAvailableException>(async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Rejections.ShouldHaveSingleItem().Problem.ShouldBe(isCharged ? ModelProblem.Charged : ModelProblem.RateLimited);
@@ -318,10 +311,9 @@ public sealed class ModelRouterTests
         var known = new ModelRejection("two", "other-model", ModelProblem.Unavailable, TestProviders.Now.AddMinutes(3));
         using var router = new ModelRouter(new FixedModelSource { Rejections = [known] }, TestProviders.Clock());
 
-        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await act.ShouldThrow<NoModelAvailableException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NoModelAvailableException>(async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Rejections.ShouldHaveSingleItem().ShouldBeSameAs(known);
@@ -483,10 +475,9 @@ public sealed class ModelRouterTests
         using var router = new ModelRouter(new FixedModelSource { Rejections = known }, TestProviders.Clock());
 
         // Act
-        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        var unavailable = await ShouldAssertionExtensions.ShouldThrow<NoModelAvailableException>(async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken));
 
         // Assert
-        var unavailable = await act.ShouldThrow<NoModelAvailableException>();
         unavailable.RetryAt.ShouldBe(TestProviders.Now.AddMinutes(3));
     }
 }

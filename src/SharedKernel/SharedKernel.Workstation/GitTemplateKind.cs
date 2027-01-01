@@ -51,11 +51,11 @@ internal sealed class GitTemplateKind(GitProgram git, GitDeclaration declaration
         return includes.Any(include => Path.GetFullPath(include.StartsWith("~/", StringComparison.Ordinal) ? Path.Join(home, include[2..]) : include, directory) == path);
     }
 
-    private async Task<string[]> Identity(ReadOnlyMemory<byte> text, string problem, CancellationToken cancellationToken) =>
-        await git.Ask(null, text, ["--get-regexp", IdentityKeys], cancellationToken).ConfigureAwait(false) ?? throw new InvalidOperationException(problem);
+    private async Task<string[]> Identity(ReadOnlyMemory<byte> text, string problem, CancellationToken ct) =>
+        await git.Ask(null, text, ["--get-regexp", IdentityKeys], ct).ConfigureAwait(false) ?? throw new InvalidOperationException(problem);
 
     /// <summary>Reports whether the new configuration includes the declared identity, and the identity has a name and an address.</summary>
-    private async Task<bool> HasIdentity(HomeFileContext context, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    private async Task<bool> HasIdentity(HomeFileContext context, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         if (declaration.Identity is not { } identity)
         {
@@ -63,14 +63,14 @@ internal sealed class GitTemplateKind(GitProgram git, GitDeclaration declaration
         }
 
         var target = RepositoryPath.Parse(context.File.Target).ResolveUnder(context.Home);
-        var includes = await git.Ask(null, content, ["--get-all", "include.path"], cancellationToken).ConfigureAwait(false) ?? [];
+        var includes = await git.Ask(null, content, ["--get-all", "include.path"], ct).ConfigureAwait(false) ?? [];
         var path = RepositoryPath.Parse(identity).ResolveUnder(context.Home);
         if (!Includes(includes, identity, context.Home, Path.GetDirectoryName(target)!) || !File.Exists(path))
         {
             return false;
         }
 
-        var entries = await git.Ask(path, default, ["--no-includes", "--name-only", "--get-regexp", IdentityKeys], cancellationToken).ConfigureAwait(false) ?? [];
+        var entries = await git.Ask(path, default, ["--no-includes", "--name-only", "--get-regexp", IdentityKeys], ct).ConfigureAwait(false) ?? [];
         return entries.Contains("user.name") && entries.Contains("user.email");
     }
 }

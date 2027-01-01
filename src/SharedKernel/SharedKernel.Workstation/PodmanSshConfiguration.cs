@@ -42,19 +42,19 @@ internal sealed class PodmanSshConfiguration
     /// <param name="home">The home directory of the account.</param>
     /// <param name="systemFile">The absolute path of the configuration of the system.</param>
     /// <param name="host">The declared host.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
+    /// <param name="ct">Cancels the reading.</param>
     /// <exception cref="IOException">A file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The account may not read a file.</exception>
     /// <exception cref="InvalidOperationException">A file sets another host name, or has a text or an <c>Include</c> whose meaning is not certain.</exception>
-    public static async Task RequireSameHost(string home, string systemFile, string host, CancellationToken cancellationToken)
+    public static async Task RequireSameHost(string home, string systemFile, string host, CancellationToken ct)
     {
         var accountDirectory = Path.Join(home, ".ssh");
         PodmanSshConfiguration configuration = new(accountDirectory, Path.GetDirectoryName(systemFile)!, host);
-        await configuration.Check(Path.Join(accountDirectory, "config"), 0, cancellationToken).ConfigureAwait(false);
-        await configuration.Check(systemFile, 0, cancellationToken).ConfigureAwait(false);
+        await configuration.Check(Path.Join(accountDirectory, "config"), 0, ct).ConfigureAwait(false);
+        await configuration.Check(systemFile, 0, ct).ConfigureAwait(false);
     }
 
-    private async Task Check(string file, int depth, CancellationToken cancellationToken)
+    private async Task Check(string file, int depth, CancellationToken ct)
     {
         if (!File.Exists(file))
         {
@@ -66,13 +66,13 @@ internal sealed class PodmanSshConfiguration
             throw new InvalidOperationException($"The SSH configuration includes too many files, the last one {file}, so the server of Podman is not known.");
         }
 
-        var content = await BoundedReader.ReadFile(file, MaxBytes, cancellationToken).ConfigureAwait(false)
+        var content = await BoundedReader.ReadFile(file, MaxBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{file} is larger than 1 MiB.");
         foreach (var include in Includes(file, Encoding.UTF8.GetString(content)))
         {
             foreach (var included in Files(file, include))
             {
-                await Check(included, depth + 1, cancellationToken).ConfigureAwait(false);
+                await Check(included, depth + 1, ct).ConfigureAwait(false);
             }
         }
     }

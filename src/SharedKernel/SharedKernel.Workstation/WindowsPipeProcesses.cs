@@ -29,7 +29,7 @@ internal sealed partial class WindowsPipeProcesses
     private readonly BoundedProcessRunner _runner = new(TimeSpan.FromSeconds(30));
 
     /// <summary>Returns the process that serves a named pipe, or <see langword="null"/> when no pipe has the name.</summary>
-    public async Task<PipeOwner?> Owner(string pipe, CancellationToken cancellationToken)
+    public async Task<PipeOwner?> Owner(string pipe, CancellationToken ct)
     {
         if (!PipeNames.Has(Directory.EnumerateFiles(PipeNames.Directory), pipe))
         {
@@ -41,7 +41,7 @@ internal sealed partial class WindowsPipeProcesses
         {
             try
             {
-                await stream.ConnectAsync(Limit, cancellationToken).ConfigureAwait(false);
+                await stream.ConnectAsync(Limit, ct).ConfigureAwait(false);
             }
             catch (TimeoutException)
             {
@@ -55,13 +55,13 @@ internal sealed partial class WindowsPipeProcesses
             }
 
             return GetNamedPipeServerProcessId(stream.SafePipeHandle, out var id)
-                ? await Describe(checked((int)id), cancellationToken).ConfigureAwait(false)
+                ? await Describe(checked((int)id), ct).ConfigureAwait(false)
                 : new PipeOwner(0);
         }
     }
 
     /// <summary>Describes a process that existed at a time, or returns <see langword="null"/> when it has ended.</summary>
-    public async Task<PipeOwner?> Existing(int id, DateTime since, CancellationToken cancellationToken)
+    public async Task<PipeOwner?> Existing(int id, DateTime since, CancellationToken ct)
     {
         try
         {
@@ -69,7 +69,7 @@ internal sealed partial class WindowsPipeProcesses
 
             // WHY: Windows gives the number of an ended process to a new one, which is younger. The handle keeps the number.
             _ = process.SafeHandle;
-            return process.StartTime.ToUniversalTime() <= since ? await Describe(id, cancellationToken).ConfigureAwait(false) : null;
+            return process.StartTime.ToUniversalTime() <= since ? await Describe(id, ct).ConfigureAwait(false) : null;
         }
         catch (ArgumentException)
         {
@@ -79,7 +79,7 @@ internal sealed partial class WindowsPipeProcesses
 
     /// <summary>Ends a process that still is the described one, and waits for its end.</summary>
     /// <exception cref="InvalidOperationException">The process is another one now. It is not stopped.</exception>
-    public async Task Stop(PipeOwner owner, CancellationToken cancellationToken)
+    public async Task Stop(PipeOwner owner, CancellationToken ct)
     {
         try
         {
@@ -87,13 +87,13 @@ internal sealed partial class WindowsPipeProcesses
 
             // WHY: The handle keeps the number, so the process that is described now is also the one that ends.
             _ = process.SafeHandle;
-            if (await Describe(owner.Id, cancellationToken).ConfigureAwait(false) != owner)
+            if (await Describe(owner.Id, ct).ConfigureAwait(false) != owner)
             {
                 throw new InvalidOperationException("The process that serves the pipe changed after it was read, and was not stopped. Run the command again.");
             }
 
             process.Kill();
-            await process.WaitForExitAsync(cancellationToken).WaitAsync(Limit, cancellationToken).ConfigureAwait(false);
+            await process.WaitForExitAsync(ct).WaitAsync(Limit, ct).ConfigureAwait(false);
         }
         catch (ArgumentException)
         {
@@ -101,14 +101,14 @@ internal sealed partial class WindowsPipeProcesses
         }
     }
 
-    private async Task<PipeOwner> Describe(int id, CancellationToken cancellationToken)
+    private async Task<PipeOwner> Describe(int id, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo(Path.Join(PowerShell, "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", AskProcess);
         startInfo.WorkingDirectory = Environment.SystemDirectory;
         startInfo.StandardOutputEncoding = Encoding.UTF8;
         startInfo.Environment["PSModulePath"] = Path.Join(PowerShell, "Modules");
         startInfo.Environment[ProcessVariable] = id.ToString(CultureInfo.InvariantCulture);
-        var answer = await HostProgram.Output(_runner, startInfo, "The question for the process that serves the pipe", cancellationToken).ConfigureAwait(false);
+        var answer = await HostProgram.Output(_runner, startInfo, "The question for the process that serves the pipe", ct).ConfigureAwait(false);
         return answer.Split('\n', 2) is [{ Length: > 0 } program, { Length: > 0 } commandLine] ? new PipeOwner(id, program, commandLine) : new PipeOwner(id);
     }
 

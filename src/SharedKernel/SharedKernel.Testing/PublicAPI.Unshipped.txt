@@ -210,7 +210,7 @@ static SharedKernel.Testing.TestGit.CommitAll(string! directory, System.Threadin
 static SharedKernel.Testing.TestGit.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
 static SharedKernel.Testing.TestGit.Run(string! directory, System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.Testing.TestGit.TryRun(string! directory, System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken ct, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? environment = null) -> System.Threading.Tasks.Task<SharedKernel.Testing.TestProcessResult>!
-static SharedKernel.Testing.TestProcess.Run(string! fileName, string! workingDirectory, System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken cancellationToken, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? environment = null) -> System.Threading.Tasks.Task<SharedKernel.Testing.TestProcessResult>!
+static SharedKernel.Testing.TestProcess.Run(string! fileName, string! workingDirectory, System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken ct, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? environment = null) -> System.Threading.Tasks.Task<SharedKernel.Testing.TestProcessResult>!
 static SharedKernel.Testing.TestScopeExtensions.ToTraitValue(this SharedKernel.Testing.TestScope scope) -> string!
 SharedKernel.Testing.TestHost
 SharedKernel.Testing.TestHost.InProcess = 0 -> SharedKernel.Testing.TestHost
@@ -388,7 +388,7 @@ SharedKernel.Testing.RecordedProcessRun.FileName.get -> string!
 SharedKernel.Testing.RecordedProcessRun.Forward.get -> System.IO.TextWriter?
 SharedKernel.Testing.RecordedProcessRun.StartInfo.get -> System.Diagnostics.ProcessStartInfo!
 SharedKernel.Testing.ScriptedProcessRunner
-SharedKernel.Testing.ScriptedProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.Testing.ScriptedProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
 SharedKernel.Testing.ScriptedProcessRunner.Runs.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Testing.RecordedProcessRun!>!
 SharedKernel.Testing.ScriptedProcessRunner.ScriptedProcessRunner(System.Func<System.Diagnostics.ProcessStartInfo!, System.IO.TextWriter?, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!>! respond) -> void
 static SharedKernel.Testing.ScriptedProcessRunner.Answering(System.Func<SharedKernel.Testing.RecordedProcessRun!, SharedKernel.Processes.ProcessOutput!>! answer) -> SharedKernel.Testing.ScriptedProcessRunner!

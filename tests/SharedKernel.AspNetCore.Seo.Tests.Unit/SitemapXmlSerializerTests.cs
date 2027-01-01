@@ -36,11 +36,8 @@ public sealed class SitemapXmlSerializerTests
         var entries = Enumerable.Range(0, SitemapXmlSerializer.MaximumUrlCount + 1)
             .Select(static index => new SitemapEntry(new Uri($"https://example.com/{index}")));
 
-        // Act
-        Func<Task> serialize = async () => await SitemapXmlSerializer.Serialize(entries, TestContext.Current.CancellationToken);
-
-        // Assert
-        await serialize.ShouldThrow<InvalidOperationException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await SitemapXmlSerializer.Serialize(entries, TestContext.Current.CancellationToken));
     }
 
     [Theory]

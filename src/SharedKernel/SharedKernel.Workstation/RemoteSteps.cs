@@ -43,30 +43,30 @@ public sealed class RemoteSteps
     /// <param name="configuration">The configuration of the profile, with a <c>remote</c> section.</param>
     /// <param name="root">The absolute directory of the profile below its Git repository, without links in its path.</param>
     /// <param name="host">The computer that connects to the machine.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The steps.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// The configuration has no <c>remote</c> section, the computer has no SSH client or Git, or the files are not all committed.
     /// </exception>
-    public static async Task<RemoteSteps> Create(WorkstationConfiguration configuration, string root, WorkstationHost host, CancellationToken cancellationToken)
+    public static async Task<RemoteSteps> Create(WorkstationConfiguration configuration, string root, WorkstationHost host, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(host);
         var declaration = configuration.Remote ?? throw new InvalidOperationException($"{WorkstationConfiguration.RelativePath} has no remote section, which this command needs.");
         var ssh = host.FindSsh() ?? throw new InvalidOperationException("ssh was not found on PATH.");
-        var files = await RemoteFiles.Read(root, cancellationToken).ConfigureAwait(false);
+        var files = await RemoteFiles.Read(root, ct).ConfigureAwait(false);
         return new RemoteSteps(declaration, files, new RemoteHost(declaration.Host, ssh));
     }
 
     private static IConvergenceStep Step(string name, Func<CancellationToken, Task<StepObservation>> observe) =>
-        ConvergenceStep.From(name, async cancellationToken => await StepGuard.Observe(async () => await observe(cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+        ConvergenceStep.From(name, async ct => await StepGuard.Observe(async () => await observe(ct).ConfigureAwait(false)).ConfigureAwait(false));
 
-    private async Task<StepObservation> ObserveFiles(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveFiles(CancellationToken ct)
     {
         _hasFiles = false;
-        var output = await _host.Run(RemoteScripts.List, default, [_declaration.Directory], cancellationToken).ConfigureAwait(false);
+        var output = await _host.Run(RemoteScripts.List, default, [_declaration.Directory], ct).ConfigureAwait(false);
         var installed = Installed(output.ExitCode == 0 ? output.StandardOutput : throw HostProgram.Failed("Reading the files of the machine", output));
         string[] differences =
         [
@@ -83,19 +83,19 @@ public sealed class RemoteSteps
             [_declaration.Directory, _files.ArchiveHash]);
     }
 
-    private async Task<StepObservation> ObserveDotnet(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveDotnet(CancellationToken ct)
     {
-        _hasDotnet = await Matches("remote-dotnet", RemoteScripts.CheckDotnet, _files.Archive, [_files.ArchiveHash], cancellationToken).ConfigureAwait(false);
+        _hasDotnet = await Matches("remote-dotnet", RemoteScripts.CheckDotnet, _files.Archive, [_files.ArchiveHash], ct).ConfigureAwait(false);
         return _hasDotnet
             ? StepObservation.Satisfied()
             : Change($"install the .NET SDK of global.json into ~/.dotnet of {_host.Name}", RemoteScripts.InstallDotnet, default, [_declaration.Directory]);
     }
 
-    private async Task<StepObservation> ObserveTools(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveTools(CancellationToken ct)
     {
         // WHY: Only the pinned CI tool can compare the tools, and it needs the SDK.
         _hasTools = _hasDotnet
-            && await Matches("remote-tools", RemoteScripts.CheckTools, _files.Archive, [_files.ArchiveHash, _files.Profile], cancellationToken).ConfigureAwait(false);
+            && await Matches("remote-tools", RemoteScripts.CheckTools, _files.Archive, [_files.ArchiveHash, _files.Profile], ct).ConfigureAwait(false);
         return _hasTools ? StepObservation.Satisfied() : Change(
             _hasDotnet ? $"install or update the pinned tools of {_host.Name}" : $"compare the tools of {_host.Name} after the SDK is there, and install what differs",
             RemoteScripts.InstallTools,
@@ -103,23 +103,23 @@ public sealed class RemoteSteps
             [_declaration.Directory, _files.Profile]);
     }
 
-    private async Task<StepObservation> ObserveSettings(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveSettings(CancellationToken ct)
     {
         if (!_hasFiles || !_hasTools)
         {
             return StepGuard.Planned([Manual("compare the settings after the files and the tools are there")]);
         }
 
-        return await Matches("remote-settings", RemoteScripts.CheckSettings, default, [_declaration.Directory, _files.Profile], cancellationToken).ConfigureAwait(false)
+        return await Matches("remote-settings", RemoteScripts.CheckSettings, default, [_declaration.Directory, _files.Profile], ct).ConfigureAwait(false)
             ? StepObservation.Satisfied()
             : StepGuard.Planned([Manual("change the settings that differ")]);
     }
 
     /// <summary>Runs a script that exits with 0 when the machine matches and with 1 when it differs, and keeps what it reported.</summary>
-    private async Task<bool> Matches(string step, string script, ReadOnlyMemory<byte> input, string[] arguments, CancellationToken cancellationToken)
+    private async Task<bool> Matches(string step, string script, ReadOnlyMemory<byte> input, string[] arguments, CancellationToken ct)
     {
         _notes[step] = [];
-        var output = await _host.Run(script, input, arguments, cancellationToken).ConfigureAwait(false);
+        var output = await _host.Run(script, input, arguments, ct).ConfigureAwait(false);
         // WHY: converge names on the error output the sections that it did not compare, also when everything else matches.
         string[] printed = output.ExitCode == Current ? [] : HostProgram.Lines(output.StandardOutput);
         _notes[step] = [.. printed, .. HostProgram.Lines(output.StandardError)];
@@ -127,9 +127,9 @@ public sealed class RemoteSteps
     }
 
     private StepObservation Change(string description, string script, ReadOnlyMemory<byte> input, string[] arguments) =>
-        StepGuard.Planned([StepGuard.Change(description, ChangePrivilege.Unprivileged, async cancellationToken =>
+        StepGuard.Planned([StepGuard.Change(description, ChangePrivilege.Unprivileged, async ct =>
         {
-            var output = await _host.Run(script, input, arguments, cancellationToken).ConfigureAwait(false);
+            var output = await _host.Run(script, input, arguments, ct).ConfigureAwait(false);
             if (output.ExitCode != 0)
             {
                 throw HostProgram.Failed("The change on the machine", output);

@@ -12,14 +12,14 @@ internal sealed class LibvirtClient(string connection, IProcessRunner privileged
 
     /// <summary>Runs a read-only query and returns its lines.</summary>
     /// <exception cref="InvalidOperationException">The query failed.</exception>
-    public async Task<string[]> Query(CancellationToken cancellationToken, params string[] arguments) =>
-        HostProgram.Lines(await Run(["--readonly", .. arguments], arguments[0], cancellationToken).ConfigureAwait(false));
+    public async Task<string[]> Query(CancellationToken ct, params string[] arguments) =>
+        HostProgram.Lines(await Run(["--readonly", .. arguments], arguments[0], ct).ConfigureAwait(false));
 
     /// <summary>Changes a network.</summary>
     /// <exception cref="InvalidOperationException">The change failed.</exception>
-    public async Task Change(CancellationToken cancellationToken, params string[] arguments) =>
-        await Run(arguments, arguments[0], cancellationToken).ConfigureAwait(false);
+    public async Task Change(CancellationToken ct, params string[] arguments) =>
+        await Run(arguments, arguments[0], ct).ConfigureAwait(false);
 
-    private async Task<string> Run(string[] arguments, string action, CancellationToken cancellationToken) => await HostProgram.Output(
-        privileged, HostProgram.StartInfo(Program, ["--connect", connection, .. arguments]), $"virsh {action}", cancellationToken).ConfigureAwait(false);
+    private async Task<string> Run(string[] arguments, string action, CancellationToken ct) => await HostProgram.Output(
+        privileged, HostProgram.StartInfo(Program, ["--connect", connection, .. arguments]), $"virsh {action}", ct).ConfigureAwait(false);
 }

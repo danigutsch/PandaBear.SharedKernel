@@ -24,13 +24,13 @@ internal sealed class TailscaleSignInStep(string? executable, bool isWindows, IP
             ? []
             : [StepGuard.Change("sign in to the tailnet in a browser", isWindows ? ChangePrivilege.Unprivileged : ChangePrivilege.Elevated, SignIn)])).ConfigureAwait(false);
 
-    private async Task SignIn(CancellationToken cancellationToken)
+    private async Task SignIn(CancellationToken ct)
     {
         var runner = changer ?? throw new InvalidOperationException("The sign-in needs root.");
-        var startInfo = HostProgram.StartInfo(Executable, await Arguments(cancellationToken).ConfigureAwait(false));
+        var startInfo = HostProgram.StartInfo(Executable, await Arguments(ct).ConfigureAwait(false));
         using TailscaleSignInOutput output = new(announce);
-        var result = await runner.Run(startInfo, output, cancellationToken).ConfigureAwait(false);
-        if (result.ExitCode != 0 || !await IsRunning(cancellationToken).ConfigureAwait(false))
+        var result = await runner.Run(startInfo, output, ct).ConfigureAwait(false);
+        if (result.ExitCode != 0 || !await IsRunning(ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException($"The sign-in to Tailscale did not finish. Its exit code is {result.ExitCode}.");
         }
@@ -39,26 +39,26 @@ internal sealed class TailscaleSignInStep(string? executable, bool isWindows, IP
     private string Executable => executable ?? throw new InvalidOperationException("Tailscale is not installed.");
 
     /// <summary>Returns the arguments of a sign-in, which Tailscale refuses unless they repeat every preference that is not its default.</summary>
-    private async Task<string[]> Arguments(CancellationToken cancellationToken)
+    private async Task<string[]> Arguments(CancellationToken ct)
     {
-        using var preferences = await Read("Reading the preferences of Tailscale", ["debug", "prefs"], cancellationToken).ConfigureAwait(false);
+        using var preferences = await Read("Reading the preferences of Tailscale", ["debug", "prefs"], ct).ConfigureAwait(false);
         var server = Text(preferences, "ControlURL") ?? throw new InvalidOperationException("Tailscale names no coordination server.");
         var staysConnected = preferences.RootElement.TryGetProperty("ForceDaemon", out var value) && value.ValueKind == JsonValueKind.True;
         return isWindows ? ["up", $"--login-server={server}", $"--unattended={(staysConnected ? "true" : "false")}"] : ["up", $"--login-server={server}"];
     }
 
-    private async Task<bool> IsRunning(CancellationToken cancellationToken)
+    private async Task<bool> IsRunning(CancellationToken ct)
     {
-        using var status = await Read("Reading the state of Tailscale", ["status", "--json"], cancellationToken).ConfigureAwait(false);
+        using var status = await Read("Reading the state of Tailscale", ["status", "--json"], ct).ConfigureAwait(false);
         return (Text(status, "BackendState") ?? throw new InvalidOperationException("Tailscale printed a state that is not understood.")) == "Running";
     }
 
     private static string? Text(JsonDocument document, string name) =>
         document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private async Task<JsonDocument> Read(string action, string[] arguments, CancellationToken cancellationToken)
+    private async Task<JsonDocument> Read(string action, string[] arguments, CancellationToken ct)
     {
-        var output = await HostProgram.Output(observer, HostProgram.StartInfo(Executable, arguments), action, cancellationToken).ConfigureAwait(false);
+        var output = await HostProgram.Output(observer, HostProgram.StartInfo(Executable, arguments), action, ct).ConfigureAwait(false);
         try
         {
             return JsonDocument.Parse(output);

@@ -8,17 +8,17 @@ internal static class WorkstationConfigurationFile
     private const string RelativePath = WorkstationConfiguration.RelativePath;
 
     /// <summary>Reads the file without checking who can change it.</summary>
-    public static async Task<WorkstationDocument> Read(string root, CancellationToken cancellationToken) => Validated(await JsonConfigurationFile.Read(
-        root, RelativePath, WorkstationJsonContext.Default.WorkstationDocument, cancellationToken).ConfigureAwait(false));
+    public static async Task<WorkstationDocument> Read(string root, CancellationToken ct) => Validated(await JsonConfigurationFile.Read(
+        root, RelativePath, WorkstationJsonContext.Default.WorkstationDocument, ct).ConfigureAwait(false));
 
     /// <summary>Reads the file only when no other account can change it.</summary>
     /// <exception cref="InvalidOperationException">The file is missing, too large, or not valid, or another account can change it.</exception>
-    public static async Task<WorkstationDocument> ReadTrusted(string root, CancellationToken cancellationToken)
+    public static async Task<WorkstationDocument> ReadTrusted(string root, CancellationToken ct)
     {
         byte[]? content;
         try
         {
-            content = await TrustedConfigurationFile.Read(root, RelativePath, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
+            content = await TrustedConfigurationFile.Read(root, RelativePath, JsonConfigurationFile.MaxBytes, ct).ConfigureAwait(false);
         }
         catch (IOException exception) when (!File.Exists(Path.Join(root, RelativePath)))
         {
