@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
 using SharedKernel.InputNormalization;
+using SharedKernel.Packages.Review;
 
 namespace SharedKernel.Packages.Tool;
 
@@ -29,7 +30,7 @@ internal static class PackageReviewCommand
             async (output, error) =>
             {
                 var root = PackagesCommandLine.Root(rootOption, parseResult);
-                var options = new UpdatesOptions(
+                var options = new PackageCheckOptions(
                     parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
                     parseResult.GetValue(ageOption),
                     Manager: managerOption.GetManager(parseResult));
@@ -42,7 +43,7 @@ internal static class PackageReviewCommand
 
     private static async Task<int> RunRedirected(
         string root,
-        UpdatesOptions options,
+        PackageCheckOptions options,
         PackageHost host,
         Func<UpdateSources> createSources,
         TextWriter output,
@@ -53,7 +54,7 @@ internal static class PackageReviewCommand
 
     private static async Task<int> RunInteractive(
         string root,
-        UpdatesOptions options,
+        PackageCheckOptions options,
         PackageHost host,
         Func<UpdateSources> createSources,
         PackageReviewTerminal terminal,
@@ -69,7 +70,7 @@ internal static class PackageReviewCommand
             if (minimumAge.IsFailure)
             {
                 await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), ct).ConfigureAwait(false);
-                return PlanCommand.FailureExitCode;
+                return PackageExitCodes.Failure;
             }
 
             age = minimumAge.Value;
@@ -84,11 +85,7 @@ internal static class PackageReviewCommand
         ct.ThrowIfCancellationRequested();
         var session = new PackageReviewSession(declared, plan, updates, edit) { Only = options.Manager };
         var exitCode = terminal.Run(session, ct);
-        if (session.ConfirmedEdit is { } confirmed)
-        {
-            await edit.Save(confirmed, ct).ConfigureAwait(false);
-        }
-
+        await session.SaveConfirmedEdit(ct).ConfigureAwait(false);
         return exitCode;
     }
 }

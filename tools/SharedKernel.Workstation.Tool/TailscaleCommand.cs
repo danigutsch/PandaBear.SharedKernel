@@ -21,10 +21,10 @@ internal static class TailscaleCommand
         new Command("tailscale", "Keep Tailscale of Windows connected while nobody is signed in."),
         workingDirectory,
         [],
-        async (request, ct) =>
+        async (configuration, request, ct) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-            return await StepCommand.Run(request.Steps(host).Tailscale(), request, host.IsElevated, ct).ConfigureAwait(false);
+            CommandExecution.RequirePlatform(host.IsWindows, "Windows");
+            return await StepCommand.Run(request.Steps(configuration, host).Tailscale(), request, host.IsElevated, ct).ConfigureAwait(false);
         });
 
     /// <summary>Creates the command that signs in. It reads no configuration, so a new host needs none.</summary>

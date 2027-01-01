@@ -8,8 +8,8 @@ public sealed class DocumentedCommandLinesTests
     public void Every_readme_command_line_parses_to_a_command_of_the_tool()
     {
         // Arrange
-        var environment = new SecretsEnvironment(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false, static () => false);
-        var root = SecretsCommandLine.Create(environment);
+        var environment = new SecretsCommandLine(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false, static () => false);
+        var root = environment.Create();
         var commandLines = DocumentedCommandLines.Find(DocumentedCommandLines.ReadToolReadme());
 
         // Act

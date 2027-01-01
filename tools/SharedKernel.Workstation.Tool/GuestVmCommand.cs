@@ -13,7 +13,7 @@ internal static class GuestVmCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, ToolHost host)
+    public static Command Create(string workingDirectory, WorkstationCommandLine host)
     {
         var command = SudoStepCommand.CreateRun(
             new Command(Name, "Create and check the declared virtual machine, whose network leaves the host only through an allowlist proxy."),
@@ -26,7 +26,7 @@ internal static class GuestVmCommand
         return command;
     }
 
-    private static async Task<int> Run(WorkstationSteps steps, StepRequest request, bool mayElevate, CancellationToken ct)
+    private static async Task<int> Run(WorkstationSteps steps, ModeRequest request, bool mayElevate, CancellationToken ct)
     {
         var guest = GuestVmSteps.Create(steps);
         var report = await new ConvergenceRun(guest.Steps).Run(request.Apply, (_, _) => mayElevate, ct).ConfigureAwait(false);
@@ -37,7 +37,7 @@ internal static class GuestVmCommand
 
         foreach (var note in guest.Notes)
         {
-            await WorkstationCommandLine.WriteLines(request.Error, $"{Name}: note: {note}").ConfigureAwait(false);
+            await CommandExecution.WriteLines(request.Error, $"{Name}: note: {note}").ConfigureAwait(false);
         }
 
         return request.Apply ? ApplyExitCode(report) : StepCommand.ExitCode(report);

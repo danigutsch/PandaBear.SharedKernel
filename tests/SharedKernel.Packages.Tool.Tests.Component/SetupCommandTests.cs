@@ -168,7 +168,7 @@ public sealed class SetupCommandTests
         using var output = new InvariantStringWriter();
 
         // Act
-        await SetupReport.WritePending(plan, static (id, action, _) => $"{id}\u001b[2J{action}", output, TestContext.Current.CancellationToken);
+        await PackageReportWriter.WritePending(plan, static (id, action, _) => $"{id}\u001b[2J{action}", output, TestContext.Current.CancellationToken);
 
         // Assert
         var written = output.ToString();

@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.Processes;
+using SharedKernel.Secrets.Review;
 
 namespace SharedKernel.Secrets.Tool;
 
@@ -15,8 +16,7 @@ internal static class Program
                 !Console.IsInputRedirected && !Console.IsOutputRedirected, BrowserEdit.ReviewText);
         }
 
-        var parseResult = SecretsCommandLine
-            .Create(new SecretsEnvironment(
+        var parseResult = new SecretsCommandLine(
                 Environment.CurrentDirectory,
                 PathExecutableResolver.Default,
                 new SystemToolRunner(),
@@ -24,7 +24,8 @@ internal static class Program
                 Console.OpenStandardOutput,
                 Environment.GetEnvironmentVariable,
                 static () => !Console.IsInputRedirected && !Console.IsOutputRedirected,
-                static () => !Console.IsInputRedirected))
+                static () => !Console.IsInputRedirected)
+            .Create()
             .Parse(args);
         return await parseResult.InvokeAsync(Configuration(parseResult)).ConfigureAwait(false);
     }

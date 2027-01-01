@@ -11,18 +11,18 @@ internal static class GitHubCliBridgeCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, ToolHost host)
+    public static Command Create(string workingDirectory, WorkstationCommandLine host)
     {
         RootOption root = new(workingDirectory);
         Argument<string[]> arguments = new("arguments") { Description = "The arguments of the GitHub CLI, after --." };
         Command command = new("gh-bridge", "Become the declared GitHub CLI with the login that another installation keeps in its keyring.") { root, arguments };
-        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (_, _) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
+            CommandExecution.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var forwarded = Forwarded(parseResult, parseResult.GetValue(arguments)?.Length ?? 0);
-            var configuration = await WorkstationCommandLine.Configuration(
+            var configuration = await CommandExecution.Configuration(
                 root.GetExistingDirectory(parseResult), skipsAccessCheck: false, ct).ConfigureAwait(false);
-            var declaration = WorkstationCommandLine.Required(configuration.GitHubCliBridge, "gitHubCliBridge");
+            var declaration = CommandExecution.Required(configuration.GitHubCliBridge, "gitHubCliBridge");
             var launch = await new GitHubCliBridge(
                 declaration, host.Workstation.Observer, host.Workstation.RequireHome(), host.Workstation.RuntimeDirectory)
                 .Prepare(forwarded, ct).ConfigureAwait(false);

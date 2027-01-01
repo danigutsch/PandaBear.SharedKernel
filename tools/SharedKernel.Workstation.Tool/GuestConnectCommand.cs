@@ -11,7 +11,7 @@ internal static class GuestConnectCommand
 
     /// <summary>Creates the command.</summary>
     /// <param name="host">The host.</param>
-    public static Command Create(ToolHost host)
+    public static Command Create(WorkstationCommandLine host)
     {
         Argument<string> device = new("device") { Description = "The network device that the connection is bound to." };
         Argument<string> address = new("address") { Description = "The IPv4 address of the guest. A name is refused." };
@@ -20,9 +20,9 @@ internal static class GuestConnectCommand
         {
             device, address, port,
         };
-        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (_, error) =>
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (_, error) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
+            CommandExecution.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var connection = GuestConnection.Parse(parseResult.GetValue(device), parseResult.GetValue(address), parseResult.GetValue(port))
                 ?? throw new InvalidOperationException("connect takes the name of a network device, an IPv4 address such as 172.30.5.10, and a port from 1 to 65535.");
             var input = host.OpenInput() ?? throw new InvalidOperationException("connect relays standard input, which is a terminal here. Name it in ProxyCommand of SSH.");
@@ -37,7 +37,7 @@ internal static class GuestConnectCommand
                 }
                 catch (IOException exception)
                 {
-                    await WorkstationCommandLine.WriteLines(error, exception.Message).ConfigureAwait(false);
+                    await CommandExecution.WriteLines(error, exception.Message).ConfigureAwait(false);
                     return ToolExitCodes.Failed;
                 }
             }

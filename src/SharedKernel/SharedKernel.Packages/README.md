@@ -274,3 +274,8 @@ that only the running account, administrators, and the system can change the fil
   English text.
 - `npm ls` exits non-zero when the global tree has problems such as missing peers, even though it still prints a list; the
   reader reports that as an error.
+
+## Hosts and steps
+
+`PackageHost` holds the programs and the home directory of a host, and creates the setup and the asset installer for a repository.
+`PackageSteps` returns the steps of both for a convergence run. `PackageReportWriter` prints plans and reports.

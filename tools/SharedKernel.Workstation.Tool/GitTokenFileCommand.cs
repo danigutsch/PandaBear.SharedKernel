@@ -16,14 +16,14 @@ internal static class GitTokenFileCommand
 
     /// <summary>Creates the command.</summary>
     /// <param name="host">The host.</param>
-    public static Command Create(ToolHost host)
+    public static Command Create(WorkstationCommandLine host)
     {
         Option<string> address = new("--address") { Description = "The https address that the token is for, such as https://forge.example.com.", Required = true };
         Option<string> userName = new("--username") { Description = "The user name that the token belongs to.", Required = true };
         Option<string> file = new("--file") { Description = "The absolute path of the file that holds the token. Only your account may have access.", Required = true };
         Argument<string> operation = new("operation") { Description = "The operation that Git names. Only get is answered; any other one does nothing." };
         Command command = new(Name, "Answer Git as a credential helper with the token of a file, for one user of one address.") { address, userName, file, operation };
-        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (_, _) =>
         {
             // WHY: Git requires a helper to ignore an operation that it does not know. The file belongs to whoever delivers the token,
             // so a store or an erase of Git leaves it alone.
@@ -35,7 +35,7 @@ internal static class GitTokenFileCommand
             var authority = Authority(parseResult.GetRequiredValue(address));
             var user = UserName(parseResult.GetRequiredValue(userName));
             var path = AbsolutePath(parseResult.GetRequiredValue(file));
-            using var request = await GitCredentialExchange.Read(host, Name, ct).ConfigureAwait(false);
+            using var request = await GitCredentialExchange.Read(host.OpenInput, host.InputLimit, Name, ct).ConfigureAwait(false);
             if (request.Protocol == Uri.UriSchemeHttps
                 && string.Equals(request.Host, authority, StringComparison.OrdinalIgnoreCase)
                 && (request.UserName is null || request.UserName == user))

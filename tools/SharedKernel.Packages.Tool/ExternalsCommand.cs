@@ -50,7 +50,7 @@ internal static class ExternalsCommand
         if (configuration.IsFailure)
         {
             await Write(error, configuration.ErrorDetails!.Detail, ct).ConfigureAwait(false);
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
         if (!execute)
@@ -84,11 +84,11 @@ internal static class ExternalsCommand
 
         if (plan.Pending.Any(static asset => asset.Problem is not null))
         {
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
         await Write(output, "Preview only. Pass --execute to install.", ct).ConfigureAwait(false);
-        return PlanCommand.DifferencesExitCode;
+        return PackageExitCodes.Differences;
     }
 
     private static async Task<int> WriteCheck(ExternalAssetReport report, TextWriter output, CancellationToken ct)
@@ -104,7 +104,7 @@ internal static class ExternalsCommand
             await Write(output, $"{Id(asset)}: still needed: {Action(asset)}", ct).ConfigureAwait(false);
         }
 
-        return PlanCommand.FailureExitCode;
+        return PackageExitCodes.Failure;
     }
 
     private static string Result(ExternalAssetOutcome outcome) => outcome switch

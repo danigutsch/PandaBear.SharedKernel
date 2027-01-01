@@ -20,15 +20,15 @@ internal static class AuthorizedKeysCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, ToolHost host)
+    public static Command Create(string workingDirectory, WorkstationCommandLine host)
     {
         var device = Device();
         Command command = new(Name, "Let the public keys of the JSON document on standard input log in to this account. Keeps every other entry.");
         command.Subcommands.Add(AuthorizedKeysMatchCommand.Create(workingDirectory, host));
-        return StepCommand.Create(command, workingDirectory, [device], async (request, ct) =>
+        return StepCommand.Create(command, workingDirectory, [device], async (configuration, request, ct) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
-            var declaration = WorkstationCommandLine.Required(request.Configuration.AuthorizedKeys, "authorizedKeys");
+            CommandExecution.RequirePlatform(host.Workstation.IsLinux, "Linux");
+            var declaration = CommandExecution.Required(configuration.AuthorizedKeys, "authorizedKeys");
             var keys = await ProtectedInput.Read(host.OpenInput, host.InputLimit, InboundKeys.ParseDocument, ct).ConfigureAwait(false);
             var selected = request.ParseResult.GetRequiredValue(device);
             if (keys.Device != selected)

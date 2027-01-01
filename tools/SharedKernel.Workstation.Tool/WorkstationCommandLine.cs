@@ -1,123 +1,113 @@
 using System.CommandLine;
-using System.ComponentModel;
-using SharedKernel.InputNormalization;
+using System.Diagnostics;
 using SharedKernel.IO;
+using SharedKernel.Processes;
+using SharedKernel.Secrets;
+using SharedKernel.Secrets.Sops;
 
 namespace SharedKernel.Workstation.Tool;
 
-/// <summary>Builds the <c>workstation</c> command tree.</summary>
-internal static class WorkstationCommandLine
+/// <summary>Builds the <c>workstation</c> command tree, and holds what the commands use of the process that runs them.</summary>
+internal sealed class WorkstationCommandLine
 {
-    /// <summary>Creates the root command.</summary>
-    /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
-    /// <param name="toolHost">The host.</param>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static RootCommand Create(string workingDirectory, ToolHost toolHost)
-    {
-        ArgumentNullException.ThrowIfNull(workingDirectory);
-        ArgumentNullException.ThrowIfNull(toolHost);
-        var host = toolHost.Workstation;
-        RootCommand root = new(
-            "Converges the parts of a workstation that .config/sharedkernel-workstation.json declares. plan reports what differs and changes nothing; apply changes the host.");
+    /// <summary>Gets the host that the steps converge.</summary>
+    public required WorkstationHost Workstation { get; init; }
 
-        // WHY: Consumer caller tests parse command lines with [diagram] without running them.
-        root.Directives.Add(new DiagramDirective());
-        root.Subcommands.Add(ConvergeCommand.Create(workingDirectory, toolHost));
-        root.Subcommands.Add(UnitsCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(PowerCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(HyperVFirewallCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(UfwCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(LibvirtNetworkCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(PodmanCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(GitHubCliBridgeCommand.Create(workingDirectory, toolHost));
-        foreach (var command in HomeCommands.Create(workingDirectory, toolHost))
-        {
-            root.Subcommands.Add(command);
-        }
+    /// <summary>Gets what opens standard input, or returns <see langword="null"/> when it is a terminal.</summary>
+    public required Func<Stream?> OpenInput { get; init; }
 
-        root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(EngineCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(WslCommand.Create(workingDirectory, toolHost));
-        foreach (var command in HostCommands.Create(workingDirectory, toolHost))
-        {
-            root.Subcommands.Add(command);
-        }
+    /// <summary>Gets how long standard input may take until it ends, which only a test changes.</summary>
+    public TimeSpan InputLimit { get; init; } = TimeSpan.FromMinutes(2);
 
-        return root;
-    }
+    /// <summary>Gets what finds the program that decrypts. It is called only by an apply and by <c>authorized-keys match</c>, and throws <see cref="InvalidOperationException"/> without one.</summary>
+    public required Func<ISopsTool> FindSops { get; init; }
 
-    /// <summary>Runs a command and prints the message of a refusal or a host failure instead of failing.</summary>
-    /// <param name="parseResult">The parsed command line.</param>
-    /// <param name="action">The command, which gets the output and the error writer.</param>
-    public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task<int>> action)
-    {
-        var error = parseResult.InvocationConfiguration.Error;
-        try
-        {
-            return await action(parseResult.InvocationConfiguration.Output, error).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception or PlatformNotSupportedException)
-        {
-            await WriteLines(error, exception.Message).ConfigureAwait(false);
-            return VaultPrograms.ExitCode(exception);
-        }
-    }
+    /// <summary>Gets what finds the programs of the declared packages.</summary>
+    public required IExecutableResolver Executables { get; init; }
 
-    /// <summary>The option that skips on Windows the check of who can change the configuration.</summary>
-    public const string SkipAccessCheckName = "--skip-access-check";
+    /// <summary>Gets what runs the programs that list packages, which can take longer than the other programs that only read.</summary>
+    public required IProcessRunner PackageObserver { get; init; }
 
-    /// <summary>The description of <see cref="SkipAccessCheckName"/>.</summary>
-    public const string SkipAccessCheckDescription =
-        "Windows only: read the configuration without checking who can change it. For a checkout whose access control list you cannot narrow.";
+    /// <summary>Gets what runs the programs of root for a guest, whose answers can come from the guest. It limits their time and their output.</summary>
+    public required IProcessRunner GuestChanger { get; init; }
+
+    /// <summary>Gets what replaces this process: the program, the count of its arguments, and the variables. It returns only by throwing.</summary>
+    public required Action<GitHubCliLaunch, int> Replace { get; init; }
+
+    /// <summary>Gets what sends a notification, or <see langword="null"/> for the default.</summary>
+    public HttpMessageHandler? NotificationHandler { get; init; }
+
+    /// <summary>Gets what opens standard output for bytes.</summary>
+    public required Func<Stream> OpenOutput { get; init; }
+
+    /// <summary>Gets the program, and its first arguments, that start this tool again.</summary>
+    public required IReadOnlyList<string> Self { get; init; }
+
+    /// <summary>Gets what sends the requests to GitHub, or <see langword="null"/> for the default.</summary>
+    public HttpMessageHandler? GitHubHandler { get; init; }
+
+    /// <summary>Gets the program that reads and writes the keyring of the desktop session, which only a test changes.</summary>
+    public string SecretTool { get; init; } = "/usr/bin/secret-tool";
+
+    /// <summary>Gets the address of the session bus of the desktop session, or <see langword="null"/> without one.</summary>
+    public required string? SessionBus { get; init; }
 
     /// <summary>
-    /// Reads the configuration for every command. No other account may be able to change it. Only on Windows, and only for a command that takes
-    /// <see cref="SkipAccessCheckName"/>, the caller can skip that check.
+    /// Gets what runs the program of the keyring with content on its standard input, and returns the bytes of its standard output. It limits
+    /// the time and the output of the program.
     /// </summary>
-    /// <param name="directory">The root.</param>
-    /// <param name="skipsAccessCheck">Whether the command line asks to skip the check.</param>
+    public required Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> RunKeyring { get; init; }
+
+    /// <summary>Gets what runs the program of the password vault. It limits the time and the output of the program.</summary>
+    public required IToolRunner VaultRunner { get; init; }
+
+    /// <summary>Returns the host that runs this process.</summary>
+    public static WorkstationCommandLine Current() => new()
+    {
+        Workstation = WorkstationHost.Current(),
+        OpenInput = ProtectedInput.OpenRedirected,
+        FindSops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
+        Executables = PathExecutableResolver.Default,
+        PackageObserver = new BoundedProcessRunner(),
+        GuestChanger = new BoundedProcessRunner(TimeSpan.FromMinutes(31)),
+        OpenOutput = static () => Console.OpenStandardOutput(),
+        Self = CurrentProgram.Command("SharedKernel.Workstation.Tool"),
+        SessionBus = Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"),
+        RunKeyring = static async (startInfo, input, ct) =>
+        {
+            // WHY: The limit leaves time for the session to ask for the password of a locked keyring, and ends a keyring that never answers.
+            const int MaxOutput = 64 * 1024;
+            return await new BoundedProcessRunner(TimeSpan.FromSeconds(30)).Capture(startInfo, input, MaxOutput, MaxOutput, ct).ConfigureAwait(false);
+        },
+        // WHY: The limit leaves time for a distribution that has to start, and ends a program that waits for an answer that nobody can give.
+        VaultRunner = new SystemToolRunner(TimeSpan.FromSeconds(60)),
+        Replace = static (launch, argumentCount) =>
+        {
+            if (!OperatingSystem.IsLinux())
+            {
+                throw new InvalidOperationException("The replacement of a process needs Linux.");
+            }
+
+            ProcessReplacement.ForwardArguments(launch.Program, argumentCount, launch.Environment, launch.OwnerOnlyFiles);
+        },
+    };
+
+    /// <summary>Creates the root command.</summary>
+    /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="workingDirectory"/> is <see langword="null"/>.</exception>
+    public RootCommand Create(string workingDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(workingDirectory);
+        return new WorkstationRootCommand(workingDirectory, this);
+    }
+
+    /// <summary>Reads the configuration of the vault, and returns what reads its items.</summary>
+    /// <param name="root">The root of the repository, with its links resolved.</param>
     /// <param name="ct">Cancels the read.</param>
-    /// <exception cref="InvalidOperationException">
-    /// Another account can change the configuration, it is missing or invalid, or <paramref name="skipsAccessCheck"/> is set outside Windows.
-    /// </exception>
-    /// <exception cref="IOException">The configuration is a link or cannot be read.</exception>
-    /// <exception cref="PlatformNotSupportedException">The operating system cannot check who can change the configuration.</exception>
-    public static async Task<WorkstationConfiguration> Configuration(string directory, bool skipsAccessCheck, CancellationToken ct)
-    {
-        if (!skipsAccessCheck)
-        {
-            return await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(directory), ct).ConfigureAwait(false);
-        }
-
-        // WHY: An option that is silently ignored lets a caller believe that the check was skipped, or that skipping is harmless everywhere.
-        return OperatingSystem.IsWindows()
-            ? await WorkstationConfiguration.Read(directory, ct).ConfigureAwait(false)
-            : throw new InvalidOperationException($"{SkipAccessCheckName} applies only on Windows. On this system the check always runs.");
-    }
-
-    /// <summary>Returns a section of the configuration.</summary>
-    /// <exception cref="InvalidOperationException">The configuration has no such section.</exception>
-    public static T Required<T>(T? section, string name)
-        where T : class =>
-        section ?? throw new InvalidOperationException($"{WorkstationConfiguration.RelativePath} has no {name} section, which this command needs.");
-
-    /// <summary>Checks the operating system of a command.</summary>
-    /// <exception cref="InvalidOperationException">The host runs another operating system.</exception>
-    public static void RequirePlatform(bool isSupported, string name)
-    {
-        if (!isSupported)
-        {
-            throw new InvalidOperationException($"This command needs {name}.");
-        }
-    }
-
-    /// <summary>Writes a message with its control characters escaped, also after a cancellation.</summary>
-    public static async Task WriteLines(TextWriter writer, string message)
-    {
-        foreach (var line in ControlCharacters.EscapeLines(message))
-        {
-            // WHY: The reason of a canceled run must still appear, and its canceled token would drop it.
-            await writer.WriteLineAsync(line.AsMemory(), CancellationToken.None).ConfigureAwait(false);
-        }
-    }
+    /// <exception cref="InvalidOperationException">The configuration is missing, not valid, or one that another account can change.</exception>
+    public async Task<VaultClient> OpenVault(string root, CancellationToken ct) => new(
+        await VaultConfiguration.ReadTrusted(root, ct).ConfigureAwait(false),
+        Workstation.Home,
+        Workstation.IsWindows ? Environment.SystemDirectory : null,
+        VaultRunner);
 }

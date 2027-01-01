@@ -2,6 +2,7 @@ using System.CommandLine;
 using SharedKernel.CommandLine;
 using SharedKernel.IO;
 using SharedKernel.Processes;
+using SharedKernel.Workstation.Documents;
 
 namespace SharedKernel.Workstation.Tool;
 
@@ -11,10 +12,10 @@ internal static class AuthorizedKeysMatchCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, ToolHost host)
+    public static Command Create(string workingDirectory, WorkstationCommandLine host)
     {
         RootOption root = new(workingDirectory);
-        var secretsRoot = SecretsRoot.Option(workingDirectory);
+        var secretsRoot = new SecretsRootOption(workingDirectory);
         var device = AuthorizedKeysCommand.Device();
         Option<string> member = new("--member")
         {
@@ -31,21 +32,21 @@ internal static class AuthorizedKeysMatchCommand
         {
             root, secretsRoot, device, member, identity,
         };
-        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, _) =>
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (output, _) =>
         {
             RequireHost(host.Workstation);
             var selected = parseResult.GetRequiredValue(device);
             var directory = FilePaths.ResolveLinks(root.GetExistingDirectory(parseResult));
-            var configuration = await WorkstationCommandLine.Configuration(directory, skipsAccessCheck: false, ct).ConfigureAwait(false);
-            var document = WorkstationCommandLine.Required(configuration.Documents?.AuthorizedKeys, "documents.authorizedKeys");
+            var configuration = await CommandExecution.Configuration(directory, skipsAccessCheck: false, ct).ConfigureAwait(false);
+            var document = CommandExecution.Required(configuration.Documents?.AuthorizedKeys, "documents.authorizedKeys");
 
             // WHY: A terminal is refused here, before the program that decrypts starts.
             var input = ProtectedInput.Open(host.OpenInput);
             await using (input.ConfigureAwait(false))
             {
                 DocumentReader reader = new(
-                    SecretsRoot.Resolve(parseResult.GetValue(secretsRoot), directory), parseResult.GetValue(identity), host.FindSops,
-                    async ct => await VaultPrograms.Open(directory, host, ct).ConfigureAwait(false));
+                    secretsRoot.Resolve(parseResult, directory), parseResult.GetValue(identity), host.FindSops,
+                    async ct => await host.OpenVault(directory, ct).ConfigureAwait(false));
                 var keys = await reader.Read(document, Declared, ct).ConfigureAwait(false);
                 if (keys.Device != selected)
                 {
@@ -54,7 +55,7 @@ internal static class AuthorizedKeysMatchCommand
 
                 var property = parseResult.GetRequiredValue(member);
                 var isSame = await ProtectedInput.Read(input, host.InputLimit, json => IsSame(keys, json, property), ct).ConfigureAwait(false);
-                await WorkstationCommandLine.WriteLines(
+                await CommandExecution.WriteLines(
                     output,
                     $"{AuthorizedKeysCommand.Name}: the keys on standard input {(isSame ? "are" : "differ from")} the declared keys of {selected}").ConfigureAwait(false);
                 return isSame ? ToolExitCodes.Success : ToolExitCodes.Failed;
@@ -65,7 +66,7 @@ internal static class AuthorizedKeysMatchCommand
 
     private static void RequireHost(WorkstationHost host)
     {
-        WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
+        CommandExecution.RequirePlatform(host.IsLinux, "Linux");
 
         // WHY: The program that decrypts comes from PATH, and the one of the vault can be in the home directory, which the account can change.
         if (host.IsElevated)

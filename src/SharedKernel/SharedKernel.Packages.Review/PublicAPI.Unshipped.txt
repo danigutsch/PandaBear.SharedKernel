@@ -1,0 +1,40 @@
+#nullable enable
+override SharedKernel.Packages.Review.PackageReviewSession.Equals(object? obj) -> bool
+override SharedKernel.Packages.Review.PackageReviewSession.GetHashCode() -> int
+override SharedKernel.Packages.Review.PackageReviewSession.ToString() -> string!
+override SharedKernel.Packages.Review.PackageReviewTerminal.Equals(object? obj) -> bool
+override SharedKernel.Packages.Review.PackageReviewTerminal.GetHashCode() -> int
+override SharedKernel.Packages.Review.PackageReviewTerminal.ToString() -> string!
+SharedKernel.Packages.Review.PackageReviewSession
+SharedKernel.Packages.Review.PackageReviewSession.<Clone>$() -> SharedKernel.Packages.Review.PackageReviewSession!
+SharedKernel.Packages.Review.PackageReviewSession.Declared.get -> SharedKernel.Packages.DeclaredPackages!
+SharedKernel.Packages.Review.PackageReviewSession.Declared.init -> void
+SharedKernel.Packages.Review.PackageReviewSession.Deconstruct(out SharedKernel.Packages.DeclaredPackages! Declared, out SharedKernel.Packages.PackagePlanReport! Plan, out SharedKernel.Packages.PackageUpdatesReport? Updates, out SharedKernel.Packages.PackageConfigurationEdit? Edit) -> void
+SharedKernel.Packages.Review.PackageReviewSession.DetailsFor(SharedKernel.Packages.PackageManagerKind manager) -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Packages.Review.PackageReviewSession.Edit.get -> SharedKernel.Packages.PackageConfigurationEdit?
+SharedKernel.Packages.Review.PackageReviewSession.Edit.init -> void
+SharedKernel.Packages.Review.PackageReviewSession.Equals(SharedKernel.Packages.Review.PackageReviewSession? other) -> bool
+SharedKernel.Packages.Review.PackageReviewSession.ExitCode.get -> int
+SharedKernel.Packages.Review.PackageReviewSession.Managers.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageManagerKind>!
+SharedKernel.Packages.Review.PackageReviewSession.Only.get -> SharedKernel.Packages.PackageManagerKind?
+SharedKernel.Packages.Review.PackageReviewSession.Only.init -> void
+SharedKernel.Packages.Review.PackageReviewSession.PackageReviewSession(SharedKernel.Packages.DeclaredPackages! Declared, SharedKernel.Packages.PackagePlanReport! Plan, SharedKernel.Packages.PackageUpdatesReport? Updates, SharedKernel.Packages.PackageConfigurationEdit? Edit = null) -> void
+SharedKernel.Packages.Review.PackageReviewSession.Plan.get -> SharedKernel.Packages.PackagePlanReport!
+SharedKernel.Packages.Review.PackageReviewSession.Plan.init -> void
+SharedKernel.Packages.Review.PackageReviewSession.SaveConfirmedEdit(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Packages.Review.PackageReviewSession.Updates.get -> SharedKernel.Packages.PackageUpdatesReport?
+SharedKernel.Packages.Review.PackageReviewSession.Updates.init -> void
+SharedKernel.Packages.Review.PackageReviewTerminal
+SharedKernel.Packages.Review.PackageReviewTerminal.<Clone>$() -> SharedKernel.Packages.Review.PackageReviewTerminal!
+SharedKernel.Packages.Review.PackageReviewTerminal.Deconstruct(out System.Func<bool>! IsInteractive, out System.Func<SharedKernel.Packages.Review.PackageReviewSession!, System.Threading.CancellationToken, int>! Run) -> void
+SharedKernel.Packages.Review.PackageReviewTerminal.Equals(SharedKernel.Packages.Review.PackageReviewTerminal? other) -> bool
+SharedKernel.Packages.Review.PackageReviewTerminal.IsInteractive.get -> System.Func<bool>!
+SharedKernel.Packages.Review.PackageReviewTerminal.IsInteractive.init -> void
+SharedKernel.Packages.Review.PackageReviewTerminal.PackageReviewTerminal(System.Func<bool>! IsInteractive, System.Func<SharedKernel.Packages.Review.PackageReviewSession!, System.Threading.CancellationToken, int>! Run) -> void
+SharedKernel.Packages.Review.PackageReviewTerminal.Run.get -> System.Func<SharedKernel.Packages.Review.PackageReviewSession!, System.Threading.CancellationToken, int>!
+SharedKernel.Packages.Review.PackageReviewTerminal.Run.init -> void
+static SharedKernel.Packages.Review.PackageReviewSession.operator !=(SharedKernel.Packages.Review.PackageReviewSession? left, SharedKernel.Packages.Review.PackageReviewSession? right) -> bool
+static SharedKernel.Packages.Review.PackageReviewSession.operator ==(SharedKernel.Packages.Review.PackageReviewSession? left, SharedKernel.Packages.Review.PackageReviewSession? right) -> bool
+static SharedKernel.Packages.Review.PackageReviewTerminal.Console.get -> SharedKernel.Packages.Review.PackageReviewTerminal!
+static SharedKernel.Packages.Review.PackageReviewTerminal.operator !=(SharedKernel.Packages.Review.PackageReviewTerminal? left, SharedKernel.Packages.Review.PackageReviewTerminal? right) -> bool
+static SharedKernel.Packages.Review.PackageReviewTerminal.operator ==(SharedKernel.Packages.Review.PackageReviewTerminal? left, SharedKernel.Packages.Review.PackageReviewTerminal? right) -> bool

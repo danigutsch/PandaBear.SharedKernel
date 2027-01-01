@@ -13,10 +13,10 @@ internal static class RemoteCommand
         new Command("remote", "Send the committed profile of another machine to it through SSH, install its SDK and pinned tools, and compare its settings."),
         workingDirectory,
         [],
-        async (request, ct) =>
+        async (configuration, request, ct) =>
         {
-            WorkstationCommandLine.RequirePlatform(!host.IsWindows, "Linux or macOS");
-            var remote = await RemoteSteps.Create(request.Configuration, request.Root, host, ct).ConfigureAwait(false);
+            CommandExecution.RequirePlatform(!host.IsWindows, "Linux or macOS");
+            var remote = await RemoteSteps.Create(configuration, request.Root, host, ct).ConfigureAwait(false);
             var report = await new ConvergenceRun(remote.Steps).Run(request.Apply, ct: ct).ConfigureAwait(false);
             foreach (var step in report.Steps)
             {
@@ -25,7 +25,7 @@ internal static class RemoteCommand
 
             foreach (var note in remote.Notes)
             {
-                await WorkstationCommandLine.WriteLines(request.Output, note).ConfigureAwait(false);
+                await CommandExecution.WriteLines(request.Output, note).ConfigureAwait(false);
             }
 
             return StepCommand.ExitCode(report);

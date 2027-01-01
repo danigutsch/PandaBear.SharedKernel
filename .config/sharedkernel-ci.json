@@ -446,6 +446,21 @@
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeHttp.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeRequest.cs"
         ] },
+        { "tests": "SharedKernel.Workstation.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.GitHubApp/RequestedTokenHandler.cs",
+          "src/SharedKernel/SharedKernel.Packages/PackageSteps.cs",
+          "src/SharedKernel/SharedKernel.Workstation/GitCredentialExchange.cs",
+          "src/SharedKernel/SharedKernel.Workstation/GitCredentialRequest.cs",
+          "src/SharedKernel/SharedKernel.Workstation/GitKeyringItem.cs",
+          "src/SharedKernel/SharedKernel.Workstation/SecretToolKeyring.cs",
+          "src/SharedKernel/SharedKernel.Workstation.Documents/*"
+        ] },
+        { "tests": "SharedKernel.Packages.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.Packages/PackageCheckOptions.cs",
+          "src/SharedKernel/SharedKernel.Packages/PackageHost.cs",
+          "src/SharedKernel/SharedKernel.Packages/PackageReportWriter.cs",
+          "src/SharedKernel/SharedKernel.Packages.Review/*"
+        ] },
         { "tests": "SharedKernel.Repositories.Tests.Component", "covers": ["tools/SharedKernel.RepoConfig.Tool/RepoConfigCommandLine.cs"] },
         { "tests": "SharedKernel.Repositories.Forgejo.Tests.Unit", "covers": [
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeAnswer.cs",
@@ -470,6 +485,7 @@
         { "tests": "SharedKernel.Testing.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing/*"] },
         { "tests": "SharedKernel.Testing.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.AI/*", "src/SharedKernel/SharedKernel.Testing.AspNetCore/*", "src/SharedKernel/SharedKernel.Testing.Assertions/*", "src/SharedKernel/SharedKernel.Testing.Data/*", "src/SharedKernel/SharedKernel.Testing.Http/*", "src/SharedKernel/SharedKernel.Testing.EventSourcing/*", "src/SharedKernel/SharedKernel.Testing.Idempotency/*", "src/SharedKernel/SharedKernel.Testing.Logging/*", "src/SharedKernel/SharedKernel.Testing.MalwareScanning/*", "src/SharedKernel/SharedKernel.Testing.Messaging/*", "src/SharedKernel/SharedKernel.Testing.Playwright/*", "src/SharedKernel/SharedKernel.Testing.Roslyn/*", "src/SharedKernel/SharedKernel.Testing.Snapshots/*", "src/SharedKernel/SharedKernel.Testing.Web/*", "src/SharedKernel/SharedKernel.Testing.Xunit/*"] },
         { "tests": "SharedKernel.Secrets.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.Secrets.Review/*",
           "src/SharedKernel/SharedKernel.Secrets/AgeEditSession.cs",
           "src/SharedKernel/SharedKernel.Secrets/BrowseOperation.cs",
           "src/SharedKernel/SharedKernel.Secrets/CheckRecipientsSettings.cs",

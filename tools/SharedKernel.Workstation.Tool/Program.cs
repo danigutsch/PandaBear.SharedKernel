@@ -12,7 +12,8 @@ var configuration = new InvocationConfiguration
 };
 
 return await WorkstationCommandLine
-    .Create(Environment.CurrentDirectory, ToolHost.Current())
+    .Current()
+    .Create(Environment.CurrentDirectory)
     .Parse(args)
     .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);

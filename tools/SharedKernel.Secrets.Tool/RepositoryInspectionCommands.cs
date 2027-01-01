@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Secrets.Review;
 
 namespace SharedKernel.Secrets.Tool;
 
@@ -7,18 +8,18 @@ namespace SharedKernel.Secrets.Tool;
 internal static class RepositoryInspectionCommands
 {
     /// <summary>Creates the terminal browser command.</summary>
-    public static Command Browse(RootOption rootOption, FileOption identityOption, SecretsEnvironment environment)
+    public static Command Browse(RootOption rootOption, FileOption identityOption, SecretsCommandLine environment)
     {
         var browse = new Command("browse", "Review encrypted files and their creation rules in a terminal. Redirect output for the metadata report.") { rootOption, identityOption };
-        SecretsCommandLine.SetRootAction(browse, rootOption, environment, async (parseResult, repository, ct) => await SecretsBrowser.Run(
+        CommandExecution.SetRootAction(browse, rootOption, environment, async (parseResult, repository, ct) => await SecretsBrowser.Run(
             repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output,
-            async (file, ct) => await BrowserEdit.Open(repository, file, SecretsCommandLine.OptionalIdentity(parseResult, identityOption, environment), environment, ct).ConfigureAwait(false),
+            async (file, ct) => await BrowserEdit.Open(repository, file, CommandExecution.OptionalIdentity(parseResult, identityOption, environment), environment.GetEnvironmentVariable, Path.Combine(AppContext.BaseDirectory, "SharedKernel.Secrets.Tool.dll"), ct).ConfigureAwait(false),
             ct).ConfigureAwait(false));
         return browse;
     }
 
     /// <summary>Creates the repository rule verification command.</summary>
-    public static Command Verify(RootOption rootOption, SecretsEnvironment environment)
+    public static Command Verify(RootOption rootOption, SecretsCommandLine environment)
     {
         var allowUnverified = new Option<bool>("--allow-unverified-files")
         {
@@ -40,7 +41,7 @@ internal static class RepositoryInspectionCommands
             baseOption,
             allowChanged,
         };
-        SecretsCommandLine.SetRootAction(verify, rootOption, environment, async (parseResult, repository, ct) => await repository.Verify(
+        CommandExecution.SetRootAction(verify, rootOption, environment, async (parseResult, repository, ct) => await repository.Verify(
             new VerifySettings
             {
                 AllowUnverifiedFiles = parseResult.GetValue(allowUnverified),

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Workstation.Documents</PackageId>
+        <Description>Reads the private documents of a workstation declaration from SOPS files and a password vault, and keeps their text only as long as it is used.</Description>
+        <PackageTags>workstation;secrets;sops;vault;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
+        <ProjectReference Include="..\SharedKernel.Secrets\SharedKernel.Secrets.csproj" />
+        <ProjectReference Include="..\SharedKernel.Workstation\SharedKernel.Workstation.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>
