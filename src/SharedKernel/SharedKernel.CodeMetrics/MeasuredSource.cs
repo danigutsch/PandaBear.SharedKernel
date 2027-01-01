@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
-namespace SharedKernel.CodeMetrics.Tool;
+namespace SharedKernel.CodeMetrics;
 
 /// <summary>
 /// The compilation of a built project. Generated source takes part so that every symbol resolves, but only written source is measured:

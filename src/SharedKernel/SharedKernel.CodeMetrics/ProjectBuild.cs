@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using SharedKernel.Processes;
 
-namespace SharedKernel.CodeMetrics.Tool;
+namespace SharedKernel.CodeMetrics;
 
 /// <summary>Repeats the compilation of a built project to obtain the compiler arguments and the source of its generators.</summary>
 /// <param name="project">The absolute path of the project.</param>
@@ -10,7 +10,8 @@ namespace SharedKernel.CodeMetrics.Tool;
 /// build of the project failed.
 /// </param>
 /// <param name="work">An empty directory for the outputs of the repeated compilation.</param>
-internal sealed class ProjectBuild(string project, string[]? recorded, string work)
+/// <param name="error">Receives what the compiler prints.</param>
+internal sealed class ProjectBuild(string project, string[]? recorded, string work, TextWriter error)
 {
     // Outputs of the repeated compilation go to a temporary directory, and its warnings were already judged by the build.
     private static readonly string[] ReplacedOptions =
@@ -38,11 +39,12 @@ internal sealed class ProjectBuild(string project, string[]? recorded, string wo
         return Generate(recorded[2]);
     }
 
-    /// <summary>Starts dotnet in a directory and passes its standard output on as standard error.</summary>
+    /// <summary>Starts dotnet in a directory and passes its standard output on.</summary>
     /// <param name="directory">The working directory.</param>
     /// <param name="arguments">The arguments of dotnet.</param>
+    /// <param name="error">Receives the standard output.</param>
     /// <returns>The exit code.</returns>
-    public static int Start(string directory, IEnumerable<string> arguments)
+    public static int Start(string directory, IEnumerable<string> arguments, TextWriter error)
     {
         // WHY: the compiler server keeps the generators loaded, which matters when a scan measures many projects.
         var start = DotnetStartInfo.CreateWithCompilerServer(directory, arguments);
@@ -50,7 +52,7 @@ internal sealed class ProjectBuild(string project, string[]? recorded, string wo
         using var process = Process.Start(start)!;
         while (process.StandardOutput.ReadLine() is { } line)
         {
-            Console.Error.WriteLine(line);
+            error.WriteLine(line);
         }
 
         process.WaitForExit();
@@ -71,7 +73,7 @@ internal sealed class ProjectBuild(string project, string[]? recorded, string wo
         ]);
 
         // WHY: the compiler server that the build uses keeps the generators loaded, which matters when a scan measures many projects.
-        var compiled = Start(ProjectDirectory, [Path.Combine(compilerDirectory, "bincore", "csc.dll"), "/noconfig", "/nologo", "/shared", "@" + response]);
+        var compiled = Start(ProjectDirectory, [Path.Combine(compilerDirectory, "bincore", "csc.dll"), "/noconfig", "/nologo", "/shared", "@" + response], error);
         GeneratedFiles = [.. Directory.EnumerateFiles(generated, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
         return compiled == 0 ? 0 : 2;
     }

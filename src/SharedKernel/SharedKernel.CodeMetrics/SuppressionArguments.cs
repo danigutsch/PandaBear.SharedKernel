@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using SharedKernel.Style.Analyzers;
 
-namespace SharedKernel.CodeMetrics.Tool;
+namespace SharedKernel.CodeMetrics;
 
 /// <summary>
 /// Recognizes the arguments of suppressions and exemptions. They name a rule and a reason for the analyzers, and the type works the

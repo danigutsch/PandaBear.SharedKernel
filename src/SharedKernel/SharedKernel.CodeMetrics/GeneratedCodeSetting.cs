@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using SharedKernel.IO;
 
-namespace SharedKernel.CodeMetrics.Tool;
+namespace SharedKernel.CodeMetrics;
 
 /// <summary>Reads the <c>generated_code</c> setting that marks project files as the output of a tool, such as migrations.</summary>
 /// <param name="configurations">The paths of the <c>.editorconfig</c> and global configuration files that the compiler receives.</param>

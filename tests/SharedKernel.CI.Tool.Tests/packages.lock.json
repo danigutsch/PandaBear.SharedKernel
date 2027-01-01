@@ -214,12 +214,18 @@
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
       },
-      "PandaBear.SharedKernel.CodeMetrics.Tool": {
+      "PandaBear.SharedKernel.CodeMetrics": {
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.CodeMetrics.Tool": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.CodeMetrics": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.CommandLine": {

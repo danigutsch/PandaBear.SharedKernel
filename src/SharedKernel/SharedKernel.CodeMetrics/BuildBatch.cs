@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace SharedKernel.CodeMetrics.Tool;
+namespace SharedKernel.CodeMetrics;
 
 /// <summary>Builds the measured projects in one MSBuild process and records the compiler arguments of each.</summary>
 internal sealed class BuildBatch : IDisposable
@@ -11,7 +11,8 @@ internal sealed class BuildBatch : IDisposable
 
     /// <summary>Builds each project for its framework. A project whose build fails gets no compiler arguments.</summary>
     /// <param name="measured">The absolute path and the target framework of each project.</param>
-    public BuildBatch(IReadOnlyCollection<(string Project, string Framework)> measured)
+    /// <param name="error">Receives what MSBuild and the compiler print.</param>
+    public BuildBatch(IReadOnlyCollection<(string Project, string Framework)> measured, TextWriter error)
     {
         // WHY: One process evaluates the SDK and each referenced project once. A process for each project spent most of a scan on that.
         var capture = Path.Combine(_work, "capture.targets");
@@ -44,16 +45,17 @@ internal sealed class BuildBatch : IDisposable
         new XElement("Project", target).Save(all);
 
         // WHY: a scan runs one of these builds for each processor, so workers of their own would multiply the processes.
-        _ = ProjectBuild.Start(_work, ["msbuild", all, "-nologo", "-verbosity:quiet", "-maxCpuCount:1", "-t:Measure"]);
+        _ = ProjectBuild.Start(_work, ["msbuild", all, "-nologo", "-verbosity:quiet", "-maxCpuCount:1", "-t:Measure"], error);
         _recorded = Directory.EnumerateFiles(_work, "*.rsp").Select(File.ReadAllLines).ToDictionary(static lines => (lines[0], lines[1]));
     }
 
     /// <summary>Gets the build of one of the projects.</summary>
     /// <param name="project">The absolute path of the project.</param>
     /// <param name="framework">The target framework.</param>
+    /// <param name="error">Receives what the compiler prints.</param>
     /// <returns>The build, which fails when the project was not built.</returns>
-    public ProjectBuild For(string project, string framework) =>
-        new(project, _recorded.GetValueOrDefault((project, framework)), Directory.CreateDirectory(Path.Combine(_work, "build" + _builds++)).FullName);
+    public ProjectBuild For(string project, string framework, TextWriter error) =>
+        new(project, _recorded.GetValueOrDefault((project, framework)), Directory.CreateDirectory(Path.Combine(_work, "build" + _builds++)).FullName, error);
 
     /// <inheritdoc />
     public void Dispose() => Directory.Delete(_work, recursive: true);

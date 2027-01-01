@@ -55,6 +55,7 @@
     {"path":"src/SharedKernel/SharedKernel.CI.Forgejo/SharedKernel.CI.Forgejo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.CI.GitHub/SharedKernel.CI.GitHub.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.CI/SharedKernel.CI.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.CodeMetrics/SharedKernel.CodeMetrics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.ChangeSignals.Npgsql/SharedKernel.ChangeSignals.Npgsql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit","Integration"]},
     {"path":"src/SharedKernel/SharedKernel.ChangeSignals/SharedKernel.ChangeSignals.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -1211,7 +1212,8 @@
       "sharedExecutableReason": "The tool gates this repository, so its tests also apply those gates to the tracked files and the built assemblies.",
       "seams": [
         {"sut":"tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj","type":"Architecture","dependency":"tracked-repository-and-compiled-assemblies","capabilities":["CandidateStagingCheck","CandidateStagingFeed"],"lane":"library"},
-        {"sut":"tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj","type":"Component","dependency":"temporary-git-repositories","capabilities":["CandidateStagingCheck","CandidateStagingFeed"],"lane":"library"}
+        {"sut":"tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj","type":"Component","dependency":"temporary-git-repositories","capabilities":["CandidateStagingCheck","CandidateStagingFeed"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.CodeMetrics/SharedKernel.CodeMetrics.csproj","type":"Component","dependency":"temporary-projects","capabilities":["CodeMetricsScanGroups"],"lane":"library"}
       ]
     },
     {

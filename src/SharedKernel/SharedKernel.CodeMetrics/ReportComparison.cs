@@ -1,23 +1,31 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using SharedKernel.IO;
 
-namespace SharedKernel.CodeMetrics.Tool;
+namespace SharedKernel.CodeMetrics;
 
 /// <summary>Compares the routine scores in two reports from the same project and framework.</summary>
-internal static class ReportComparison
+public static class ReportComparison
 {
     /// <summary>Writes additions, removals and changed complexity scores in signature order.</summary>
-    public static int Write(string baseline, string current, string output)
+    /// <param name="baseline">The earlier report.</param>
+    /// <param name="current">The later report.</param>
+    /// <param name="output">The file that receives the changes.</param>
+    /// <param name="error">Receives the reason of a failure.</param>
+    /// <returns>0, or 2 for an invalid input.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public static int Write(string baseline, string current, string output, TextWriter error)
     {
+        ArgumentNullException.ThrowIfNull(error);
         try
         {
             WriteChanges(Read(baseline), Read(current), output);
             return 0;
         }
-        catch (Exception error) when (error is JsonException or InvalidDataException or IOException or UnauthorizedAccessException
+        catch (Exception failure) when (failure is JsonException or InvalidDataException or IOException or UnauthorizedAccessException
             or InvalidOperationException or KeyNotFoundException)
         {
-            Console.Error.WriteLine(error.Message);
+            error.WriteLine(failure.Message);
             return 2;
         }
     }
@@ -33,7 +41,7 @@ internal static class ReportComparison
 
         var before = oldRows.ToDictionary(Key);
         var after = newRows.ToDictionary(Key);
-        var changes = new List<object>();
+        var changes = new JsonArray();
         foreach (var name in before.Keys.Union(after.Keys).OrderBy(key => key.Name, StringComparer.Ordinal).ThenBy(key => key.Scope, StringComparer.Ordinal))
         {
             before.TryGetValue(name, out var previous);
@@ -44,22 +52,22 @@ internal static class ReportComparison
             }
 
             var location = next ?? previous!;
-            changes.Add(new
+            changes.Add((JsonNode)new JsonObject
             {
-                name = name.Name,
-                status = previous is null ? "added" : next is null ? "removed" : "changed",
-                file = location.File,
-                line = location.Line,
-                previousCognitive = previous?.Score,
-                currentCognitive = next?.Score,
-                cognitiveDelta = next?.Score - previous?.Score,
-                previousBranches = previous?.Branches,
-                branchDelta = next?.Branches - previous?.Branches,
-                currentBranches = next?.Branches
+                ["name"] = name.Name,
+                ["status"] = previous is null ? "added" : next is null ? "removed" : "changed",
+                ["file"] = location.File,
+                ["line"] = location.Line,
+                ["previousCognitive"] = previous?.Score,
+                ["currentCognitive"] = next?.Score,
+                ["cognitiveDelta"] = next?.Score - previous?.Score,
+                ["previousBranches"] = previous?.Branches,
+                ["branchDelta"] = next?.Branches - previous?.Branches,
+                ["currentBranches"] = next?.Branches,
             });
         }
 
-        File.WriteAllText(output, JsonSerializer.Serialize(changes));
+        File.WriteAllText(output, changes.ToJsonString());
     }
 
     private static Routine[] Read(string path)

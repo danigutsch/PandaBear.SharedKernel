@@ -96,7 +96,7 @@
             "SharedKernel.CI",
             "SharedKernel.CI.*",
             "SharedKernel.CodeFixes.MSBuild",
-            "SharedKernel.CodeMetrics.Tool",
+            "SharedKernel.CodeMetrics*",
             "SharedKernel.DevContainers",
             "SharedKernel.Documentation*",
             "SharedKernel.Forge.*",

@@ -13,18 +13,11 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/CognitiveComplexity.cs" Link="CognitiveComplexity.cs" />
-        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/RoutineName.cs" Link="RoutineName.cs" />
-        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/AttributeSyntaxReader.cs" Link="AttributeSyntaxReader.cs" />
-        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/RuleExemptions.cs" Link="RuleExemptions.cs" />
-        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/SuppressionAttributes.cs" Link="SuppressionAttributes.cs" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj" />
-        <ProjectReference Include="../../src/SharedKernel/SharedKernel.IO/SharedKernel.IO.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.CodeMetrics/SharedKernel.CodeMetrics.csproj" />
     </ItemGroup>
 
 </Project>

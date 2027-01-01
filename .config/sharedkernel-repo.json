@@ -56,6 +56,7 @@
     "src/SharedKernel/SharedKernel.ChangeSignals/SharedKernel.ChangeSignals.csproj",
     "src/SharedKernel/SharedKernel.CodeAnalysis/SharedKernel.CodeAnalysis.csproj",
     "src/SharedKernel/SharedKernel.CodeFixes.MSBuild/SharedKernel.CodeFixes.MSBuild.csproj",
+    "src/SharedKernel/SharedKernel.CodeMetrics/SharedKernel.CodeMetrics.csproj",
     "src/SharedKernel/SharedKernel.CommandLine.Analyzers/SharedKernel.CommandLine.Analyzers.csproj",
     "src/SharedKernel/SharedKernel.CommandLine/SharedKernel.CommandLine.csproj",
     "src/SharedKernel/SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj",
