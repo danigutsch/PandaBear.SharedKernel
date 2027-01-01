@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using SharedKernel.IO;
 
 namespace SharedKernel.GitHubApp;
 
@@ -30,7 +31,7 @@ internal static class GitHubAppKey
     {
         try
         {
-            return File.ReadAllText(path);
+            return BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit);
         }
         catch (UnauthorizedAccessException exception)
         {

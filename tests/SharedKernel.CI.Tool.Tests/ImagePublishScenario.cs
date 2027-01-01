@@ -161,16 +161,7 @@ internal sealed class ImagePublishScenario : IDisposable
         var fileName = startInfo.FileName;
         string[] arguments = [.. startInfo.ArgumentList];
         var step = fileName == "podman" ? arguments is ["image", "inspect", ..] ? "inspect" : arguments[0] : fileName;
-        if (arguments.Any(static argument => argument.Contains(Password, StringComparison.Ordinal)))
-        {
-            Exposures.Add(step + ": argument");
-        }
-
-        if (startInfo.Environment.Values.Any(static value => value?.Contains(Password, StringComparison.Ordinal) == true))
-        {
-            Exposures.Add(step + ": environment");
-        }
-
+        RecordExposures(startInfo, step);
         if (fileName == "git")
         {
             return await RealProcess.Run(fileName, arguments, startInfo.WorkingDirectory, ct);
@@ -194,15 +185,7 @@ internal sealed class ImagePublishScenario : IDisposable
         {
             case "build":
                 ContextDirectory = arguments[^1];
-                foreach (var file in Directory.EnumerateFiles(ContextDirectory, "*", SearchOption.AllDirectories))
-                {
-                    Context[Path.GetRelativePath(ContextDirectory, file).Replace(Path.DirectorySeparatorChar, '/')] = await File.ReadAllTextAsync(file, ct);
-                    if (!OperatingSystem.IsWindows())
-                    {
-                        Modes[Path.GetRelativePath(ContextDirectory, file).Replace(Path.DirectorySeparatorChar, '/')] = File.GetUnixFileMode(file);
-                    }
-                }
-
+                await RecordContext(ContextDirectory, ct);
                 await File.WriteAllTextAsync(arguments[Array.IndexOf(arguments, "--iidfile") + 1], BuiltId + "\n", ct);
                 return string.Empty;
             case "push" when PushedDigest is not null:
@@ -212,6 +195,32 @@ internal sealed class ImagePublishScenario : IDisposable
                 return PulledId + "\n";
             default:
                 return string.Empty;
+        }
+    }
+
+    private void RecordExposures(ProcessStartInfo startInfo, string step)
+    {
+        if (startInfo.ArgumentList.Any(static argument => argument.Contains(Password, StringComparison.Ordinal)))
+        {
+            Exposures.Add(step + ": argument");
+        }
+
+        if (startInfo.Environment.Values.Any(static value => value?.Contains(Password, StringComparison.Ordinal) == true))
+        {
+            Exposures.Add(step + ": environment");
+        }
+    }
+
+    private async Task RecordContext(string directory, CancellationToken ct)
+    {
+        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+        {
+            var name = Path.GetRelativePath(directory, file).Replace(Path.DirectorySeparatorChar, '/');
+            Context[name] = await File.ReadAllTextAsync(file, ct);
+            if (!OperatingSystem.IsWindows())
+            {
+                Modes[name] = File.GetUnixFileMode(file);
+            }
         }
     }
 }

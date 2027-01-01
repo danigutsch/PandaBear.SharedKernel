@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
@@ -11,4 +12,14 @@ internal static class PaperlessExportFixture
 
     /// <summary>Hashes the exact UTF-8 bytes used to write the fixture.</summary>
     public static string Digest(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+
+    /// <summary>Returns the key parameters of an encrypted export with the one fault that is named, if any.</summary>
+    /// <param name="fault">The name of the case.</param>
+    public static JsonObject Crypto(string fault) => new()
+    {
+        ["__key_algo__"] = fault == "algorithm" ? "other" : "pbkdf2_sha256",
+        ["__key_iters__"] = fault == "weak-key" ? 1 : 1_000_000,
+        ["__key_size__"] = fault == "key-size" ? 16 : 32,
+        ["__salt_hex__"] = new string(fault == "salt" ? 'x' : 'a', 32)
+    };
 }

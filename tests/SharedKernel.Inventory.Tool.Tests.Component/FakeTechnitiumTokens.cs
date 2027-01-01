@@ -43,29 +43,37 @@ internal sealed class FakeTechnitiumTokens : FakeTechnitium
     /// <inheritdoc />
     protected override string? Route(TechnitiumRequest request)
     {
-        var form = request.Form;
         if (request.Path == "user/createToken")
         {
-            return passwords.TryGetValue(form["user"], out var secret) && secret == form["pass"] && request.Bearer is null
-                ? $$"""{"status":"ok","username":"{{form["user"]}}","tokenName":"{{form["tokenName"]}}","token":"{{Issue(form["user"])}}"}"""
-                : """{"status":"error","errorMessage":"Invalid username or password."}""";
+            return CreateToken(request);
         }
 
         if (request.Bearer is { } bearer && Tokens.ContainsKey(bearer))
         {
-            return request.Path switch
-            {
-                "dashboard/metrics/text" => MayReadMetrics ? MetricsBody : Denied,
-                "settings/get" or "admin/users/list" => PrivilegedBody ?? (MayReadAdministration ? Ok() : Denied),
-                _ => Denied
-            };
+            return Read(request.Path);
         }
 
-        if (request.Bearer != Session)
-        {
-            return """{"status":"invalid-token"}""";
-        }
+        return request.Bearer == Session ? Administer(request) : """{"status":"invalid-token"}""";
+    }
 
+    private string CreateToken(TechnitiumRequest request)
+    {
+        var form = request.Form;
+        return passwords.TryGetValue(form["user"], out var secret) && secret == form["pass"] && request.Bearer is null
+            ? $$"""{"status":"ok","username":"{{form["user"]}}","tokenName":"{{form["tokenName"]}}","token":"{{Issue(form["user"])}}"}"""
+            : """{"status":"error","errorMessage":"Invalid username or password."}""";
+    }
+
+    private string Read(string path) => path switch
+    {
+        "dashboard/metrics/text" => MayReadMetrics ? MetricsBody : Denied,
+        "settings/get" or "admin/users/list" => PrivilegedBody ?? (MayReadAdministration ? Ok() : Denied),
+        _ => Denied
+    };
+
+    private string? Administer(TechnitiumRequest request)
+    {
+        var form = request.Form;
         switch (request.Path)
         {
             case "admin/users/list":

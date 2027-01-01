@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.GitHub;
 
@@ -110,7 +111,7 @@ public sealed class RoadmapAutomationResultSeal
 
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllBytes(path));
+            using var document = JsonDocument.Parse(BoundedReader.ReadAllBytes(path, BoundedReader.TextFileLimit));
             var root = document.RootElement;
             var properties = root.ValueKind == JsonValueKind.Object
                 ? root.EnumerateObject().Select(property => property.Name).ToArray()

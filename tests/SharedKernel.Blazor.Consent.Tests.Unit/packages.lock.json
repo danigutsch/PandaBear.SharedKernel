@@ -290,11 +290,17 @@
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.IO": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Privacy": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"
@@ -303,6 +309,7 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

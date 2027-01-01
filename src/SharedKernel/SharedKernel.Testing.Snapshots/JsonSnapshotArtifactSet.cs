@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using SharedKernel.IO;
 
 namespace SharedKernel.Testing.Snapshots;
 
@@ -188,7 +189,7 @@ public sealed class JsonSnapshotArtifactSet
 
     private static JsonNode ParseJson(string documentPath)
     {
-        var documentText = File.ReadAllText(documentPath);
+        var documentText = BoundedReader.ReadAllText(documentPath, BoundedReader.TextFileLimit);
         return JsonNode.Parse(documentText)
             ?? throw new InvalidOperationException($"JSON artifact '{documentPath}' could not be parsed.");
     }

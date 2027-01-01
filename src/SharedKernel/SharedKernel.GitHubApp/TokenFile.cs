@@ -47,12 +47,9 @@ public static class TokenFile
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             RequireOwnerOnly(path, stream);
-            if (stream.Length > MaxFileBytes)
-            {
-                throw new GitHubAppException($"The token file '{path}' is larger than {MaxFileBytes} bytes.") { Failure = GitHubAppFailure.Credentials };
-            }
-
-            using var reader = new StreamReader(stream);
+            var content = BoundedReader.ReadToEnd(stream, MaxFileBytes)
+                ?? throw new GitHubAppException($"The token file '{path}' is larger than {MaxFileBytes} bytes.") { Failure = GitHubAppFailure.Credentials };
+            using var reader = new StreamReader(new MemoryStream(content));
             var token = reader.ReadToEnd().Trim();
             return token.Length > 0 && token.All(static character => character is > ' ' and <= '~')
                 ? token

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using SharedKernel.IO;
 
 namespace SharedKernel.CI;
 
@@ -25,7 +26,7 @@ internal static partial class CommitMessageVerification
     /// <exception cref="ArgumentException">The title or a breaking-change footer is invalid.</exception>
     public static async Task VerifyEvent(string eventPath, CancellationToken ct)
     {
-        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(eventPath, ct).ConfigureAwait(false));
+        using var document = JsonDocument.Parse(await BoundedReader.ReadAllText(eventPath, BoundedReader.TextFileLimit, ct).ConfigureAwait(false));
         var pullRequest = document.RootElement.GetProperty("pull_request");
         VerifyHeader(pullRequest.GetProperty("title").GetString() ?? string.Empty, "PR title must be a Conventional Commit header of at most 100 characters.");
         var body = pullRequest.TryGetProperty("body", out var value) ? value.GetString() ?? string.Empty : string.Empty;
@@ -37,7 +38,7 @@ internal static partial class CommitMessageVerification
     public static async Task VerifyFile(string messagePath, CancellationToken ct)
     {
         // WHY: Git commits a byte order mark as part of the header, so decoding keeps it and the header check rejects it.
-        var message = Encoding.UTF8.GetString(await File.ReadAllBytesAsync(messagePath, ct).ConfigureAwait(false));
+        var message = Encoding.UTF8.GetString(await BoundedReader.ReadAllBytes(messagePath, BoundedReader.TextFileLimit, ct).ConfigureAwait(false));
         var lines = message.Split(LineBreaks, StringSplitOptions.None)
             .Select(static line => line.TrimEnd())
             .TakeWhile(static line => line != ScissorsLine)

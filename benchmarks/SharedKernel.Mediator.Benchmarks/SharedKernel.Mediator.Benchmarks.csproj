@@ -20,6 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.IO/SharedKernel.IO.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.AspNetCore.Analyzers/SharedKernel.AspNetCore.Analyzers.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Blazor.Analyzers/SharedKernel.Blazor.Analyzers.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.CommandLine.Analyzers/SharedKernel.CommandLine.Analyzers.csproj" />

@@ -1,6 +1,6 @@
 # Production C# quality targets
 
-Repository quality measures new and existing symbols in production projects under `src` and `tools`. A new routine may have at most 15 cognitive complexity points, 20 branch complexity points, seven parameters and 80 physical source lines. A new type may reference at most 40 external types. Existing over-target symbols may retain their recorded values. Each additional point, parameter, line or dependency above an allowance fails the gate. The [target file](../../.config/code-metrics/targets.json) and [symbol allowances](../../.config/code-metrics/allowances) own these limits.
+Repository quality measures new and existing symbols in production projects under `src` and `tools`. A new routine may have at most 15 cognitive complexity points, 20 branch complexity points, seven parameters and 80 physical source lines. A new type may reference at most 40 external types. Existing over-target symbols may retain their recorded values. Each additional point, parameter, line or dependency above an allowance fails the gate. The [target file](../../.config/code-metrics/targets.json) and [symbol allowances](../../.config/code-metrics/allowances) own these limits. `SKSTYLE020` reads the same files during the build, so a routine above its cognitive complexity limit also fails to compile, in test, sample and benchmark projects too.
 
 ## Choice of thresholds
 

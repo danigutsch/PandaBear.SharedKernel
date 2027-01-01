@@ -37,7 +37,7 @@ public static class BriefFile
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
 
-        string json = File.ReadAllText(path);
+        string json = BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit);
         try
         {
             return Deserialize(json);

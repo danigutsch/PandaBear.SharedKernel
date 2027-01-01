@@ -1,5 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
+using SharedKernel.IO;
 
 namespace SharedKernel.CI;
 
@@ -48,7 +49,7 @@ internal static class PackageVersionFile
             try
             {
                 var before = await show(path).ConfigureAwait(false);
-                if (DiffersOnlyInPackages(before, await File.ReadAllTextAsync(Path.Combine(root, path)).ConfigureAwait(false)))
+                if (DiffersOnlyInPackages(before, await BoundedReader.ReadAllText(Path.Combine(root, path), BoundedReader.TextFileLimit, CancellationToken.None).ConfigureAwait(false)))
                 {
                     files.Add(path);
                 }

@@ -1,5 +1,5 @@
-using System.Text;
 using System.Text.RegularExpressions;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -8,8 +8,6 @@ namespace SharedKernel.Documentation;
 /// </summary>
 internal static partial class IntegrationEventMarkdownTable
 {
-    private static readonly UTF8Encoding Utf8NoBom = new(false);
-
     /// <summary>
     /// Builds an integration-event inventory table from C# source files.
     /// </summary>
@@ -19,7 +17,7 @@ internal static partial class IntegrationEventMarkdownTable
         ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
 
         var files = SourceFiles(sourcePath)
-            .Select(file => (File: file, DisplayPath: DisplayPath(sourcePath, file), Content: File.ReadAllText(file.FullName, Utf8NoBom)))
+            .Select(file => (File: file, DisplayPath: DisplayPath(sourcePath, file), Content: BoundedReader.ReadAllText(file.FullName, BoundedReader.TextFileLimit)))
             .ToArray();
         var rows = EventContracts(files)
             .OrderBy(row => row.EventName, StringComparer.Ordinal)

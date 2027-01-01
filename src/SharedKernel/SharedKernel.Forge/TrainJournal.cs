@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using SharedKernel.IO;
 
 namespace SharedKernel.Forge;
 
@@ -59,7 +60,7 @@ internal sealed class TrainJournal(string directory)
     {
         try
         {
-            return JsonSerializer.Deserialize(File.ReadAllBytes(path), type);
+            return JsonSerializer.Deserialize(BoundedReader.ReadAllBytes(path, BoundedReader.TextFileLimit), type);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {

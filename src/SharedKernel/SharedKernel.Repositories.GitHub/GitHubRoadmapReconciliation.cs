@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.GitHub;
 
@@ -123,7 +124,7 @@ internal sealed class GitHubRoadmapReconciliation
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
 
         var manifestPath = FindManifestPath(rootPath);
-        return Parse(manifestPath, File.ReadAllText(manifestPath));
+        return Parse(manifestPath, BoundedReader.ReadAllText(manifestPath, BoundedReader.TextFileLimit));
     }
 
     /// <summary>Parses manifest content.</summary>

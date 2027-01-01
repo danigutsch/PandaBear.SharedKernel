@@ -47,42 +47,7 @@ internal static class DispatchBenchmarkSourceFactory
 
         for (var index = 0; index < requestCount; index++)
         {
-            AppendRequestDeclaration(builder, index, requestShape);
-            builder.AppendLine();
-            builder.Append("public sealed class Request")
-                .Append(index)
-                .Append("Handler : IQueryHandler<Request")
-                .Append(index)
-                .AppendLine(", int>");
-            builder.AppendLine("{");
-            builder.Append("    public ValueTask<int> Handle(Request")
-                .Append(index)
-                .Append(" request, CancellationToken ct) => ValueTask.FromResult(request.Id + ")
-                .Append(index.ToString(CultureInfo.InvariantCulture))
-                .AppendLine(");");
-            builder.AppendLine("}");
-            builder.AppendLine();
-
-            for (var pipelineIndex = 0; pipelineIndex < pipelineCount; pipelineIndex++)
-            {
-                builder.Append("[PipelineOrder(PipelineStage.Validation, Order = ")
-                    .Append(pipelineIndex)
-                    .AppendLine(")]");
-                builder.Append("public sealed class Request")
-                    .Append(index)
-                    .Append("Pipeline")
-                    .Append(pipelineIndex)
-                    .Append(" : IPipelineBehavior<Request")
-                    .Append(index)
-                    .AppendLine(", int>");
-                builder.AppendLine("{");
-                builder.Append("    public ValueTask<int> Handle(Request")
-                    .Append(index)
-                    .Append(" request, RequestHandlerContinuation<int> next, CancellationToken ct) => next();")
-                    .AppendLine();
-                builder.AppendLine("}");
-                builder.AppendLine();
-            }
+            AppendRequest(builder, index, requestShape, pipelineCount);
         }
 
         builder.AppendLine("public sealed class BenchmarkAppMediator : IMediator");
@@ -117,45 +82,7 @@ internal static class DispatchBenchmarkSourceFactory
 
         for (var index = 0; index < requestCount; index++)
         {
-            builder.Append("    public ValueTask<int> Send(Request")
-                .Append(index)
-                .AppendLine(" request, CancellationToken ct)");
-            builder.AppendLine("    {");
-
-            if (pipelineCount == 0)
-            {
-                builder.Append("        return handler")
-                    .Append(index)
-                    .AppendLine(".Handle(request, ct);");
-            }
-            else
-            {
-                builder.AppendLine("        RequestHandlerContinuation<int> next = () =>");
-                builder.Append("            handler")
-                    .Append(index)
-                    .AppendLine(".Handle(request, ct);");
-                builder.AppendLine();
-
-                for (var pipelineIndex = pipelineCount - 1; pipelineIndex >= 0; pipelineIndex--)
-                {
-                    builder.Append("        var pipeline")
-                        .Append(pipelineIndex)
-                        .AppendLine("Next = next;");
-                    builder.Append("        next = () => pipeline")
-                        .Append(index)
-                        .Append('_')
-                        .Append(pipelineIndex)
-                        .Append(".Handle(request, pipeline")
-                        .Append(pipelineIndex)
-                        .AppendLine("Next, ct);");
-                    builder.AppendLine();
-                }
-
-                builder.AppendLine("        return next();");
-            }
-
-            builder.AppendLine("    }");
-            builder.AppendLine();
+            AppendSendOverload(builder, index, pipelineCount);
         }
 
         builder.AppendLine("    public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken ct)");
@@ -380,6 +307,89 @@ internal static class DispatchBenchmarkSourceFactory
         builder.AppendLine("}");
 
         return builder.ToString();
+    }
+
+    private static void AppendRequest(StringBuilder builder, int index, string requestShape, int pipelineCount)
+    {
+        AppendRequestDeclaration(builder, index, requestShape);
+        builder.AppendLine();
+        builder.Append("public sealed class Request")
+            .Append(index)
+            .Append("Handler : IQueryHandler<Request")
+            .Append(index)
+            .AppendLine(", int>");
+        builder.AppendLine("{");
+        builder.Append("    public ValueTask<int> Handle(Request")
+            .Append(index)
+            .Append(" request, CancellationToken ct) => ValueTask.FromResult(request.Id + ")
+            .Append(index.ToString(CultureInfo.InvariantCulture))
+            .AppendLine(");");
+        builder.AppendLine("}");
+        builder.AppendLine();
+
+        for (var pipelineIndex = 0; pipelineIndex < pipelineCount; pipelineIndex++)
+        {
+            builder.Append("[PipelineOrder(PipelineStage.Validation, Order = ")
+                .Append(pipelineIndex)
+                .AppendLine(")]");
+            builder.Append("public sealed class Request")
+                .Append(index)
+                .Append("Pipeline")
+                .Append(pipelineIndex)
+                .Append(" : IPipelineBehavior<Request")
+                .Append(index)
+                .AppendLine(", int>");
+            builder.AppendLine("{");
+            builder.Append("    public ValueTask<int> Handle(Request")
+                .Append(index)
+                .Append(" request, RequestHandlerContinuation<int> next, CancellationToken ct) => next();")
+                .AppendLine();
+            builder.AppendLine("}");
+            builder.AppendLine();
+        }
+    }
+
+    private static void AppendSendOverload(StringBuilder builder, int index, int pipelineCount)
+    {
+        builder.Append("    public ValueTask<int> Send(Request")
+            .Append(index)
+            .AppendLine(" request, CancellationToken ct)");
+        builder.AppendLine("    {");
+
+        if (pipelineCount == 0)
+        {
+            builder.Append("        return handler")
+                .Append(index)
+                .AppendLine(".Handle(request, ct);");
+        }
+        else
+        {
+            builder.AppendLine("        RequestHandlerContinuation<int> next = () =>");
+            builder.Append("            handler")
+                .Append(index)
+                .AppendLine(".Handle(request, ct);");
+            builder.AppendLine();
+
+            for (var pipelineIndex = pipelineCount - 1; pipelineIndex >= 0; pipelineIndex--)
+            {
+                builder.Append("        var pipeline")
+                    .Append(pipelineIndex)
+                    .AppendLine("Next = next;");
+                builder.Append("        next = () => pipeline")
+                    .Append(index)
+                    .Append('_')
+                    .Append(pipelineIndex)
+                    .Append(".Handle(request, pipeline")
+                    .Append(pipelineIndex)
+                    .AppendLine("Next, ct);");
+                builder.AppendLine();
+            }
+
+            builder.AppendLine("        return next();");
+        }
+
+        builder.AppendLine("    }");
+        builder.AppendLine();
     }
 
     private static void AppendRequestDeclaration(StringBuilder builder, int index, string requestShape)

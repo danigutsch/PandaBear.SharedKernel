@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation.Tool;
 
@@ -22,7 +23,7 @@ internal static class GrafanaDashboardActions
             foreach (var file in EnumerateFiles(rootPath, folders))
             {
                 count++;
-                violations.AddRange(GrafanaDashboardContract.Check(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file)));
+                violations.AddRange(GrafanaDashboardContract.Check(Path.GetFileNameWithoutExtension(file), BoundedReader.ReadAllText(file, BoundedReader.TextFileLimit)));
             }
         }
         catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException or ArgumentException)
@@ -69,7 +70,7 @@ internal static class GrafanaDashboardActions
         {
             foreach (var file in EnumerateFiles(rootPath, folders))
             {
-                var document = JsonDocument.Parse(await File.ReadAllTextAsync(file, ct).ConfigureAwait(false));
+                var document = JsonDocument.Parse(await BoundedReader.ReadAllText(file, BoundedReader.TextFileLimit, ct).ConfigureAwait(false));
                 checkedIn[document.RootElement.GetProperty("uid").GetString()!] = document;
             }
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.CI;
 
@@ -28,7 +29,7 @@ internal static class MutationReport
         var merged = new Dictionary<(string File, string Id), Mutant>();
         foreach (var report in reports)
         {
-            using var document = JsonDocument.Parse(File.ReadAllBytes(report));
+            using var document = JsonDocument.Parse(BoundedReader.ReadAllBytes(report, BoundedReader.ReportFileLimit));
             foreach (var file in document.RootElement.GetProperty("files").EnumerateObject())
             {
                 var name = file.Name.Replace('\\', '/');

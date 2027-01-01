@@ -182,18 +182,7 @@ internal sealed partial class FakeHomeAssistantCore
             case "http/config":
                 return new JsonObject { ["stable"] = Stable.DeepClone(), ["pending"] = Pending?.DeepClone(), ["revert_at"] = null };
             case "http/config/configure":
-                var config = request["config"]!.AsObject();
-                Staged.Add(config.DeepClone().AsObject());
-                if (JsonNode.DeepEquals(Without(config), Without(Pending ?? Stable)))
-                {
-                    return Replaced ? ConfigureReply?.DeepClone() : new JsonObject { ["restart"] = false };
-                }
-
-                config["created_at"] = "2026-08-30T00:05:00+00:00";
-                Pending = config.DeepClone().AsObject();
-                Active = config.DeepClone().AsObject();
-                Restarting(3);
-                return Replaced ? ConfigureReply?.DeepClone() : new JsonObject { ["restart"] = true };
+                return Configure(request["config"]!.AsObject());
             case "http/config/promote" when Pending is not null:
                 if (!PromoteIgnored)
                 {
@@ -221,25 +210,44 @@ internal sealed partial class FakeHomeAssistantCore
 
                 return new JsonObject { ["agent_errors"] = new JsonObject() };
             case "supervisor/api":
-                SupervisorRequests.Add(request.DeepClone().AsObject());
-                var location = request["data"]?["location"];
-                var scoped = (string?)request["endpoint"] is { } endpoint && endpoint.StartsWith("/backups/", StringComparison.Ordinal) && (string?)request["method"] == "delete" && location is null;
-                if (scoped && !SupervisorIgnored)
-                {
-                    var slug = ((string)request["endpoint"]!)["/backups/".Length..];
-                    if (SupervisorDeletesEverywhere)
-                    {
-                        Backups.Remove(slug);
-                    }
-                    else if (Backups.TryGetValue(slug, out var held))
-                    {
-                        held.Remove("hassio.local");
-                    }
-                }
-
+                CallSupervisor(request);
                 return new JsonObject();
             default:
                 return null;
+        }
+    }
+
+    private JsonNode? Configure(JsonObject config)
+    {
+        Staged.Add(config.DeepClone().AsObject());
+        if (JsonNode.DeepEquals(Without(config), Without(Pending ?? Stable)))
+        {
+            return Replaced ? ConfigureReply?.DeepClone() : new JsonObject { ["restart"] = false };
+        }
+
+        config["created_at"] = "2026-08-30T00:05:00+00:00";
+        Pending = config.DeepClone().AsObject();
+        Active = config.DeepClone().AsObject();
+        Restarting(3);
+        return Replaced ? ConfigureReply?.DeepClone() : new JsonObject { ["restart"] = true };
+    }
+
+    private void CallSupervisor(JsonObject request)
+    {
+        SupervisorRequests.Add(request.DeepClone().AsObject());
+        var location = request["data"]?["location"];
+        var scoped = (string?)request["endpoint"] is { } endpoint && endpoint.StartsWith("/backups/", StringComparison.Ordinal) && (string?)request["method"] == "delete" && location is null;
+        if (scoped && !SupervisorIgnored)
+        {
+            var slug = ((string)request["endpoint"]!)["/backups/".Length..];
+            if (SupervisorDeletesEverywhere)
+            {
+                Backups.Remove(slug);
+            }
+            else if (Backups.TryGetValue(slug, out var held))
+            {
+                held.Remove("hassio.local");
+            }
         }
     }
 

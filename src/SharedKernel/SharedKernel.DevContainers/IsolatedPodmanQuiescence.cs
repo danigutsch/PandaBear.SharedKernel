@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using SharedKernel.IO;
 using SharedKernel.InputNormalization;
 
 namespace SharedKernel.DevContainers;
@@ -254,7 +255,7 @@ internal sealed class IsolatedPodmanQuiescence(string procRoot, IEnumerable<stri
     {
         try
         {
-            return File.ReadAllText(Path.Combine(process, "comm")).TrimEnd('\n');
+            return BoundedReader.ReadAllText(Path.Combine(process, "comm"), BoundedReader.TextFileLimit).TrimEnd('\n');
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

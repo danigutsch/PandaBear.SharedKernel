@@ -175,7 +175,8 @@
       "PandaBear.SharedKernel.Documentation": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )"
+          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Documentation.Tool": {
@@ -185,8 +186,14 @@
           "System.CommandLine": "[3.0.1, )"
         }
       },
-      "PandaBear.SharedKernel.Processes": {
+      "PandaBear.SharedKernel.IO": {
         "type": "Project"
+      },
+      "PandaBear.SharedKernel.Processes": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"
@@ -195,6 +202,7 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

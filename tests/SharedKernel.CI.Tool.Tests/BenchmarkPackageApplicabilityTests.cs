@@ -8,8 +8,6 @@ public static class BenchmarkPackageApplicabilityTests
 {
     private const string Exclusion = "benchmarks/**/*.cs";
     private const string BenchmarkProject = "benchmarks/Probe.Benchmarks/Probe.Benchmarks.csproj";
-    private const string BenchmarkSource = "benchmarks/Probe.Benchmarks/Probe.cs";
-    private const string AdditionalSource = "benchmarks/Probe.Benchmarks/Additional.cs";
 
     [Theory]
     [InlineData("edit", false)]
@@ -33,7 +31,7 @@ public static class BenchmarkPackageApplicabilityTests
         using var repository = new RepositoryTestScope();
         var ct = TestContext.Current.CancellationToken;
         repository.AddProject(BenchmarkProject, """<Project><PropertyGroup><IsPackable>false</IsPackable></PropertyGroup></Project>""");
-        repository.WriteFile(BenchmarkSource, "before");
+        repository.WriteFile(BenchmarkSourceChange.Source, "before");
         repository.WriteFile("src/Core/Probe.cs", "before");
         if (change == "uncertain-graph")
         {
@@ -51,36 +49,8 @@ public static class BenchmarkPackageApplicabilityTests
         await GitCheckout.CommitAll(repository.Root, ct);
         var baselineOutput = await RealProcess.Run("git", ["rev-parse", "HEAD"], repository.Root, ct);
         var baseline = baselineOutput.Trim();
-        var benchmark = Path.Combine(repository.Root, BenchmarkSource);
-        switch (change)
-        {
-            case "add":
-                repository.WriteFile(AdditionalSource, "added");
-                break;
-            case "remove":
-                File.Delete(benchmark);
-                break;
-            case "rename":
-                File.Move(benchmark, Path.Combine(repository.Root, AdditionalSource));
-                break;
-            case "mode":
-                await RealProcess.Run("git", ["update-index", "--chmod=+x", "--", BenchmarkSource], repository.Root, ct);
-                break;
-            default:
-                repository.WriteFile(BenchmarkSource, "after");
-                break;
-        }
-
-        if (change == "mixed")
-        {
-            repository.WriteFile("src/Core/Probe.cs", "after");
-        }
-
-        if (change == "build-input")
-        {
-            repository.WriteFile("Directory.Build.props", "<Project />");
-        }
-
+        var benchmark = Path.Combine(repository.Root, BenchmarkSourceChange.Source);
+        await BenchmarkSourceChange.Apply(change, repository, ct);
         await GitCheckout.CommitAll(repository.Root, ct);
         if (change == "missing-worktree-file")
         {

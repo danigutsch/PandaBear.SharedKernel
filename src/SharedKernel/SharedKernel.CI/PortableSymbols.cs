@@ -31,7 +31,7 @@ internal static class PortableSymbols
     /// <exception cref="InvalidDataException">A file that starts like a portable PDB is not a valid one.</exception>
     public static bool HasOnlyNonExecutableCode(string root, string path, IEnumerable<string> symbolFiles)
     {
-        var checksum = SHA256.HashData(File.ReadAllBytes(RepositoryPath.Parse(path).ResolveUnder(root)));
+        var checksum = SHA256.HashData(BoundedReader.ReadAllBytes(RepositoryPath.Parse(path).ResolveUnder(root), BoundedReader.ReportFileLimit));
         var found = false;
         foreach (var file in symbolFiles)
         {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.IO;
 
 namespace SharedKernel.Testing;
 
@@ -60,5 +61,5 @@ public sealed class RecordingFakeExecutable
     public string[] Environment() => File.ReadAllLines(EnvironmentPath);
 
     /// <summary>Reads the process ID the script recorded.</summary>
-    public int ProcessId() => int.Parse(File.ReadAllText(ProcessIdPath), CultureInfo.InvariantCulture);
+    public int ProcessId() => int.Parse(BoundedReader.ReadAllText(ProcessIdPath, BoundedReader.TextFileLimit), CultureInfo.InvariantCulture);
 }

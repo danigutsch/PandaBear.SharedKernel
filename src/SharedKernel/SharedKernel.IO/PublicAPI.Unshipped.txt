@@ -151,3 +151,11 @@ static SharedKernel.IO.PrivateDirectory.Create(string! path) -> System.IO.Direct
 SharedKernel.IO.DirectoryTree
 static SharedKernel.IO.DirectoryTree.Remove(string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
 static SharedKernel.IO.DirectoryTree.Copy(string! source, string! destination, System.Threading.CancellationToken ct) -> void
+const SharedKernel.IO.BoundedReader.ReportFileLimit = 268435456 -> int
+const SharedKernel.IO.BoundedReader.TextFileLimit = 16777216 -> int
+static SharedKernel.IO.BoundedReader.ReadAllBytes(string! path, int maxBytes) -> byte[]!
+static SharedKernel.IO.BoundedReader.ReadAllBytes(string! path, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<byte[]!>!
+static SharedKernel.IO.BoundedReader.ReadAllText(string! path, int maxBytes) -> string!
+static SharedKernel.IO.BoundedReader.ReadAllText(string! path, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.IO.BoundedReader.ReadAllText(System.IO.TextReader! reader, int maxCharacters, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.IO.BoundedReader.ReadToEnd(System.IO.Stream! source, int maxBytes) -> byte[]?

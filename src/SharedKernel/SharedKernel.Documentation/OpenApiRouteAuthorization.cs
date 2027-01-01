@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -53,7 +54,7 @@ internal sealed class OpenApiRouteAuthorization(
     {
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions
+            using var document = JsonDocument.Parse(BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit), new JsonDocumentOptions
             {
                 AllowDuplicateProperties = false,
             });

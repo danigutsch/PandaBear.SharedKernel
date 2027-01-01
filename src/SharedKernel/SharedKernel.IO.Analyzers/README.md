@@ -28,7 +28,8 @@ Reported on:
 - `HttpContent.ReadAsByteArrayAsync`.
 
 Not reported when the enclosing member compares a `Length` or `ContentLength` member with a relational
-operator (for example `file.Length > Max`), or when the source is a wrapper type such as a length-limited
+operator (for example `file.Length > Max`), when it sets `HttpClient.MaxResponseContentBufferSize` or calls
+`HttpContent.LoadIntoBufferAsync` with a maximum size, or when the source is a wrapper type such as a length-limited
 stream, because only the listed intake sources are traced.
 
 ### SKIO002

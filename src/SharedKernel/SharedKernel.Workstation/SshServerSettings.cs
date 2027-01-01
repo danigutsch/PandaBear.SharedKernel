@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -32,7 +33,7 @@ internal static partial class SshServerSettings
         List<string> settings = [hardening];
         foreach (var file in files)
         {
-            settings.Add(await File.ReadAllTextAsync(file, ct).ConfigureAwait(false));
+            settings.Add(await BoundedReader.ReadAllText(file, BoundedReader.TextFileLimit, ct).ConfigureAwait(false));
         }
 
         return settings

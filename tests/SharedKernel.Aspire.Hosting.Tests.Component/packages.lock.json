@@ -813,14 +813,16 @@
       "PandaBear.SharedKernel.Aspire.Hosting.Forgejo": {
         "type": "Project",
         "dependencies": {
-          "Aspire.Hosting.PostgreSQL": "[17.0.1, )"
+          "Aspire.Hosting.PostgreSQL": "[17.0.1, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Aspire.Hosting.Grafana": {
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.1, )",
-          "CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector": "[17.0.0, )"
+          "CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector": "[17.0.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Aspire.Hosting.Keycloak": {
@@ -905,7 +907,8 @@
       "PandaBear.SharedKernel.Documentation": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )"
+          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Domain": {
@@ -941,6 +944,9 @@
         }
       },
       "PandaBear.SharedKernel.InputNormalization": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.IO": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.MalwareScanning": {
@@ -985,7 +991,10 @@
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"
@@ -997,6 +1006,7 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

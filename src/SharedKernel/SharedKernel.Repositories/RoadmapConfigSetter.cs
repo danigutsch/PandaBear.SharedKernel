@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SharedKernel.Forge;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories;
 
@@ -46,7 +47,7 @@ public static class RoadmapConfigSetter
             throw new FileNotFoundException("Roadmap config file was not found.", RoadmapPaths.Config);
         }
 
-        var original = File.ReadAllText(configPath);
+        var original = BoundedReader.ReadAllText(configPath, BoundedReader.TextFileLimit);
         var root = JsonNode.Parse(original) as JsonObject
             ?? throw new InvalidOperationException("Roadmap config root must be a JSON object.");
 

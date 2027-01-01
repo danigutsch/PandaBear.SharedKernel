@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.IO;
 
 namespace Aspire.Hosting;
 
@@ -54,7 +55,7 @@ internal static class GrafanaConfigurationStaging
         foreach (var path in Directory.EnumerateFiles(applicationFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var relative = Path.GetRelativePath(applicationFolder, path).Replace('\\', '/');
-            var content = File.ReadAllBytes(path);
+            var content = BoundedReader.ReadAllBytes(path, BoundedReader.ReportFileLimit);
             if (IsDashboard(relative))
             {
                 RemoveShippedDashboard(files, relative, content);
@@ -94,7 +95,7 @@ internal static class GrafanaConfigurationStaging
         {
             var target = Path.Combine(root, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            if (!File.Exists(target) || !File.ReadAllBytes(target).AsSpan().SequenceEqual(content))
+            if (!File.Exists(target) || !BoundedReader.ReadAllBytes(target, BoundedReader.ReportFileLimit).AsSpan().SequenceEqual(content))
             {
                 File.WriteAllBytes(target, content);
             }

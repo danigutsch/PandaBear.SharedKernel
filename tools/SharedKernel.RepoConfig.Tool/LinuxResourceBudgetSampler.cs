@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.IO;
 using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
 
 namespace SharedKernel.RepoConfig.Tool;
@@ -115,7 +116,7 @@ internal static class LinuxResourceBudgetSampler
     {
         try
         {
-            return File.ReadAllText(path);
+            return BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

@@ -34,6 +34,7 @@ internal sealed partial class IdentityProviderClient(
     /// <summary>The operation name logged for a revocation.</summary>
     public const string RevokeOperation = "revocation";
 
+    private const int MaxAnswerBytes = 1024 * 1024;
     private const string AccessTokenType = "urn:ietf:params:oauth:token-type:access_token";
     private const string TokenExchangeGrantType = "urn:ietf:params:oauth:grant-type:token-exchange";
 
@@ -206,6 +207,7 @@ internal sealed partial class IdentityProviderClient(
 
         request.Content = new FormUrlEncodedContent(form);
         var httpClient = _httpClientFactory.CreateClient(UserTokenManagementDefaults.IdentityProviderHttpClientName);
+        httpClient.MaxResponseContentBufferSize = MaxAnswerBytes;
         try
         {
             using var response = await httpClient.SendAsync(request, ct).ConfigureAwait(false);

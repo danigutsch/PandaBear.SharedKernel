@@ -95,6 +95,6 @@ internal sealed class GitLock : IDisposable
     {
         var id = Path.GetFileName(claim)[ClaimPrefix.Length..];
         FileInfo file = new(path);
-        return file is { Exists: true, LinkTarget: null } && file.Length == id.Length && File.ReadAllText(path) == id;
+        return file is { Exists: true, LinkTarget: null } && file.Length == id.Length && BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit) == id;
     }
 }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.GitHub;
 
@@ -147,7 +148,7 @@ public sealed class RoadmapAutomationPlan
             throw new InvalidOperationException("Roadmap automation plan is missing or exceeds the allowed size.");
         }
 
-        using var document = JsonDocument.Parse(File.ReadAllBytes(path));
+        using var document = JsonDocument.Parse(BoundedReader.ReadAllBytes(path, BoundedReader.TextFileLimit));
         var root = document.RootElement;
         ValidateObjectProperties(
             root,

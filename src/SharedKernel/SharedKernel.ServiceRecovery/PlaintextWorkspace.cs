@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.IO;
 
 namespace SharedKernel.ServiceRecovery;
 
@@ -45,7 +46,7 @@ internal sealed class PlaintextWorkspace(FileStream lease, string directory) : I
         var lockFile = new FileInfo(Path.Join(root, "lease"));
         if ((!OperatingSystem.IsWindows() && File.GetUnixFileMode(root) != (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute))
             || new DirectoryInfo(root).LinkTarget is not null || owner.LinkTarget is not null || lockFile.LinkTarget is not null
-            || !owner.Exists || !lockFile.Exists || File.ReadAllText(owner.FullName) != hash)
+            || !owner.Exists || !lockFile.Exists || BoundedReader.ReadAllText(owner.FullName, BoundedReader.TextFileLimit) != hash)
         {
             throw new RecoveryException("The recovery workspace ownership marker is invalid.");
         }

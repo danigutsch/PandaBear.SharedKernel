@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Mediator.Benchmarks;
 
@@ -168,7 +169,7 @@ internal static class AnalyzerRegressionCommand
     {
         try
         {
-            return JsonSerializer.Deserialize<AnalyzerRegressionBaseline>(await File.ReadAllTextAsync(path).ConfigureAwait(false));
+            return JsonSerializer.Deserialize<AnalyzerRegressionBaseline>(await BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit, CancellationToken.None).ConfigureAwait(false));
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {

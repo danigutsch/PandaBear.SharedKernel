@@ -1,4 +1,6 @@
 
+using SharedKernel.IO;
+
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Reads the credential that a restore check logs in with, without ever showing it.</summary>
@@ -20,7 +22,7 @@ internal static class OpenCloudRestoreCredential
                 return null;
             }
 
-            var content = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
+            var content = await BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit, ct).ConfigureAwait(false);
             var token = content.Trim();
             return token.Length == 0 ? null : token;
         }

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories;
 
@@ -62,7 +63,7 @@ public sealed class RoadmapWriteInputSnapshot
 
                 try
                 {
-                    if (string.Equals(File.ReadAllText(file.Key), file.Value, StringComparison.Ordinal))
+                    if (string.Equals(BoundedReader.ReadAllText(file.Key, BoundedReader.TextFileLimit), file.Value, StringComparison.Ordinal))
                     {
                         continue;
                     }

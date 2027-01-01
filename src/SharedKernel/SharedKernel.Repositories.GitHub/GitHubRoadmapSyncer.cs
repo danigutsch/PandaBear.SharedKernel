@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.GitHub;
 
@@ -881,7 +882,7 @@ public sealed class GitHubRoadmapSyncer
     {
         var itemPath = Path.Combine(_project.RootPath, item.Path);
         RollbackFileWriteBatch.ValidateWritePath(_project.RootPath, itemPath);
-        var original = File.ReadAllText(itemPath);
+        var original = BoundedReader.ReadAllText(itemPath, BoundedReader.TextFileLimit);
         var root = JsonNode.Parse(original) as JsonObject
             ?? throw new InvalidOperationException($"Roadmap item root must be a JSON object: {item.Path}.");
         var integrations = GetOrCreateObject(root, "integrations");

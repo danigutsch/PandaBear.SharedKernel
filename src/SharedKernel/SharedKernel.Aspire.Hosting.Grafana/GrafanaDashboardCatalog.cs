@@ -36,6 +36,7 @@ public static class GrafanaDashboardCatalog
     /// <param name="uid">The UID of the dashboard.</param>
     /// <returns>The dashboard JSON.</returns>
     /// <exception cref="ArgumentException"><paramref name="uid"/> is empty, white-space, or names no shipped dashboard.</exception>
+    /// <exception cref="InvalidOperationException">The dashboard is missing from the package.</exception>
     public static string ReadJson(string uid)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(uid);
@@ -44,7 +45,8 @@ public static class GrafanaDashboardCatalog
             throw new ArgumentException($"No shipped Grafana dashboard has the UID '{uid}'.", nameof(uid));
         }
 
-        using var stream = OpenResource($"{ResourcePrefix}{uid}.json");
+        var name = $"{ResourcePrefix}{uid}.json";
+        using var stream = typeof(GrafanaDashboardCatalog).Assembly.GetManifestResourceStream(name) ?? throw MissingResource(name);
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }
@@ -53,7 +55,7 @@ public static class GrafanaDashboardCatalog
     /// <exception cref="InvalidOperationException">The resource is missing from the package.</exception>
     internal static Stream OpenResource(string name) =>
         typeof(GrafanaDashboardCatalog).Assembly.GetManifestResourceStream(name)
-        ?? throw new InvalidOperationException($"The embedded resource '{name}' is missing from the package.");
+        ?? throw MissingResource(name);
 
     /// <summary>Lists the embedded resource names that start with a prefix.</summary>
     internal static IEnumerable<string> ResourceNames(string prefix) =>
@@ -70,4 +72,7 @@ public static class GrafanaDashboardCatalog
             ? value
             : throw new InvalidOperationException("A Grafana dashboard has no uid.");
     }
+
+    private static InvalidOperationException MissingResource(string name) =>
+        new($"The embedded resource '{name}' is missing from the package.");
 }

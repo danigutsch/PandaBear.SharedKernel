@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.AI.Agents;
 
@@ -23,7 +24,7 @@ public static class SkillLock
     {
         ArgumentNullException.ThrowIfNull(directory);
         var path = Path.Join(directory, FileName);
-        var entries = File.Exists(path) ? Read(File.ReadAllBytes(path)) : [];
+        var entries = File.Exists(path) ? Read(BoundedReader.ReadAllBytes(path, BoundedReader.ReportFileLimit)) : [];
         var verified = new HashSet<string>(StringComparer.Ordinal);
         var refused = new List<SkillLockProblem>();
         var present = Directory.Exists(directory) ? Directory.GetDirectories(directory).Select(static found => Path.GetFileName(found)).ToHashSet(StringComparer.Ordinal) : [];
@@ -63,7 +64,7 @@ public static class SkillLock
             .OrderBy(static file => file.Path, StringComparer.Ordinal);
         foreach (var (relative, file) in files)
         {
-            var bytes = File.ReadAllBytes(file);
+            var bytes = BoundedReader.ReadAllBytes(file, BoundedReader.ReportFileLimit);
 
             // WHY: The zero bytes and the length keep two different sets of files from giving the same stream of bytes.
             hash.AppendData(Encoding.UTF8.GetBytes($"{relative}\0{bytes.Length}\0"));

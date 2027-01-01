@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories;
 
@@ -191,7 +192,7 @@ public static class RollbackFileWriteBatch
         }
 
         if (!File.Exists(write.Path)
-            || !string.Equals(File.ReadAllText(write.Path), write.ExpectedContent, StringComparison.Ordinal))
+            || !string.Equals(BoundedReader.ReadAllText(write.Path, BoundedReader.TextFileLimit), write.ExpectedContent, StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"File changed after the write plan was created: {write.Path}.");
         }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.GitHub;
 
@@ -72,7 +73,7 @@ internal sealed class GitHubRoadmapReferencePlan
             };
             items.Add(updated);
             var path = Path.Combine(project.RootPath, item.Path);
-            var original = File.ReadAllText(path);
+            var original = BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit);
             var content = UpdateContent(original, updated);
             if (!string.Equals(original, content, StringComparison.Ordinal))
             {

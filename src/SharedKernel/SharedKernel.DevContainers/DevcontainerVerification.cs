@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using SharedKernel.IO;
 using SharedKernel.InputNormalization;
 using SharedKernel.Processes;
 
@@ -55,7 +56,7 @@ public static partial class DevcontainerVerification
             var upLog = Path.Combine(options.LogDirectory, "devcontainer-up.log");
             StringBuilder upResult = new();
             var upExitCode = await RunCli(cli, root, upArguments, output, upLog, upResult, ct).ConfigureAwait(false);
-            var upOutput = await File.ReadAllTextAsync(upLog, ct).ConfigureAwait(false);
+            var upOutput = await BoundedReader.ReadAllText(upLog, BoundedReader.ReportFileLimit, ct).ConfigureAwait(false);
 
             // WHY: The two streams interleave in the log in arrival order, so the result on standard output wins over trace
             // lines on standard error.

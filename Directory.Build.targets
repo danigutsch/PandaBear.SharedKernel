@@ -7,6 +7,14 @@
         <LangVersion>latest</LangVersion>
     </PropertyGroup>
 
+    <!-- SKSTYLE020 reads the complexity target and the allowances of the code metrics gate, so both share one limit and one list. -->
+    <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+        <CodeMetricsAllowances Include="$(MSBuildThisFileDirectory).config/code-metrics/allowances/$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectFullPath)'))/$(TargetFramework).json" />
+        <AdditionalFiles Include="$(MSBuildThisFileDirectory).config/code-metrics/targets.json" SharedKernelCodeMetrics="targets" />
+        <AdditionalFiles Include="@(CodeMetricsAllowances->Exists())" SharedKernelCodeMetrics="allowances" />
+        <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SharedKernelCodeMetrics" />
+    </ItemGroup>
+
     <!-- Export actual compiler inputs for the repository-wide governed-constant test; the target ships in SharedKernel.GovernedLiterals.Build. -->
     <PropertyGroup>
         <RecordGovernedLiteralInputs Condition="'$(RecordGovernedLiteralInputs)' == '' and ('$(GovernedLiteralProject)' == 'true' or ($([System.String]::Copy('$(PackageId)').StartsWith('PandaBear.SharedKernel.')) and '$(IsPackable)' != 'false'))">true</RecordGovernedLiteralInputs>

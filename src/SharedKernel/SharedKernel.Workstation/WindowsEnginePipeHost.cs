@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -89,7 +90,7 @@ internal sealed class WindowsEnginePipeHost : IEnginePipeHost
             return null;
         }
 
-        var text = await File.ReadAllTextAsync(file.FullName, cancellationToken).ConfigureAwait(false);
+        var text = await BoundedReader.ReadAllText(file.FullName, BoundedReader.TextFileLimit, cancellationToken).ConfigureAwait(false);
         return PipeNames.RecordedProcess(text) is { } id
             ? await _processes.Existing(id, file.LastWriteTimeUtc, cancellationToken).ConfigureAwait(false)
             : null;

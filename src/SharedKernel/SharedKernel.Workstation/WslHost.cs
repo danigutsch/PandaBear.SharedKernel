@@ -1,3 +1,5 @@
+using SharedKernel.IO;
+
 namespace SharedKernel.Workstation;
 
 /// <summary>Tells a WSL distribution from another Linux host.</summary>
@@ -21,7 +23,7 @@ internal static class WslHost
     public static async Task<bool> IsWsl(string systemRoot, CancellationToken ct)
     {
         var path = Path.Join(systemRoot, "proc/sys/kernel/osrelease");
-        var release = File.Exists(path) ? await File.ReadAllTextAsync(path, ct).ConfigureAwait(false) : string.Empty;
+        var release = File.Exists(path) ? await BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit, ct).ConfigureAwait(false) : string.Empty;
         return release.Contains("microsoft", StringComparison.OrdinalIgnoreCase);
     }
 }

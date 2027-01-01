@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using SharedKernel.CI;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Versioning.Tool;
@@ -384,7 +385,7 @@ internal static class VersioningCommandLine
                 parseResult.GetValue(sourceTag),
                 parseResult.GetValue(releaseImpact),
                 parseResult.GetValue(sha));
-            var changes = await input.ReadToEndAsync(ct).ConfigureAwait(false);
+            var changes = await BoundedReader.ReadAllText(input, BoundedReader.ReportFileLimit, ct).ConfigureAwait(false);
             await ReleasePreparationArtifacts.Write(options, changes).ConfigureAwait(false);
             await output.WriteLineAsync(("Release prep artifacts: " + options.OutputDirectory).AsMemory(), CancellationToken.None).ConfigureAwait(false);
         });

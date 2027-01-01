@@ -46,6 +46,37 @@ public sealed class CodeMetricsScanTests
         rows.RootElement.GetArrayLength().ShouldBe(0);
     }
 
+    [Fact]
+    public async Task Scan_builds_without_workers_that_stay_in_memory()
+    {
+        // Arrange
+        using var scope = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        var framework = FormattableString.Invariant($"net{Environment.Version.Major}.0");
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "Sample.csproj"),
+            $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>{framework}</TargetFramework></PropertyGroup>
+              <Target Name="Record" BeforeTargets="CoreCompile">
+                <WriteLinesToFile File="workers.txt" Lines="$(MSBuildNodeCount) $(MSBUILDDISABLENODEREUSE)" Overwrite="true" />
+              </Target>
+            </Project>
+            """, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "Sample.cs"), "public class Counter { public int Read(int n) => n; }", ct);
+        var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
+        restore.ShouldSucceed();
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "projects"), "Sample.csproj", ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "targets"), """{"parameters":{"max":1}}""", ct);
+
+        // Act
+        var result = await CodeMetricsProcess.RunTool(scope.Path, "scan", "projects", "targets", "baselines", "results");
+
+        // Assert
+        result.ShouldSucceed();
+        var workers = await File.ReadAllTextAsync(Path.Combine(scope.Path, "workers.txt"), ct);
+        workers.Trim().ShouldBe("1 1");
+    }
+
     [Theory]
     [InlineData("[]")]
     [InlineData("""[".."]""")]

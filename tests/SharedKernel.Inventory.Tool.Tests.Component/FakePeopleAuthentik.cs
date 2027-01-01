@@ -149,8 +149,7 @@ internal sealed class FakePeopleAuthentik
 
         if (method == "GET" && uri.AbsolutePath == "/api/v3/core/users/me/")
         {
-            var root = caller == "Bearer " + Token;
-            return Reply(HttpStatusCode.OK, new JsonObject { ["user"] = new JsonObject { ["pk"] = root ? Me : 0, ["username"] = ReportedUsername ?? (root ? "operator-example" : "helper"), ["is_superuser"] = ReportedSuperuser ?? root } }.ToJsonString());
+            return Caller(root: caller == "Bearer " + Token);
         }
 
         if (OverrideStatus is { } forced)
@@ -158,14 +157,19 @@ internal sealed class FakePeopleAuthentik
             return Reply(forced, "{}");
         }
 
-        if (Overrides.TryGetValue(method + " " + uri.AbsolutePath["/api/v3/".Length..].TrimEnd('/'), out var raw))
-        {
-            return Reply(HttpStatusCode.OK, raw);
-        }
-
-        var body = request.Content is null ? null : JsonNode.Parse(request.Content.ReadAsStringAsync().GetAwaiter().GetResult()) as JsonObject;
         var path = uri.AbsolutePath["/api/v3/".Length..].TrimEnd('/');
-        var query = HttpUtility.ParseQueryString(uri.Query);
+        return Overrides.TryGetValue(method + " " + path, out var raw)
+            ? Reply(HttpStatusCode.OK, raw)
+            : Route(request, method, path);
+    }
+
+    private HttpResponseMessage Caller(bool root) =>
+        Reply(HttpStatusCode.OK, new JsonObject { ["user"] = new JsonObject { ["pk"] = root ? Me : 0, ["username"] = ReportedUsername ?? (root ? "operator-example" : "helper"), ["is_superuser"] = ReportedSuperuser ?? root } }.ToJsonString());
+
+    private HttpResponseMessage Route(HttpRequestMessage request, string method, string path)
+    {
+        var body = request.Content is null ? null : JsonNode.Parse(request.Content.ReadAsStringAsync().GetAwaiter().GetResult()) as JsonObject;
+        var query = HttpUtility.ParseQueryString(request.RequestUri!.Query);
         return (method, path.Split('/')) switch
         {
             ("GET", ["core", "users", "me"]) => Reply(HttpStatusCode.OK, new JsonObject { ["user"] = new JsonObject { ["pk"] = Me } }.ToJsonString()),

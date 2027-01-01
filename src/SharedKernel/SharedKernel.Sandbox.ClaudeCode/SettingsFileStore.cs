@@ -157,7 +157,7 @@ internal static class SettingsFileStore
     {
         var unchanged = expected is null
             ? !File.Exists(path)
-            : File.Exists(path) && string.Equals(File.ReadAllText(path, StrictUtf8), expected, StringComparison.Ordinal);
+            : File.Exists(path) && string.Equals(BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit), expected, StringComparison.Ordinal);
         if (!unchanged)
         {
             throw new InvalidOperationException($"{relativePath} changed after the plan was made; nothing was written. Run the command again.");

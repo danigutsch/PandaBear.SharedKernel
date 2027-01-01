@@ -305,10 +305,7 @@
     ],
     "exceptions": [
       { "rule": "SKCLI001", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
-      { "rule": "SKCLI002", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
-      { "rule": "SKIO001", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
-      { "rule": "SKSTYLE011", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
-      { "rule": "SKSTYLE020", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." }
+      { "rule": "SKCLI002", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." }
     ],
     "allowedGeneratedSections": ["**/Migrations/*.cs"]
   }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.GitHub;
 
@@ -152,7 +153,7 @@ public sealed class GitHubRoadmapIntake
 
     private static bool ThemeHasId(string path, string expectedId)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        using var document = JsonDocument.Parse(BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit));
         return document.RootElement.TryGetProperty("id", out var id)
             && id.ValueKind == JsonValueKind.String
             && string.Equals(id.GetString(), expectedId, StringComparison.Ordinal);
@@ -971,7 +972,7 @@ public sealed class GitHubRoadmapIntake
         string closedStatus,
         out bool itemChanged)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(itemPath));
+        using var document = JsonDocument.Parse(BoundedReader.ReadAllText(itemPath, BoundedReader.TextFileLimit));
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
             throw new InvalidOperationException($"Roadmap item root must be a JSON object: {relativeItemPath}.");

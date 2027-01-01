@@ -47,8 +47,15 @@ internal sealed class ProjectBuild(string project, string[]? recorded, string wo
 
         // WHY: The MSBuild server runs one build at a time, and the scan measures several projects at once.
         start.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
+
+        // WHY: MSBuild keeps idle workers for the next build, and those of every scan would stay in memory together.
+        start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         using var process = Process.Start(start)!;
-        Console.Error.Write(process.StandardOutput.ReadToEnd());
+        while (process.StandardOutput.ReadLine() is { } line)
+        {
+            Console.Error.WriteLine(line);
+        }
+
         process.WaitForExit();
         return process.ExitCode;
     }

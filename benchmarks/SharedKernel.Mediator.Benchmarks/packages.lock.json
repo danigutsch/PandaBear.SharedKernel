@@ -142,6 +142,9 @@
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.IO": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.IO.Analyzers": {
         "type": "Project"
       },

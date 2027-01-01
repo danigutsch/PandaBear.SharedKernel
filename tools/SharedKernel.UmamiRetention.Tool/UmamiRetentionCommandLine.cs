@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using Npgsql;
+using SharedKernel.IO;
 using SharedKernel.InputNormalization;
 using SharedKernel.Processes;
 
@@ -96,7 +97,7 @@ internal static class UmamiRetentionCommandLine
     {
         var value = file is null
             ? readEnvironment(ConnectionStringVariable)
-            : await File.ReadAllTextAsync(file, ct).ConfigureAwait(false);
+            : await BoundedReader.ReadAllText(file, BoundedReader.TextFileLimit, ct).ConfigureAwait(false);
         return string.IsNullOrWhiteSpace(value)
             ? throw new UmamiRetentionException($"No connection string: set {ConnectionStringVariable} or name a file that holds it with --connection-file.")
             : value.Trim();

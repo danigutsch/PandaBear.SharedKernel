@@ -1,3 +1,5 @@
+using SharedKernel.IO;
+
 namespace SharedKernel.Versioning;
 
 /// <summary>
@@ -15,7 +17,7 @@ public static class CommitMessageInput
     {
         ArgumentNullException.ThrowIfNull(reader);
 
-        var input = await reader.ReadToEndAsync().ConfigureAwait(false);
+        var input = await BoundedReader.ReadAllText(reader, BoundedReader.ReportFileLimit, CancellationToken.None).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(input))
         {
             return [];

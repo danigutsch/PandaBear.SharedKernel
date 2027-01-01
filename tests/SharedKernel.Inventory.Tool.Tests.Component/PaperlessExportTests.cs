@@ -34,14 +34,7 @@ public sealed class PaperlessExportTests
         const string pdf = "Synthetic OCR PDF";
         var receipt = new PaperlessReceipt("ops.sops.yaml#token", fault == "unknown-id" ? 9 : 1, fault == "receipt-size" ? 7 : original.Length,
             fault == "receipt-hash" ? PaperlessExportFixture.Digest("wrong") : PaperlessExportFixture.Digest(original));
-        var crypto = new JsonObject
-        {
-            ["__key_algo__"] = fault == "algorithm" ? "other" : "pbkdf2_sha256",
-            ["__key_iters__"] = fault == "weak-key" ? 1 : 1_000_000,
-            ["__key_size__"] = fault == "key-size" ? 16 : 32,
-            ["__salt_hex__"] = new string(fault == "salt" ? 'x' : 'a', 32)
-        };
-        var metadata = new JsonObject { ["version"] = fault == "version" ? "2.20.1" : PaperlessService.NativeVersion, ["__crypto__"] = fault == "unencrypted" ? null : crypto };
+        var metadata = new JsonObject { ["version"] = fault == "version" ? "2.20.1" : PaperlessService.NativeVersion, ["__crypto__"] = fault == "unencrypted" ? null : PaperlessExportFixture.Crypto(fault) };
         var document = new JsonObject
         {
             ["model"] = "documents.document",

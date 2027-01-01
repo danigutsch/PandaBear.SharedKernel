@@ -47,7 +47,7 @@ public static class DecisionsFile
             return MergeDecisions.None;
         }
 
-        string json = File.ReadAllText(path);
+        string json = BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit);
         try
         {
             return Deserialize(json);

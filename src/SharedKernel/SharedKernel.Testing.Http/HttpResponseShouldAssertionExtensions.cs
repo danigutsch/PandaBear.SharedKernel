@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using SharedKernel.IO;
 using SharedKernel.Testing.Assertions;
 using static SharedKernel.Testing.Assertions.UserMessageAssertions;
 
@@ -24,6 +25,7 @@ public static class HttpResponseShouldAssertionExtensions
         ct.ThrowIfCancellationRequested();
         actual.StatusCode.ShouldBe(expectedStatus);
         actual.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json", StringComparer.OrdinalIgnoreCase);
+        await actual.Content.LoadIntoBufferAsync(BoundedReader.ReportFileLimit, ct).ConfigureAwait(false);
         var bytes = await actual.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         using var document = JsonDocument.Parse(bytes);
         var problem = document.RootElement;

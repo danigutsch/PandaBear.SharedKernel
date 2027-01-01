@@ -1,3 +1,5 @@
+using SharedKernel.IO;
+
 namespace Aspire.Hosting;
 
 /// <summary>Reads the files that a repository starts with.</summary>
@@ -24,7 +26,7 @@ internal static class ForgejoSourceFiles
 
             foreach (var file in Directory.EnumerateFiles(current, "*", options))
             {
-                files.Add((Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/'), await File.ReadAllBytesAsync(file, ct).ConfigureAwait(false)));
+                files.Add((Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/'), await BoundedReader.ReadAllBytes(file, BoundedReader.ReportFileLimit, ct).ConfigureAwait(false)));
             }
         }
 

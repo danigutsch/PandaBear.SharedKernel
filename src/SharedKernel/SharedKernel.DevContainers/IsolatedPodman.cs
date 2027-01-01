@@ -620,7 +620,7 @@ public static class IsolatedPodman
             var file = new FileInfo(path);
             if ((file.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0
                 || file.Length != System.Text.Encoding.UTF8.GetByteCount(expected)
-                || !string.Equals(File.ReadAllText(path), expected, StringComparison.Ordinal))
+                || !string.Equals(BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit), expected, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException("A private engine configuration file changed.");
             }

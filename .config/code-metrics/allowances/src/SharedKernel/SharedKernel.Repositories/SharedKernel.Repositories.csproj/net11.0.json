@@ -44,7 +44,7 @@
   {"symbol": "SharedKernel.Repositories.RoadmapVerifier", "metric": "coupling", "actual": 44},
   {"symbol": "SharedKernel.Repositories.RoadmapVerifier.VerifyItem(string, string, SharedKernel.Repositories.RoadmapSettings, System.Collections.Generic.List<SharedKernel.Repositories.VerificationIssue>)", "metric": "sourceLines", "actual": 93},
   {"symbol": "SharedKernel.Repositories.RoadmapVerifier.VerifyCycles(System.Collections.Generic.IReadOnlyCollection<SharedKernel.Repositories.RoadmapItemSnapshot>, System.Func<SharedKernel.Repositories.RoadmapItemSnapshot, System.Collections.Generic.IEnumerable<string>>, string, System.Collections.Generic.List<SharedKernel.Repositories.VerificationIssue>)", "metric": "sourceLines", "actual": 82},
-  {"symbol": "SharedKernel.Repositories.RollbackFileWriteBatch", "metric": "coupling", "actual": 42},
+  {"symbol": "SharedKernel.Repositories.RollbackFileWriteBatch", "metric": "coupling", "actual": 43},
   {"symbol": "SharedKernel.Repositories.SecurityScanner.Run(string, string, System.IO.TextWriter, System.IO.TextWriter, string?, System.Func<System.Diagnostics.ProcessStartInfo, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>>, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 27},
   {"symbol": "SharedKernel.Repositories.SecurityScanner.Run(string, string, System.IO.TextWriter, System.IO.TextWriter, string?, System.Func<System.Diagnostics.ProcessStartInfo, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>>, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 86},
   {"symbol": "SharedKernel.Repositories.TargetFrameworkEvaluator.Process(string)", "metric": "cognitiveComplexity", "actual": 18},

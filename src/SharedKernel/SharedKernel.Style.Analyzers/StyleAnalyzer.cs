@@ -121,15 +121,6 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "Methods returning Result<T> should use Option<T> when every reachable return is either OK or not found.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle010");
-    private static readonly DiagnosticDescriptor UnboundedWholeReadRule = new(
-        StyleDiagnosticIds.UnboundedWholeRead,
-        title: "Review whole-input reads in size-sensitive code",
-        messageFormat: "Review '{0}': enforce an input-size limit during reading or document an already bounded source",
-        category: "IO",
-        defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true,
-        description: "Whole-input reads can allocate in proportion to external input. Enable this rule in size-sensitive production scopes and document verified bounds using normal diagnostic suppressions.",
-        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle011");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
@@ -146,7 +137,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             IntegrationEventSuffixRule,
             SuccessOnlyResultMethodRule,
             OptionalResultMethodRule,
-            UnboundedWholeReadRule,
+            WholeReadAnalysis.Rule,
             CaseInsensitiveJsonContextRule,
             FileNameRule,
             MemberDocumentationRule,
@@ -198,9 +189,6 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
     {
         GovernedLiteralAnalysis.Initialize(context);
         var cancellationTokenType = context.Compilation.GetTypeByMetadataName("System.Threading.CancellationToken");
-        var fileType = context.Compilation.GetTypeByMetadataName("System.IO.File");
-        var textReaderType = context.Compilation.GetTypeByMetadataName("System.IO.TextReader");
-        var stringReaderType = context.Compilation.GetTypeByMetadataName("System.IO.StringReader");
         var domainEventType = context.Compilation.GetTypeByMetadataName("SharedKernel.Domain.IDomainEvent");
         var resultType = context.Compilation.GetTypeByMetadataName("SharedKernel.Results.Result");
         var genericResultType = context.Compilation.GetTypeByMetadataName("SharedKernel.Results.Result`1");
@@ -244,9 +232,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         var testCode = new Lazy<bool>(() => TestCode.DeclaresTests(context.Compilation));
         context.RegisterSyntaxNodeAction(syntaxContext => AnalyzeLoggerInvocation(syntaxContext, testCode), SyntaxKind.InvocationExpression);
 
-        context.RegisterSyntaxNodeAction(
-            syntaxContext => AnalyzeUnboundedIoInvocation(syntaxContext, fileType, textReaderType, stringReaderType, testCode),
-            SyntaxKind.InvocationExpression);
+        WholeReadAnalysis.Initialize(context, testCode);
 
         if (resultType is not null)
         {
@@ -778,54 +764,6 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         return expressionText.Contains(OperationCanceledExceptionTypeName, StringComparison.Ordinal)
             && (expressionText.Contains("is not", StringComparison.Ordinal)
                 || expressionText.Contains("!", StringComparison.Ordinal));
-    }
-
-    private static void AnalyzeUnboundedIoInvocation(
-        SyntaxNodeAnalysisContext context,
-        INamedTypeSymbol? fileType,
-        INamedTypeSymbol? textReaderType,
-        INamedTypeSymbol? stringReaderType,
-        Lazy<bool> testCode)
-    {
-        if (context.Node is not InvocationExpressionSyntax invocation
-            || GetInvocationName(invocation) is not ("ReadToEnd" or "ReadToEndAsync" or "ReadAllText" or "ReadAllTextAsync" or "ReadAllBytes" or "ReadAllBytesAsync")
-            || context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method)
-        {
-            return;
-        }
-
-        var wholeRead = fileType is { DeclaringSyntaxReferences.IsEmpty: true }
-            && SymbolEqualityComparer.Default.Equals(method.ContainingType, fileType)
-            && method.Name is "ReadAllText" or "ReadAllTextAsync" or "ReadAllBytes" or "ReadAllBytesAsync";
-        if (method.Name is "ReadToEnd" or "ReadToEndAsync"
-            && !SymbolEqualityComparer.Default.Equals(method.ContainingType, stringReaderType))
-        {
-            wholeRead = OverridesTextReader(method, textReaderType);
-        }
-
-        // WHY: a test reads files and streams that it wrote itself, so their size is known.
-        if (wholeRead && !testCode.Value)
-        {
-            context.ReportWrittenCode(Diagnostic.Create(UnboundedWholeReadRule, invocation.GetLocation(), method.Name));
-        }
-    }
-
-    private static bool OverridesTextReader(IMethodSymbol method, INamedTypeSymbol? textReaderType)
-    {
-        if (textReaderType is not { DeclaringSyntaxReferences.IsEmpty: true })
-        {
-            return false;
-        }
-
-        for (IMethodSymbol? candidate = method; candidate is not null; candidate = candidate.OverriddenMethod)
-        {
-            if (SymbolEqualityComparer.Default.Equals(candidate.ContainingType, textReaderType))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static void AnalyzeLoggerInvocation(SyntaxNodeAnalysisContext context, Lazy<bool> testCode)

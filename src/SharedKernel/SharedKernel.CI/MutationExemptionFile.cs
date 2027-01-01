@@ -25,7 +25,7 @@ internal static class MutationExemptionFile
             throw CiConfigurationFile.Invalid("$.mutation.exemptions names " + file + ", which does not exist.");
         }
 
-        using var document = JsonDocument.Parse(File.ReadAllBytes(path));
+        using var document = JsonDocument.Parse(BoundedReader.ReadAllBytes(path, BoundedReader.TextFileLimit));
         var exemptions = new List<MutationExemption>();
         foreach (var entry in document.RootElement.GetProperty("exemptions").EnumerateArray())
         {

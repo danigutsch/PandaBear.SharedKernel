@@ -172,6 +172,18 @@ internal sealed class SdkBootstrapScope : IDisposable
             return await TestProcess.Run(PowerShell.Executable, _workspace.RootPath, ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", PathFor("invoke.ps1")], ct, environment);
         }
 
+        return await TestProcess.Run("bash", _workspace.RootPath, ShellArguments(install, globalJson, installDir, help), ct, environment);
+    }
+
+    /// <summary>Runs the shell script with the given arguments verbatim.</summary>
+    public async Task<TestProcessResult> RunShell(CancellationToken ct, params string[] arguments) =>
+        await TestProcess.Run("bash", _workspace.RootPath, [PathFor("scripts/bootstrap-dotnet.sh"), .. arguments], ct, Environment(failDownloads: false));
+
+    /// <summary>Deletes the workspace.</summary>
+    public void Dispose() => _workspace.Dispose();
+
+    private List<string> ShellArguments(bool install, string? globalJson, string? installDir, bool help)
+    {
         List<string> arguments = [PathFor("scripts/bootstrap-dotnet.sh")];
         if (install)
         {
@@ -193,15 +205,8 @@ internal sealed class SdkBootstrapScope : IDisposable
             arguments.AddRange(["--install-dir", PathFor(installDir)]);
         }
 
-        return await TestProcess.Run("bash", _workspace.RootPath, arguments, ct, environment);
+        return arguments;
     }
-
-    /// <summary>Runs the shell script with the given arguments verbatim.</summary>
-    public async Task<TestProcessResult> RunShell(CancellationToken ct, params string[] arguments) =>
-        await TestProcess.Run("bash", _workspace.RootPath, [PathFor("scripts/bootstrap-dotnet.sh"), .. arguments], ct, Environment(failDownloads: false));
-
-    /// <summary>Deletes the workspace.</summary>
-    public void Dispose() => _workspace.Dispose();
 
     private static string Moniker(PowerShellPlatform platform) => platform switch
     {

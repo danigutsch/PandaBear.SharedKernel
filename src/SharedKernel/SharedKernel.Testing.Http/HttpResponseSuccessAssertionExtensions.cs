@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using SharedKernel.IO;
 using Xunit.Sdk;
 using static SharedKernel.Testing.Assertions.UserMessageAssertions;
 
@@ -368,6 +369,7 @@ public static class HttpResponseSuccessAssertionExtensions
             }
         }
 
+        await actual.Content.LoadIntoBufferAsync(BoundedReader.ReportFileLimit, ct).ConfigureAwait(false);
         return await actual.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
     }
 
@@ -560,6 +562,7 @@ public static class HttpResponseSuccessAssertionExtensions
         }
 
         await EnsureMediaType(actual, JsonMediaType, ct).ConfigureAwait(false);
+        await actual.Content.LoadIntoBufferAsync(BoundedReader.ReportFileLimit, ct).ConfigureAwait(false);
         var bytes = await actual.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         if (bytes.Length == 0)
         {

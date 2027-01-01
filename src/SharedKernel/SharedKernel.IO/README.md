@@ -204,6 +204,13 @@ rename, or delete the file during the read and lets `FileNotFoundException`, `Di
 I/O errors propagate. `BoundedReader.ReadContent(content, maxBytes, ct)` reads an `HttpContent`, such as a response body,
 the same way: a declared `Content-Length` over the limit is refused without reading.
 
+`BoundedReader.ReadAllText` and `ReadAllBytes` take the place of the `File` methods with these names. They read a path up to
+`maxBytes`, with or without a `CancellationToken`, and throw an `IOException` for a larger file, so a caller that handles I/O
+errors needs no new case. `BoundedReader.TextFileLimit` (16 MiB) fits files that people write, and
+`BoundedReader.ReportFileLimit` (256 MiB) fits generated reports and logs. `ReadAllText(reader, maxCharacters, ct)` reads a
+`TextReader`, such as the output of a process. It reads and discards text over the limit before it throws, so the process does
+not block.
+
 The optional `PandaBear.SharedKernel.IO.Analyzers` package flags unbounded buffering of request and upload
 streams (`SKIO001`) and hand-rolled copy loops into a `MemoryStream` (`SKIO002`) and points to this API.
 

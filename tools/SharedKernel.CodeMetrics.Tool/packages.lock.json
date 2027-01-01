@@ -20,6 +20,9 @@
           "Microsoft.CodeAnalysis.Analyzers": "5.9.0"
         }
       },
+      "PandaBear.SharedKernel.IO": {
+        "type": "Project"
+      },
       "Microsoft.CodeAnalysis.Analyzers": {
         "type": "CentralTransitive",
         "requested": "[5.12.0, )",

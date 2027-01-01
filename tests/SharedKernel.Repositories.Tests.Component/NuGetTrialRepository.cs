@@ -101,121 +101,11 @@ internal sealed class NuGetTrialRepository : IDisposable
             .Replace("    <PackageVersion Include='PandaBear.NuGetTrialFixture.Core' Version='2.0.0'/>\n", string.Empty, StringComparison.Ordinal));
         var importedVersions = versions.Replace("Partner' Version='1.0.0'", "Partner' Version='[1.0.0]'", StringComparison.Ordinal);
         repository.WriteText(VersionsPath, importedVersions.Replace("\n", "\r\n", StringComparison.Ordinal));
-        if (fileCore)
-        {
-            repository.WriteText(FileAppPath, """
-                #:package PandaBear.NuGetTrialFixture.Core
-                #:property NuGetAudit=false
-                #:property PublishAot=false
-                #:property RestorePackagesWithLockFile=true
-                throw new System.InvalidOperationException("The fixture application must never execute.");
-                """);
-        }
-
-        if (fileAppAdvisory || baselineFileAppAdvisory)
-        {
-            repository.WriteText(FileAppPath, $$"""
-                #:package {{Driver}}
-                #:property NuGetAudit=true
-                #:property NuGetAuditMode=all
-                #:property NuGetAuditLevel=high
-                #:property PublishAot=false
-                #:property TreatWarningsAsErrors=false
-                throw new System.InvalidOperationException("The fixture application must never execute.");
-                """);
-        }
-
-        if (fileAppAdvisory)
-        {
-            repository.WriteText("operations/Directory.Build.props", $"""
-                <Project>
-                  <ItemGroup><NuGetAuditSuppress Include="{NuGetTrialAuditFeed.Advisory}" /></ItemGroup>
-                </Project>
-                """);
-        }
-
-        if (fileAppSourceUnavailable)
-        {
-            repository.WriteText("operations/Directory.Build.targets", """
-                <Project>
-                  <Target Name="FixtureFileAppSourceAvailability" BeforeTargets="Restore">
-                    <Warning Code="NU1801" Text="The file app fixture source is unavailable." />
-                  </Target>
-                </Project>
-                """);
-        }
-
-        if (nestedFileVersions)
-        {
-            repository.WriteText("operations/Directory.Packages.props", """
-                <Project>
-                  <PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>
-                  <ItemGroup><PackageVersion Include="PandaBear.NuGetTrialFixture.Core" Version="1.0.0" /></ItemGroup>
-                </Project>
-                """);
-        }
-
-        foreach (var (folder, project, useLock) in new[] { ("locked", "Locked", "true"), ("exempt", "Exempt", "false") })
-        {
-            var core = directCore ? """<PackageReference Include="PandaBear.NuGetTrialFixture.Core" />""" : string.Empty;
-            var suppressedAdvisory = fileAppAdvisory ? NuGetTrialAuditFeed.FileAppAdvisory
-                : baselineFileAppAdvisory ? NuGetTrialAuditFeed.Advisory : null;
-            var suppression = suppressedAdvisory is null ? string.Empty : $"""<NuGetAuditSuppress Include="{suppressedAdvisory}" />""";
-            repository.WriteText($"src/{folder}/{project}.csproj", $"""
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net11.0</TargetFramework>
-                    <NuGetAudit>{(audit is null ? "false" : "true")}</NuGetAudit>
-                    <NuGetAuditMode>all</NuGetAuditMode>
-                    <NuGetAuditLevel>high</NuGetAuditLevel>
-                    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-                    <RestorePackagesWithLockFile>{useLock}</RestorePackagesWithLockFile>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <PackageReference Include="PandaBear.NuGetTrialFixture.Driver" />
-                    <PackageReference Include="PandaBear.NuGetTrialFixture.Partner" />
-                    {core}
-                    {suppression}
-                  </ItemGroup>
-                </Project>
-                """);
-        }
-
-        var feed = Path.Combine(Root, FeedPath);
-        _ = NuGetPackageBuilder.WritePackage(feed, Core, "1.0.0");
-        _ = NuGetPackageBuilder.WritePackage(feed, Core, "2.0.0");
-        _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.0.0", (Core, "[1.0.0,)"));
-        var ownerConstraints = audit is null ? new[] { (Partner, "[2.0.0]"), (Core, "[2.0.0,)") } : [(Core, "[2.0.0,)")];
-        if (minimum is not "coupled")
-        {
-            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "2.0.0", ownerConstraints);
-        }
-        if (minimum is "coupled")
-        {
-            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.1.0", (Core, "[2.0.0,)"), (Partner, "[1.1.0]"));
-            _ = NuGetPackageBuilder.WritePackage(feed, Partner, "1.1.0");
-        }
-        else if (minimum is "tied")
-        {
-            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.1.0", (Core, "[2.0.0,)"));
-            _ = NuGetPackageBuilder.WritePackage(feed, Partner, "1.1.0", (Core, "[2.0.0,)"));
-        }
-        else if (minimum is not null)
-        {
-            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.1.0", (Core, "[1.0.0,)"));
-            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.2.0", (Core, "[2.0.0,)"));
-        }
-
-        if (minimum is "tied")
-        {
-            _ = NuGetPackageBuilder.WritePackage(feed, Partner, "1.0.0", (Core, "[1.0.0,)"));
-        }
-        else
-        {
-            _ = NuGetPackageBuilder.WritePackage(feed, Partner, "1.0.0");
-        }
-
-        _ = NuGetPackageBuilder.WritePackage(feed, Partner, "2.0.0");
+        WriteFileApps(fileCore, nestedFileVersions, fileAppAdvisory, fileAppSourceUnavailable, baselineFileAppAdvisory);
+        var suppressedAdvisory = fileAppAdvisory ? NuGetTrialAuditFeed.FileAppAdvisory
+            : baselineFileAppAdvisory ? NuGetTrialAuditFeed.Advisory : null;
+        WriteProjects(directCore, audits: audit is not null, suppressedAdvisory);
+        WritePackages(constrainsPartner: audit is null, minimum);
 
         var restore = await TestProcess.Run("dotnet", Root,
             ["restore", "Example.slnx", "--force-evaluate", "--disable-build-servers", "-p:NuGetAudit=false"], ct, PackageCacheEnvironment);
@@ -293,4 +183,127 @@ internal sealed class NuGetTrialRepository : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => repository.Dispose();
+
+    private void WriteFileApps(bool fileCore, bool nestedFileVersions, bool fileAppAdvisory, bool fileAppSourceUnavailable, bool baselineFileAppAdvisory)
+    {
+        if (fileCore)
+        {
+            repository.WriteText(FileAppPath, """
+                #:package PandaBear.NuGetTrialFixture.Core
+                #:property NuGetAudit=false
+                #:property PublishAot=false
+                #:property RestorePackagesWithLockFile=true
+                throw new System.InvalidOperationException("The fixture application must never execute.");
+                """);
+        }
+
+        if (fileAppAdvisory || baselineFileAppAdvisory)
+        {
+            repository.WriteText(FileAppPath, $$"""
+                #:package {{Driver}}
+                #:property NuGetAudit=true
+                #:property NuGetAuditMode=all
+                #:property NuGetAuditLevel=high
+                #:property PublishAot=false
+                #:property TreatWarningsAsErrors=false
+                throw new System.InvalidOperationException("The fixture application must never execute.");
+                """);
+        }
+
+        if (fileAppAdvisory)
+        {
+            repository.WriteText("operations/Directory.Build.props", $"""
+                <Project>
+                  <ItemGroup><NuGetAuditSuppress Include="{NuGetTrialAuditFeed.Advisory}" /></ItemGroup>
+                </Project>
+                """);
+        }
+
+        if (fileAppSourceUnavailable)
+        {
+            repository.WriteText("operations/Directory.Build.targets", """
+                <Project>
+                  <Target Name="FixtureFileAppSourceAvailability" BeforeTargets="Restore">
+                    <Warning Code="NU1801" Text="The file app fixture source is unavailable." />
+                  </Target>
+                </Project>
+                """);
+        }
+
+        if (nestedFileVersions)
+        {
+            repository.WriteText("operations/Directory.Packages.props", """
+                <Project>
+                  <PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>
+                  <ItemGroup><PackageVersion Include="PandaBear.NuGetTrialFixture.Core" Version="1.0.0" /></ItemGroup>
+                </Project>
+                """);
+        }
+    }
+
+    private void WriteProjects(bool directCore, bool audits, string? suppressedAdvisory)
+    {
+        foreach (var (folder, project, useLock) in new[] { ("locked", "Locked", "true"), ("exempt", "Exempt", "false") })
+        {
+            var core = directCore ? """<PackageReference Include="PandaBear.NuGetTrialFixture.Core" />""" : string.Empty;
+            var suppression = suppressedAdvisory is null ? string.Empty : $"""<NuGetAuditSuppress Include="{suppressedAdvisory}" />""";
+            repository.WriteText($"src/{folder}/{project}.csproj", $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net11.0</TargetFramework>
+                    <NuGetAudit>{(audits ? "true" : "false")}</NuGetAudit>
+                    <NuGetAuditMode>all</NuGetAuditMode>
+                    <NuGetAuditLevel>high</NuGetAuditLevel>
+                    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+                    <RestorePackagesWithLockFile>{useLock}</RestorePackagesWithLockFile>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="PandaBear.NuGetTrialFixture.Driver" />
+                    <PackageReference Include="PandaBear.NuGetTrialFixture.Partner" />
+                    {core}
+                    {suppression}
+                  </ItemGroup>
+                </Project>
+                """);
+        }
+    }
+
+    private void WritePackages(bool constrainsPartner, string? minimum)
+    {
+        var feed = Path.Combine(Root, FeedPath);
+        _ = NuGetPackageBuilder.WritePackage(feed, Core, "1.0.0");
+        _ = NuGetPackageBuilder.WritePackage(feed, Core, "2.0.0");
+        _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.0.0", (Core, "[1.0.0,)"));
+        var ownerConstraints = constrainsPartner ? new[] { (Partner, "[2.0.0]"), (Core, "[2.0.0,)") } : [(Core, "[2.0.0,)")];
+        if (minimum is not "coupled")
+        {
+            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "2.0.0", ownerConstraints);
+        }
+        if (minimum is "coupled")
+        {
+            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.1.0", (Core, "[2.0.0,)"), (Partner, "[1.1.0]"));
+            _ = NuGetPackageBuilder.WritePackage(feed, Partner, "1.1.0");
+        }
+        else if (minimum is "tied")
+        {
+            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.1.0", (Core, "[2.0.0,)"));
+            _ = NuGetPackageBuilder.WritePackage(feed, Partner, "1.1.0", (Core, "[2.0.0,)"));
+        }
+        else if (minimum is not null)
+        {
+            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.1.0", (Core, "[1.0.0,)"));
+            _ = NuGetPackageBuilder.WritePackage(feed, Driver, "1.2.0", (Core, "[2.0.0,)"));
+        }
+
+        if (minimum is "tied")
+        {
+            _ = NuGetPackageBuilder.WritePackage(feed, Partner, "1.0.0", (Core, "[1.0.0,)"));
+        }
+        else
+        {
+            _ = NuGetPackageBuilder.WritePackage(feed, Partner, "1.0.0");
+        }
+
+        _ = NuGetPackageBuilder.WritePackage(feed, Partner, "2.0.0");
+    }
 }
