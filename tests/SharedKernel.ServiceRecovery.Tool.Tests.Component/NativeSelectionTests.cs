@@ -21,10 +21,9 @@ public sealed class NativeSelectionTests
         var required = new Dictionary<string, string>(StringComparer.Ordinal) { ["/target"] = "/approved" };
 
         // Act
-        Func<Task> open = async () => await instance.Docker.Container("forge", required, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await instance.Docker.Container("forge", required, TestContext.Current.CancellationToken));
 
         // Assert
-        await open.ShouldThrow<RecoveryException>();
         scenario.ShouldNeverHaveStopped();
     }
 

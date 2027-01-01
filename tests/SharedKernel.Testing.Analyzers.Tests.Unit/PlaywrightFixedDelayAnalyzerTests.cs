@@ -54,10 +54,9 @@ public sealed class PlaywrightFixedDelayAnalyzerTests
     }
 
     [Theory]
-    [InlineData(null, "TestSource.cs")]
     [InlineData(ReportDiagnostic.Suppress, "TestSource.cs")]
     [InlineData(ReportDiagnostic.Warn, "TestSource.g.cs")]
-    public async Task The_rule_respects_default_suppression_and_generated_code(ReportDiagnostic? severity, string path)
+    public async Task The_rule_respects_suppression_and_generated_code(ReportDiagnostic severity, string path)
     {
         // Arrange
         var compilation = Compile("await page.WaitForTimeoutAsync(1000);", severity, path);
@@ -69,7 +68,7 @@ public sealed class PlaywrightFixedDelayAnalyzerTests
         // Assert
         diagnostics.ShouldNotReport(DiagnosticId);
         var descriptor = analyzer.SupportedDiagnostics.ShouldHaveSingleItem(static item => item.Id == DiagnosticId);
-        descriptor.IsEnabledByDefault.ShouldBeFalse();
+        descriptor.IsEnabledByDefault.ShouldBeTrue();
         descriptor.DefaultSeverity.ShouldBe(DiagnosticSeverity.Warning);
         descriptor.HelpLinkUri.ShouldEndWith("#sktest024", StringComparison.Ordinal);
     }

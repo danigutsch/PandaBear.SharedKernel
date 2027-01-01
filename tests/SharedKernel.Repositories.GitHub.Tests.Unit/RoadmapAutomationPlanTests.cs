@@ -72,10 +72,9 @@ public sealed class RoadmapAutomationPlanTests
         var path = Path.Combine(workspace.RootPath, "roadmap-plan.json");
         File.WriteAllText(path, "existing-artifact");
         var plan = RoadmapAutomationTestPlan.Create();
-        Action action = () => plan.Write(path);
 
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => plan.Write(path));
         var content = File.ReadAllText(path);
 
         // Assert
@@ -93,10 +92,9 @@ public sealed class RoadmapAutomationPlanTests
         Directory.CreateSymbolicLink(artifactDirectory, outside.RootPath);
         var path = Path.Combine(artifactDirectory, "roadmap-plan.json");
         var plan = RoadmapAutomationTestPlan.Create();
-        Action action = () => plan.Write(path);
 
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => plan.Write(path));
 
         // Assert
         exception.Message.ShouldContain("symbolic link", StringComparison.Ordinal);
@@ -110,7 +108,7 @@ public sealed class RoadmapAutomationPlanTests
         var plan = RoadmapAutomationTestPlan.Create();
 
         // Act
-        Action action = () => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
             plan,
             plan.PlanDigest,
             "owner/repository",
@@ -119,8 +117,7 @@ public sealed class RoadmapAutomationPlanTests
             RoadmapAutomationTestPlan.SnapshotDigest,
             RoadmapAutomationTestPlan.InputDigest,
             new RoadmapClosedItemTransition[] { new(90, "RM-090") },
-            [new RoadmapClosedItemTransition(100, "RM-100")]);
-        var exception = action.ShouldThrow<InvalidOperationException>();
+            [new RoadmapClosedItemTransition(100, "RM-100")]));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation checkout is not the current default-branch head.");
@@ -155,7 +152,7 @@ public sealed class RoadmapAutomationPlanTests
         var plan = RoadmapAutomationTestPlan.Create();
 
         // Act
-        Action action = () => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
             plan,
             plan.PlanDigest,
             "owner/repository",
@@ -164,8 +161,7 @@ public sealed class RoadmapAutomationPlanTests
             RoadmapAutomationTestPlan.SnapshotDigest,
             new string('c', 64),
             new RoadmapClosedItemTransition[] { new(90, "RM-090") },
-            [new RoadmapClosedItemTransition(100, "RM-100")]);
-        var exception = action.ShouldThrow<InvalidOperationException>();
+            [new RoadmapClosedItemTransition(100, "RM-100")]));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation repository input snapshot is stale.");
@@ -178,7 +174,7 @@ public sealed class RoadmapAutomationPlanTests
         var plan = RoadmapAutomationTestPlan.Create();
 
         // Act
-        Action action = () => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
             plan,
             plan.PlanDigest,
             "owner/repository",
@@ -187,8 +183,7 @@ public sealed class RoadmapAutomationPlanTests
             RoadmapAutomationTestPlan.SnapshotDigest,
             RoadmapAutomationTestPlan.InputDigest,
             new RoadmapClosedItemTransition[] { new(90, "RM-090") },
-            [new RoadmapClosedItemTransition(100, "RM-100")]);
-        var exception = action.ShouldThrow<InvalidOperationException>();
+            [new RoadmapClosedItemTransition(100, "RM-100")]));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation checkout is not the current default-branch head.");
@@ -201,7 +196,7 @@ public sealed class RoadmapAutomationPlanTests
         var plan = RoadmapAutomationTestPlan.Create();
 
         // Act
-        Action action = () => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
             plan,
             plan.PlanDigest,
             "owner/repository",
@@ -210,8 +205,7 @@ public sealed class RoadmapAutomationPlanTests
             new string('c', 64),
             RoadmapAutomationTestPlan.InputDigest,
             new RoadmapClosedItemTransition[] { new(90, "RM-090") },
-            [new RoadmapClosedItemTransition(100, "RM-100")]);
-        var exception = action.ShouldThrow<InvalidOperationException>();
+            [new RoadmapClosedItemTransition(100, "RM-100")]));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation GitHub snapshot is stale.");
@@ -224,7 +218,7 @@ public sealed class RoadmapAutomationPlanTests
         var plan = RoadmapAutomationTestPlan.Create();
 
         // Act
-        Action action = () => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
             plan,
             plan.PlanDigest,
             "owner/repository",
@@ -233,8 +227,7 @@ public sealed class RoadmapAutomationPlanTests
             RoadmapAutomationTestPlan.SnapshotDigest,
             new string('c', 64),
             new RoadmapClosedItemTransition[] { new(90, "RM-090") },
-            [new RoadmapClosedItemTransition(100, "RM-100")]);
-        var exception = action.ShouldThrow<InvalidOperationException>();
+            [new RoadmapClosedItemTransition(100, "RM-100")]));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation repository input snapshot is stale.");
@@ -247,7 +240,7 @@ public sealed class RoadmapAutomationPlanTests
         var plan = RoadmapAutomationTestPlan.Create();
 
         // Act
-        Action action = () => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RoadmapAutomationPlanValidator.ValidateBeforeWrite(
             plan,
             plan.PlanDigest,
             "owner/repository",
@@ -256,8 +249,7 @@ public sealed class RoadmapAutomationPlanTests
             RoadmapAutomationTestPlan.SnapshotDigest,
             RoadmapAutomationTestPlan.InputDigest,
             new RoadmapClosedItemTransition[] { new(90, "RM-090") },
-            [new RoadmapClosedItemTransition(101, "RM-101")]);
-        var exception = action.ShouldThrow<InvalidOperationException>();
+            [new RoadmapClosedItemTransition(101, "RM-101")]));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation closure candidates changed after approval.");
@@ -352,7 +344,7 @@ public sealed class RoadmapAutomationPlanTests
         };
 
         // Act
-        Action action = () => RoadmapAutomationPlanValidator.ValidateBeforePush(
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RoadmapAutomationPlanValidator.ValidateBeforePush(
             plan,
             plan.PlanDigest,
             "owner/repository",
@@ -360,8 +352,7 @@ public sealed class RoadmapAutomationPlanTests
             RoadmapAutomationTestPlan.BaseSha,
             RoadmapAutomationTestPlan.SnapshotDigest,
             currentTransitions,
-            []);
-        var exception = action.ShouldThrow<InvalidOperationException>();
+            []));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation closure approvals changed after the protected apply.");

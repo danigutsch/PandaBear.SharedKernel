@@ -6,6 +6,7 @@ namespace SharedKernel.Testing.Tests;
 /// Tests that log entries go to the output of the xUnit test they belong to, which the runner shows only for a failing test, instead of
 /// the process console, which <c>dotnet test</c> streams for every test.
 /// </summary>
+[TestScope(TestScope.Unit)]
 public sealed class TestOutputLoggerProviderTests
 {
     [Fact]

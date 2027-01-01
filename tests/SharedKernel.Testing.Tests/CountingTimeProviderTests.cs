@@ -3,6 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the time provider that counts how often the current time is read.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class CountingTimeProviderTests
 {
     private static readonly DateTimeOffset Instant = new(2026, 11, 5, 12, 0, 0, TimeSpan.Zero);

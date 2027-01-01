@@ -29,10 +29,9 @@ public sealed class TrustedConfigurationTests
         // Arrange
         using var repository = VerifiedDocumentScenario.OnlyForOwner();
         File.SetUnixFileMode(repository.PathOf(path), VerifiedDocumentScenario.OwnerOnly | UnixFileMode.OtherWrite);
-        Func<Task> read = async () => _ = await SecretsConfigurationFile.ReadTrusted(repository.Root, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await SecretsConfigurationFile.ReadTrusted(repository.Root, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(

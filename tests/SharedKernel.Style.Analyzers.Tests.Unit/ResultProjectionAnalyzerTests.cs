@@ -218,20 +218,6 @@ public sealed class ResultProjectionAnalyzerTests
         analysis.ShouldReportOne();
     }
 
-    [Fact]
-    public void Projection_diagnostic_is_opt_in()
-    {
-        // Arrange
-        var analyzer = new StyleAnalyzer();
-
-        // Act
-        var rule = analyzer.SupportedDiagnostics.ShouldHaveSingleItem(
-            static descriptor => descriptor.Id == StyleDiagnosticIds.GuardedResultProjection);
-
-        // Assert
-        rule.IsEnabledByDefault.ShouldBeFalse();
-    }
-
     [Theory]
     [InlineData(ResultStatus.Ok)]
     [InlineData(ResultStatus.Created)]

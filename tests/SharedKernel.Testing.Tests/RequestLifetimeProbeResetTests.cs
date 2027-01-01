@@ -7,6 +7,7 @@ using SharedKernel.Testing.AspNetCore;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests that a reset connection seen by a body read is recorded by the request lifetime probe.</summary>
+[TestScope(TestScope.Component)]
 public sealed class RequestLifetimeProbeResetTests
 {
     [Fact]

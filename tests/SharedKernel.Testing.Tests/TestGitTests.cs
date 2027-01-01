@@ -8,6 +8,7 @@ namespace SharedKernel.Testing.Tests;
 /// the isolating variables of <see cref="TestGit.Environment"/>, and has bounded output and a time limit. The fake git is
 /// first on <c>PATH</c>, so the tests share the serial collection that changes the process environment.
 /// </summary>
+[TestScope(TestScope.Component)]
 [Trait(TestTraitNames.CategoryName, TestTraitValues.SecurityCategory)]
 [Collection(GitEnvironmentGroup.Name)]
 public sealed class TestGitTests
@@ -42,10 +43,9 @@ public sealed class TestGitTests
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
         using var path = FakeGitPath.Prepend(directory.Path);
-        Func<Task> run = async () => await TestGit.TryRun(directory.Path, ["status"], TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<ProcessLimitException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await TestGit.TryRun(directory.Path, ["status"], TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");
@@ -60,10 +60,9 @@ public sealed class TestGitTests
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
         using var path = FakeGitPath.Prepend(directory.Path);
-        Func<Task> run = async () => await TestGit.TryRun(directory.Path, ["status"], TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await TestGit.TryRun(directory.Path, ["status"], TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The process did not finish within 30 seconds.");

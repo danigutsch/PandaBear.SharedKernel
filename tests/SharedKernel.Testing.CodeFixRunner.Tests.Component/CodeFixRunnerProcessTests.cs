@@ -31,15 +31,12 @@ public sealed class CodeFixRunnerProcessTests : IDisposable
     [Fact]
     public async Task Child_that_outlives_the_time_limit_is_reported_as_a_timeout_that_names_its_command()
     {
-        // Arrange
-        Func<Task> run = async () => await CodeFixRunnerProcess.Run(
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await CodeFixRunnerProcess.Run(
             projectDirectory.Path,
             ["Sample.Tests.csproj"],
             TimeSpan.FromMilliseconds(1),
-            TestContext.Current.CancellationToken);
-
-        // Act
-        var exception = await run.ShouldThrow<TimeoutException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("SharedKernel.Testing.CodeFixRunner.dll", StringComparison.Ordinal);
@@ -53,10 +50,9 @@ public sealed class CodeFixRunnerProcessTests : IDisposable
         // Arrange
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
-        Func<Task> run = async () => await CodeFixRunnerProcess.Run(projectDirectory.Path, ["Sample.Tests.csproj"], canceled.Token);
 
         // Act, Assert
-        await run.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await CodeFixRunnerProcess.Run(projectDirectory.Path, ["Sample.Tests.csproj"], canceled.Token));
     }
 
     /// <inheritdoc />

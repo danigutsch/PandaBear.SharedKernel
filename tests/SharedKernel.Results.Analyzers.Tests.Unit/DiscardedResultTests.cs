@@ -113,4 +113,27 @@ public sealed class DiscardedResultTests
         // Assert
         diagnostics.ShouldBeEmpty();
     }
+
+    [Theory]
+    [InlineData("Action a = () => Run(); a();", 0)]
+    [InlineData("Action a = () => { Run(); }; a();", 1)]
+    [InlineData("Run();", 1)]
+    public async Task Only_an_expression_lambda_may_drop_a_result_in_test_code(string statement, int expected)
+    {
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetTestCodeDiagnostics(ResultSources.Statements(statement));
+
+        // Assert
+        diagnostics.Length.ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task An_expression_lambda_that_drops_a_result_is_reported_in_production_code()
+    {
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(ResultSources.Statements("Action a = () => Run(); a();"));
+
+        // Assert
+        diagnostics.ShouldReportOnly(ResultsDiagnosticIds.DiscardedResult);
+    }
 }

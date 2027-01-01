@@ -4,6 +4,7 @@ using SharedKernel.Testing.Idempotency;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the retention surface of the in-memory idempotency store: purge selection, holds, guard, report and removal.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class InMemoryIdempotencyRetentionStoreTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 1, 12, 0, 0, TimeSpan.Zero);

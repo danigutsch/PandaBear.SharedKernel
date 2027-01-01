@@ -21,10 +21,9 @@ public sealed class ProcessReplacementTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var program = Path.Combine(directory.Path, "missing");
-        Action replace = () => ProcessReplacement.ForwardArguments(program, 0, NoVariables, ownerOnlyFiles: true);
 
         // Act
-        var exception = replace.ShouldThrow<Win32Exception>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<Win32Exception>(() => ProcessReplacement.ForwardArguments(program, 0, NoVariables, ownerOnlyFiles: true));
 
         // Assert
         exception.NativeErrorCode.ShouldBe(NoSuchFile);
@@ -39,10 +38,9 @@ public sealed class ProcessReplacementTests
         var before = Path.Combine(directory.Path, "before");
         var after = Path.Combine(directory.Path, "after");
         File.WriteAllText(before, string.Empty);
-        Action replace = () => ProcessReplacement.ForwardArguments(Path.Combine(directory.Path, "missing"), 0, NoVariables, ownerOnlyFiles: true);
 
         // Act
-        replace.ShouldThrow<Win32Exception>();
+        ShouldAssertionExtensions.ShouldThrow<Win32Exception>(() => ProcessReplacement.ForwardArguments(Path.Combine(directory.Path, "missing"), 0, NoVariables, ownerOnlyFiles: true));
 
         // Assert
         File.WriteAllText(after, string.Empty);
@@ -55,11 +53,8 @@ public sealed class ProcessReplacementTests
     [InlineData("/bin/pro\0gram")]
     public void A_program_without_an_absolute_path_is_refused(string program)
     {
-        // Arrange
-        Action replace = () => ProcessReplacement.ForwardArguments(program, 0, NoVariables);
-
         // Act
-        var exception = replace.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => ProcessReplacement.ForwardArguments(program, 0, NoVariables));
 
         // Assert
         exception.ParamName.ShouldBe("program");
@@ -70,11 +65,8 @@ public sealed class ProcessReplacementTests
     [InlineData(100000)]
     public void A_count_that_this_process_does_not_have_is_refused(int argumentCount)
     {
-        // Arrange
-        Action replace = () => ProcessReplacement.ForwardArguments("/nonexistent/program", argumentCount, NoVariables);
-
         // Act
-        var exception = replace.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => ProcessReplacement.ForwardArguments("/nonexistent/program", argumentCount, NoVariables));
 
         // Assert
         exception.ParamName.ShouldBe("argumentCount");
@@ -89,10 +81,9 @@ public sealed class ProcessReplacementTests
     {
         // Arrange
         Dictionary<string, string?> environment = new() { [name] = value };
-        Action replace = () => ProcessReplacement.ForwardArguments("/nonexistent/program", 0, environment);
 
         // Act
-        var exception = replace.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => ProcessReplacement.ForwardArguments("/nonexistent/program", 0, environment));
 
         // Assert
         exception.ParamName.ShouldBe("environment");

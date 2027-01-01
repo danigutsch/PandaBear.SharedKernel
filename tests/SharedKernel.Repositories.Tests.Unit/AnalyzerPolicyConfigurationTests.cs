@@ -41,9 +41,9 @@ public sealed class AnalyzerPolicyConfigurationTests
     [Theory]
     [InlineData("SKASPNET002 SKASPNET002", "$.analyzerPolicy.protectedRules repeats a diagnostic ID.")]
     [InlineData("SKASPNET002 skaspnet002", "$.analyzerPolicy.protectedRules repeats a diagnostic ID.")]
-    [InlineData("SKASPNET002 SKASPNET", "$.analyzerPolicy.protectedRules[1] must be a diagnostic ID of letters followed by digits, such as SKASPNET002.")]
-    [InlineData("002", "$.analyzerPolicy.protectedRules[0] must be a diagnostic ID of letters followed by digits, such as SKASPNET002.")]
-    [InlineData("SK-002", "$.analyzerPolicy.protectedRules[0] must be a diagnostic ID of letters followed by digits, such as SKASPNET002.")]
+    [InlineData("SKASPNET002 SKASPNET", "$.analyzerPolicy.protectedRules[1] must be a diagnostic ID of letters followed by digits, such as SKASPNET002, or letters followed by '*', such as SK*.")]
+    [InlineData("002", "$.analyzerPolicy.protectedRules[0] must be a diagnostic ID of letters followed by digits, such as SKASPNET002, or letters followed by '*', such as SK*.")]
+    [InlineData("SK-002", "$.analyzerPolicy.protectedRules[0] must be a diagnostic ID of letters followed by digits, such as SKASPNET002, or letters followed by '*', such as SK*.")]
     public void Protected_rules_must_be_distinct_diagnostic_IDs(string rules, string expected)
     {
         // Arrange

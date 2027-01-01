@@ -40,10 +40,9 @@ public sealed class RecoveryDockerTests
         var instance = runtime.Instance();
         var token = new string('a', 40);
 
-        Func<Task> read = async () => await instance.Docker.ReadBlob(instance.Forgejo, instance.Deployment.Backup, token, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await read.ShouldThrow<RecoveryException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await instance.Docker.ReadBlob(instance.Forgejo, instance.Deployment.Backup, token, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldNotContain(token, StringComparison.Ordinal);
@@ -60,10 +59,9 @@ public sealed class RecoveryDockerTests
         var instance = runtime.Instance();
 
         // Act
-        Func<Task> read = async () => await instance.Docker.ReadBlob(instance.Forgejo, instance.Deployment.Backup, token, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await instance.Docker.ReadBlob(instance.Forgejo, instance.Deployment.Backup, token, TestContext.Current.CancellationToken));
 
         // Assert
-        await read.ShouldThrow<ArgumentException>();
         runtime.Requests.ShouldBeEmpty();
     }
 
@@ -76,11 +74,8 @@ public sealed class RecoveryDockerTests
         using var scenario = new ScriptedDocker(state);
         var site = scenario.Instance();
 
-        // Act
-        Func<Task> read = async () => await site.IsRunning(TestContext.Current.CancellationToken);
-
-        // Assert
-        await read.ShouldThrow<RecoveryException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await site.IsRunning(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -91,11 +86,8 @@ public sealed class RecoveryDockerTests
         using var runtime = new ScriptedDocker(repository + "@sha256:" + new string('a', 64), "", "");
         var site = runtime.Instance();
 
-        // Act
-        Func<Task> check = async () => await site.Docker.CheckImage(site.Forgejo, "forge", repository, TestContext.Current.CancellationToken);
-
-        // Assert
-        await check.ShouldThrow<RecoveryException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await site.Docker.CheckImage(site.Forgejo, "forge", repository, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -122,8 +114,7 @@ public sealed class RecoveryDockerTests
         }
         else
         {
-            Func<Task> reject = async () => await check;
-            await reject.ShouldThrow<RecoveryException>();
+            await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await check);
         }
     }
 }

@@ -70,10 +70,9 @@ public sealed class InMemoryObjectStoreStorageTests
         var store = new InMemoryObjectStore();
 
         // Act
-        Func<Task> act = async () => await store.OpenRead("media/missing.jpg", TestContext.Current.CancellationToken).AsTask();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<FileNotFoundException>(async () => await store.OpenRead("media/missing.jpg", TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        var exception = await act.ShouldThrow<FileNotFoundException>();
         exception.FileName.ShouldBe("media/missing.jpg");
     }
 
@@ -178,10 +177,9 @@ public sealed class InMemoryObjectStoreStorageTests
         var store = new InMemoryObjectStore { MaxObjectKeyLength = 5 };
 
         // Act
-        Func<Task> act = async () => await store.Exists("media/a.jpg", TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await store.Exists("media/a.jpg", TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<ArgumentException>();
         var shortKeyExists = await store.Exists("a.jpg", TestContext.Current.CancellationToken);
         shortKeyExists.ShouldBeFalse();
     }
@@ -212,10 +210,9 @@ public sealed class InMemoryObjectStoreStorageTests
         var store = new InMemoryObjectStore();
 
         // Act
-        Func<Task> act = async () => await store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream([1, 2, 3]), "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream([1, 2, 3]), "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<InvalidDataException>();
         store.ObjectKeys.ShouldBeEmpty();
         store.Puts.ShouldBeEmpty();
     }
@@ -273,10 +270,9 @@ public sealed class InMemoryObjectStoreStorageTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> delete = async () => await store.Delete("media/a.jpg", cancellation.Token).AsTask();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await store.Delete("media/a.jpg", cancellation.Token).AsTask());
 
         // Assert
-        await delete.ShouldThrowAssignableTo<OperationCanceledException>();
         store.ObjectKeys.ShouldBe(["media/a.jpg"]);
         store.Calls.ShouldBeEmpty();
     }

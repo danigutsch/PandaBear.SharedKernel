@@ -62,8 +62,7 @@ public sealed class ReviewedParentTests
         {
             if (OperatingSystem.IsWindows())
             {
-                Action rename = () => Directory.Move(checkout, prior);
-                rename.ShouldThrow<IOException>();
+                ShouldAssertionExtensions.ShouldThrow<IOException>(() => Directory.Move(checkout, prior));
                 return current + "\n";
             }
 

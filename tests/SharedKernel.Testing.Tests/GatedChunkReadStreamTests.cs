@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the non-seekable stream that serves one chunk per released read.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class GatedChunkReadStreamTests
 {
     private static readonly TimeSpan FailureGuard = TimeSpan.FromSeconds(10);
@@ -86,10 +87,9 @@ public sealed class GatedChunkReadStreamTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> pending = async () => await read.WaitAsync(FailureGuard, ct);
 
         // Assert
-        await pending.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await read.WaitAsync(FailureGuard, ct));
         stream.BytesRead.ShouldBe(0);
     }
 
@@ -105,10 +105,9 @@ public sealed class GatedChunkReadStreamTests
         // Act
         await stream.DisposeAsync();
         stream.Close();
-        Func<Task> pending = async () => await read.WaitAsync(FailureGuard, ct);
 
         // Assert
-        await pending.ShouldThrow<ObjectDisposedException>();
+        await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () => await read.WaitAsync(FailureGuard, ct));
         stream.IsDisposed.ShouldBeTrue();
         stream.CanRead.ShouldBeFalse();
         stream.BytesRead.ShouldBe(0);

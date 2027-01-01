@@ -57,10 +57,10 @@ public sealed class PollingBackgroundServiceTests
         var ct = TestContext.Current.CancellationToken;
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var batchRelease = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var service = new DrainCycleProbe(NullLogger.Instance, async (_, stoppingToken) =>
+        using var service = new DrainCycleProbe(NullLogger.Instance, async (_, ct) =>
         {
             entered.SetResult();
-            return await batchRelease.Task.WaitAsync(stoppingToken);
+            return await batchRelease.Task.WaitAsync(ct);
         });
         await service.StartAsync(ct);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);

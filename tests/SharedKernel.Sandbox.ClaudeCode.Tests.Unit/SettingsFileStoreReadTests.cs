@@ -45,8 +45,7 @@ public sealed class SettingsFileStoreReadTests
         await File.WriteAllTextAsync(path, new string('a', SettingsFileStore.MaxBytes + 1), TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> read = async () => await SettingsFileStore.Read(path, "large.json", TestContext.Current.CancellationToken);
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await SettingsFileStore.Read(path, "large.json", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("large.json is larger than 1 MiB.");

@@ -7,12 +7,12 @@ internal static class ScenarioCompilation
 {
     /// <summary>Throws when the compilation has errors, which means the scenario source is wrong, not the analyzer.</summary>
     /// <param name="compilation">The compilation a scenario built.</param>
-    /// <param name="cancellationToken">Cancels the compilation.</param>
+    /// <param name="ct">Cancels the compilation.</param>
     /// <exception cref="InvalidOperationException">The scenario source has compiler errors.</exception>
-    public static void ThrowIfBroken(Compilation compilation, CancellationToken cancellationToken)
+    public static void ThrowIfBroken(Compilation compilation, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(compilation);
-        var errors = compilation.GetDiagnostics(cancellationToken)
+        var errors = compilation.GetDiagnostics(ct)
             .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(static diagnostic => diagnostic.ToString())
             .ToArray();

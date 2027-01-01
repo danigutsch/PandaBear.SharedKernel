@@ -12,6 +12,7 @@ internal sealed class SyncthingTrial : IAsyncDisposable
     public static IReadOnlyList<string> Containers { get; } = ["amber-sync", "indigo-sync", "retained-sync"];
 
     /// <summary>Starts peers with independent identities and an incorrect initial pin on the first peer.</summary>
+    /// <exception cref="InvalidOperationException">The untrusted peer exchanged protected content, or a replaced peer kept its container.</exception>
     public async Task<string> Prepare(CancellationToken ct)
     {
         await _runtime.Prepare(ct);

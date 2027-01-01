@@ -21,6 +21,7 @@ internal static class WorkerFixture
     }
 
     /// <summary>Runs the selected startup mode and builds the Generic Host for the given command-line arguments.</summary>
+    /// <exception cref="InvalidOperationException">The selected startup mode fails on purpose, or the worker continued past host creation.</exception>
     public static async Task Run(string[] args)
     {
         var mode = args[0];

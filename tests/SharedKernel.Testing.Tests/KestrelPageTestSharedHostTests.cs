@@ -8,6 +8,7 @@ namespace SharedKernel.Testing.Tests;
 /// second finds the application started once and still running after the first test ended.
 /// </summary>
 /// <param name="host">The shared application.</param>
+[TestScope(TestScope.System)]
 public sealed class KestrelPageTestSharedHostTests(PingHostFixture host) : KestrelPageTest<Program>(host), IClassFixture<PingHostFixture>
 {
     [ChromiumFact]

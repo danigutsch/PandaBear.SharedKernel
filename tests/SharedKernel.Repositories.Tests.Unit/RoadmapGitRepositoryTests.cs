@@ -64,8 +64,7 @@ public sealed class RoadmapGitRepositoryTests
         });
 
         // Act
-        Func<Task> action = async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Could not resolve git to an absolute executable path.");
@@ -84,8 +83,7 @@ public sealed class RoadmapGitRepositoryTests
             ErrorLimitExceeded: false)));
 
         // Act
-        Func<Task> action = async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation Git inspection failed.");
@@ -102,10 +100,9 @@ public sealed class RoadmapGitRepositoryTests
             0, Convert.FromHexString(hex), string.Empty, OutputLimitExceeded: false, ErrorLimitExceeded: false)));
 
         // Act
-        Func<Task> read = async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken);
+        var inspectionException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken));
 
         // Assert
-        var inspectionException = await read.ShouldThrow<InvalidOperationException>();
         inspectionException.Message.ShouldBe(expected);
     }
 
@@ -119,10 +116,9 @@ public sealed class RoadmapGitRepositoryTests
             0, Encoding.UTF8.GetBytes(HeadRevision), "diagnostic-marker", OutputLimitExceeded: stdout, ErrorLimitExceeded: stderr)));
 
         // Act
-        Func<Task> read = async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken);
+        var failureException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken));
 
         // Assert
-        var failureException = await read.ShouldThrow<InvalidOperationException>();
         failureException.Message.ShouldBe("Roadmap automation Git inspection failed.");
     }
 
@@ -132,11 +128,10 @@ public sealed class RoadmapGitRepositoryTests
         // Arrange
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        var repository = new RoadmapGitRepository((_, token) => Task.FromException<RoadmapGitCommandResult>(new OperationCanceledException(token)));
+        var repository = new RoadmapGitRepository((_, ct) => Task.FromException<RoadmapGitCommandResult>(new OperationCanceledException(ct)));
 
         // Act
-        Func<Task> action = async () => _ = await repository.ReadHead("/tmp/repository", cancellation.Token);
-        var exception = await action.ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => _ = await repository.ReadHead("/tmp/repository", cancellation.Token));
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);

@@ -138,10 +138,9 @@ public sealed class ForgejoLabelStoreTests
         }
 
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, null);
-        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await list.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The labels of owner/name span more than 100 pages of 50 items; nothing was read from a partial list.");
@@ -196,10 +195,9 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        Func<Task> update = async () => await store.Update("ci", new RepositoryLabel("ci", "1d76db", string.Empty), TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.Update("ci", new RepositoryLabel("ci", "1d76db", string.Empty), TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await update.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("Forgejo label sync has not read label ci; list the labels before updating one.");
         handler.Requests.ShouldBeEmpty();
     }
@@ -213,10 +211,9 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        Func<Task> create = async () => await store.Create(new RepositoryLabel("ci", "1d76db", string.Empty), TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.Create(new RepositoryLabel("ci", "1d76db", string.Empty), TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await create.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("Forgejo label sync failed with HTTP 422 for label ci. Rerun the sync after fixing the cause.");
     }
 
@@ -231,10 +228,9 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, null);
 
         // Act
-        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await list.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe($"Forgejo label sync failed with HTTP {(int)status}.");
     }
 
@@ -255,10 +251,9 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, null);
 
         // Act
-        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await list.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("Forgejo label sync returned an invalid label response.");
     }
 
@@ -270,10 +265,9 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await list.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("Forgejo label sync request failed.");
     }
 
@@ -286,10 +280,9 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, null, timeProvider);
 
         // Act
-        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await list.ShouldThrow<TimeoutException>();
         exception.Message.ShouldBe("Forgejo label sync timed out after 30 seconds.");
     }
 
@@ -305,10 +298,9 @@ public sealed class ForgejoLabelStoreTests
         using var handler = new TestHttpMessageHandler();
 
         // Act
-        Action create = () => new ForgejoLabelStore(handler, Server, repository, UserAgent, null).Dispose();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new ForgejoLabelStore(handler, Server, repository, UserAgent, null).Dispose());
 
         // Assert
-        var exception = create.ShouldThrow<ArgumentException>();
         exception.ParamName.ShouldBe("repository");
         exception.Message.ShouldBe("The repository must be owner/name, each part of ASCII letters, digits, '-', '.', and '_', and neither part '.' nor '..'. (Parameter 'repository')");
     }
@@ -319,10 +311,7 @@ public sealed class ForgejoLabelStoreTests
         // Arrange
         using var handler = new TestHttpMessageHandler();
 
-        // Act
-        Action create = () => new ForgejoLabelStore(handler, new Uri("http://forge.example"), "owner/name", UserAgent, null).Dispose();
-
-        // Assert
-        create.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new ForgejoLabelStore(handler, new Uri("http://forge.example"), "owner/name", UserAgent, null).Dispose());
     }
 }

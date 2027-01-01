@@ -246,10 +246,9 @@ public sealed class IsolatedGitRepositoryTests
 
         // Act
         await work.Repository.Push(remote, first, "work", ct);
-        Func<Task> replace = async () => await work.Repository.Push(remote, second, "work", ct);
 
         // Assert
-        var replaceException = await replace.ShouldThrow<InvalidOperationException>();
+        var replaceException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await work.Repository.Push(remote, second, "work", ct));
         replaceException.Message.ShouldContain("push", StringComparison.OrdinalIgnoreCase);
         var found = await work.Repository.FindBranch(remote, "work", ct);
         found.ShouldBe(first);
@@ -267,10 +266,9 @@ public sealed class IsolatedGitRepositoryTests
         var start = await work.Repository.Fetch(remote, "trunk", ct);
 
         // Act
-        Func<Task> push = async () => await work.Repository.Push(remote, start, "work", ct);
+        var pushException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await work.Repository.Push(remote, start, "work", ct));
 
         // Assert
-        var pushException = await push.ShouldThrow<InvalidOperationException>();
         var message = pushException.Message;
         message.ShouldStartWith("Git could not push the branch: ", StringComparison.Ordinal);
         message.ShouldContain("declined", StringComparison.Ordinal);
@@ -286,10 +284,9 @@ public sealed class IsolatedGitRepositoryTests
         await using var server = await GitServer.Start("secret", ct, ("a.txt", "a\n"));
 
         // Act
-        Func<Task> fetch = async () => await work.Repository.Fetch(new GitRemote(server.Address, "wrong-token"), "trunk", ct);
+        var fetchException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await work.Repository.Fetch(new GitRemote(server.Address, "wrong-token"), "trunk", ct));
 
         // Assert
-        var fetchException = await fetch.ShouldThrow<InvalidOperationException>();
         var message = fetchException.Message;
         message.ShouldNotContain("wrong-token", StringComparison.Ordinal);
         message.ShouldNotContain("Basic", StringComparison.Ordinal);
@@ -306,10 +303,9 @@ public sealed class IsolatedGitRepositoryTests
         server.RedirectTo = other.Address;
 
         // Act
-        Func<Task> fetch = async () => await work.Repository.Fetch(new GitRemote(server.Address, "secret"), "trunk", ct);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await work.Repository.Fetch(new GitRemote(server.Address, "secret"), "trunk", ct));
 
         // Assert
-        await fetch.ShouldThrow<InvalidOperationException>();
         other.Authorizations.ShouldBeEmpty();
     }
 
@@ -327,10 +323,9 @@ public sealed class IsolatedGitRepositoryTests
         await using var server = await GitServer.Start(null, ct, ("a.txt", "a\n"));
 
         // Act
-        Func<Task> fetch = async () => await work.Repository.Fetch(new GitRemote(server.Address, null), branch, ct);
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await work.Repository.Fetch(new GitRemote(server.Address, null), branch, ct));
 
         // Assert
-        await fetch.ShouldThrow<ArgumentException>();
         server.Authorizations.ShouldBeEmpty();
     }
 
@@ -356,10 +351,7 @@ public sealed class IsolatedGitRepositoryTests
         // Arrange
         using var work = new GitWork();
 
-        // Act
-        Func<Task> diff = async () => await work.Repository.Diff(commit, commit, 100, TestContext.Current.CancellationToken);
-
-        // Assert
-        await diff.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await work.Repository.Diff(commit, commit, 100, TestContext.Current.CancellationToken));
     }
 }

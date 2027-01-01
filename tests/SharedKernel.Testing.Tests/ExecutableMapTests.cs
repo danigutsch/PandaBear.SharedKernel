@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the executable resolver that a test maps by command name.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ExecutableMapTests
 {
     [Fact]
@@ -60,10 +61,9 @@ public sealed class ExecutableMapTests
     {
         // Arrange
         var map = new ExecutableMap(static _ => "/any");
-        Func<object?> find = () => map.Find(command);
 
         // Act
-        var exception = find.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => map.Find(command));
 
         // Assert
         exception.ParamName.ShouldBe("command");

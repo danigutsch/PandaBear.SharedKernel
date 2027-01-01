@@ -33,10 +33,9 @@ public sealed class EncryptedFileReplacementTests
         await File.WriteAllTextAsync(file, "changed by someone else", TestContext.Current.CancellationToken);
 
         // Act
-        var replace = async () => await EncryptedFileReplacement.Replace(file, Encoding.UTF8.GetBytes("old"), "new", TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await EncryptedFileReplacement.Replace(file, Encoding.UTF8.GetBytes("old"), "new", TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await replace.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("The file changed while the operation ran; nothing was written. Run it again.");
         var content = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
         content.ShouldBe("changed by someone else");
@@ -55,7 +54,7 @@ public sealed class EncryptedFileReplacementTests
         await File.WriteAllTextAsync(file, "old", cancellation.Token);
 
         // Act
-        var replace = async () => await EncryptedFileReplacement.Replace(
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await EncryptedFileReplacement.Replace(
             file, "old"u8.ToArray(), "new", TimeSpan.FromSeconds(5), () =>
             {
                 if (competingWriter)
@@ -64,10 +63,9 @@ public sealed class EncryptedFileReplacementTests
                 }
 
                 cancellation.Cancel();
-            }, cancellation.Token);
+            }, cancellation.Token));
 
         // Assert
-        await replace.ShouldThrowAssignableTo<OperationCanceledException>();
         var current = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
         current.ShouldBe(competingWriter ? "writer" : "old");
         Directory.EnumerateFiles(directory.Path).ShouldHaveSingleItem();
@@ -118,7 +116,7 @@ public sealed class EncryptedFileReplacementTests
         var theirs = Path.Combine(directory.Path, "theirs.tmp");
 
         // Act
-        var replace = async () => await EncryptedFileReplacement.Replace(
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await EncryptedFileReplacement.Replace(
             file,
             Encoding.UTF8.GetBytes("old"),
             "new",
@@ -128,10 +126,9 @@ public sealed class EncryptedFileReplacementTests
                 File.WriteAllText(theirs, "theirs");
                 File.Move(theirs, file, overwrite: true);
             },
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         // Assert
-        await replace.ShouldThrow<InvalidOperationException>();
         var content = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
         content.ShouldBe("theirs");
         Directory.EnumerateFiles(directory.Path).ShouldHaveSingleItem();
@@ -146,10 +143,9 @@ public sealed class EncryptedFileReplacementTests
         await File.WriteAllTextAsync(file, "old", TestContext.Current.CancellationToken);
 
         // Act
-        var replace = async () => await EncryptedFileReplacement.Replace(file, Encoding.UTF8.GetBytes("old"), "new", TimeSpan.FromSeconds(5), () => File.WriteAllText(file, "theirs"), TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await EncryptedFileReplacement.Replace(file, Encoding.UTF8.GetBytes("old"), "new", TimeSpan.FromSeconds(5), () => File.WriteAllText(file, "theirs"), TestContext.Current.CancellationToken));
 
         // Assert
-        await replace.ShouldThrow<InvalidOperationException>();
         var content = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
         content.ShouldBe("theirs");
         Directory.EnumerateFiles(directory.Path).ShouldHaveSingleItem();

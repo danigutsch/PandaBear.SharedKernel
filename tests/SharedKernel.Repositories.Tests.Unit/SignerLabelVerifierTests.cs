@@ -90,8 +90,7 @@ public sealed class SignerLabelVerifierTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
-        Func<Task> run = async () => await SignerLabelVerifier.Run("path", pattern: null!, principalGlob: null, output, output, cancellationToken);
-        var exception = await run.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await SignerLabelVerifier.Run("path", pattern: null!, principalGlob: null, output, output, cancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("pattern");

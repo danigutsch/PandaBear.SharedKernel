@@ -31,10 +31,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         LockRuntimeIdentifierRule[] rules = [new(project, ["linux-x64"])];
-        var validate = () => LockAndLabelValidation.ValidateLockRuntimeIdentifiers(rules);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.ValidateLockRuntimeIdentifiers(rules));
 
         // Assert
         failure.Message.ShouldContain("$.lockRuntimeIdentifiers[0].project " + ProjectPathRequirement, StringComparison.Ordinal);
@@ -45,10 +44,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         LockRuntimeIdentifierRule[] rules = [new("src/App/App.csproj", ["linux-x64"]), new("src/App/App.csproj", ["win-x64"])];
-        var validate = () => LockAndLabelValidation.ValidateLockRuntimeIdentifiers(rules);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.ValidateLockRuntimeIdentifiers(rules));
 
         // Assert
         failure.Message.ShouldContain("$.lockRuntimeIdentifiers[1].project repeats a project.", StringComparison.Ordinal);
@@ -63,10 +61,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         LockRuntimeIdentifierRule[] rules = [new("src/App/App.csproj", identifiers)];
-        var validate = () => LockAndLabelValidation.ValidateLockRuntimeIdentifiers(rules);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.ValidateLockRuntimeIdentifiers(rules));
 
         // Assert
         failure.Message.ShouldContain("$.lockRuntimeIdentifiers[0].runtimeIdentifiers must name at least one runtime identifier", StringComparison.Ordinal);
@@ -93,10 +90,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         string[] projects = ["src/Valid/Valid.csproj", project];
-        var validate = () => LockAndLabelValidation.ValidateLockExemptProjects(projects);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.ValidateLockExemptProjects(projects));
 
         // Assert
         failure.Message.ShouldContain("$.lockExemptProjects[1] " + ProjectPathRequirement, StringComparison.Ordinal);
@@ -107,10 +103,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         string[] projects = ["src/A/A.csproj", "src/A/A.csproj"];
-        var validate = () => LockAndLabelValidation.ValidateLockExemptProjects(projects);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.ValidateLockExemptProjects(projects));
 
         // Assert
         failure.Message.ShouldContain("$.lockExemptProjects[1] repeats a project.", StringComparison.Ordinal);
@@ -132,11 +127,8 @@ public sealed class LockAndLabelValidationTests
     [Fact]
     public void At_least_one_label_is_required()
     {
-        // Arrange
-        var validate = () => LockAndLabelValidation.Validate([]);
-
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.Validate([]));
 
         // Assert
         failure.Message.ShouldContain("$.labels must name at least one label.", StringComparison.Ordinal);
@@ -150,10 +142,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         RepositoryLabel[] labels = [new(name, "d73a4a", string.Empty)];
-        var validate = () => LockAndLabelValidation.Validate(labels);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.Validate(labels));
 
         // Assert
         failure.Message.ShouldContain("$.labels[0].name must be 1 to 50 characters", StringComparison.Ordinal);
@@ -164,10 +155,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         RepositoryLabel[] labels = [new(new string('n', 51), "d73a4a", string.Empty)];
-        var validate = () => LockAndLabelValidation.Validate(labels);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.Validate(labels));
 
         // Assert
         failure.Message.ShouldContain("$.labels[0].name must be 1 to 50 characters", StringComparison.Ordinal);
@@ -178,10 +168,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         RepositoryLabel[] labels = [new("Bug", "d73a4a", string.Empty), new("bug", "d73a4a", string.Empty)];
-        var validate = () => LockAndLabelValidation.Validate(labels);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.Validate(labels));
 
         // Assert
         failure.Message.ShouldContain("$.labels[1].name repeats a label name that differs only in case.", StringComparison.Ordinal);
@@ -196,10 +185,9 @@ public sealed class LockAndLabelValidationTests
     {
         // Arrange
         RepositoryLabel[] labels = [new("bug", color, string.Empty)];
-        var validate = () => LockAndLabelValidation.Validate(labels);
 
         // Act
-        var failure = validate.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => LockAndLabelValidation.Validate(labels));
 
         // Assert
         failure.Message.ShouldContain("$.labels[0].color must be six hexadecimal digits without '#'.", StringComparison.Ordinal);

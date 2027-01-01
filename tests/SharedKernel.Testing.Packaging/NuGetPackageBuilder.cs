@@ -45,6 +45,7 @@ public static class NuGetPackageBuilder
     /// <param name="version">Package version written to the nuspec and file name.</param>
     /// <param name="entries">Other package entries by path, such as <c>tools/net10.0/any/DotnetToolSettings.xml</c>.</param>
     /// <returns>The created package path.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="entries"/> is <see langword="null"/>.</exception>
     public static string WriteToolPackage(
         string directory,
         string packageId,

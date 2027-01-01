@@ -4,6 +4,7 @@ using System.Net;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the method-and-path routing HTTP message handler.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class RoutingHttpMessageHandlerTests
 {
     private static readonly Uri BaseAddress = new("https://example.test/");
@@ -110,10 +111,10 @@ public sealed class RoutingHttpMessageHandlerTests
     {
         // Arrange
         using var handler = new RoutingHttpMessageHandler();
-        Action act = () => handler.Map(HttpMethod.Get, path, HttpStatusCode.OK);
+
 
         // Act, Assert
-        act.ShouldThrow<ArgumentException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => handler.Map(HttpMethod.Get, path, HttpStatusCode.OK));
     }
 
     [Fact]
@@ -146,9 +147,8 @@ public sealed class RoutingHttpMessageHandlerTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = async () => await wait;
 
         // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await wait);
     }
 }

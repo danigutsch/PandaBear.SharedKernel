@@ -29,6 +29,7 @@ internal static class SyncthingTestSite
     }
 
     /// <summary>Publishes a real native Compose project through the Aspire AppHost.</summary>
+    /// <exception cref="InvalidOperationException">The AppHost failed to publish the synthetic site.</exception>
     public static async Task Publish(string directory, string yaml, string host, CancellationToken ct, string? sourceDirectory = null)
     {
         Directory.CreateDirectory(directory);

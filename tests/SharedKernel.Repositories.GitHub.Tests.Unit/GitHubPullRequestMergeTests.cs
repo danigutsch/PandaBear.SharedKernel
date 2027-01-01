@@ -62,10 +62,9 @@ public sealed class GitHubPullRequestMergeTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> mark = async () => await store.MarkReady(Number, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.MarkReady(Number, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await mark.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe($"GitHub pull requests: GitHub did not make pull request {Number} of owner/name ready for review. The token may lack the permission to change pull requests.");
     }
 
@@ -203,10 +202,9 @@ public sealed class GitHubPullRequestMergeTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> merge = async () => await store.Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await merge.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain($"HTTP {(int)status}", StringComparison.Ordinal);
     }
 

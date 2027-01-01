@@ -24,6 +24,8 @@ public sealed class ScenarioValue<T>
     /// </summary>
     /// <param name="name">The value name used in failure messages.</param>
     /// <returns>The configured value.</returns>
+    /// <exception cref="ArgumentException"><paramref name="name"/> is null, empty or whitespace.</exception>
+    /// <exception cref="InvalidOperationException">The value was read before setup or was set to <see langword="null"/>.</exception>
     public T Get(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

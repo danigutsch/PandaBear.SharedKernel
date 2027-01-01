@@ -18,10 +18,29 @@ internal static class AnalyzerPolicyTestRepository
         """;
 
     /// <summary>Creates a Git repository with the analyzer policy that holds and stages the files.</summary>
-    public static async Task<TemporaryGitRepository> Create(params (string Path, string Content)[] files) =>
+    public static async Task<TemporaryGitRepository> Create(params (string Path, string Content)[] files) => await CreateWithPolicy(Policy, files);
+
+    /// <summary>Creates a Git repository that protects every rule with the prefix <c>SK</c>.</summary>
+    /// <param name="exceptions">The JSON objects of the exceptions.</param>
+    /// <param name="files">The files.</param>
+    public static async Task<TemporaryGitRepository> CreateProtectingFamily(string exceptions, params (string Path, string Content)[] files) =>
+        await CreateWithPolicy(
+            $$"""
+            {
+              "version": 1,
+              "analyzerPolicy": {
+                "protectedRules": ["SK*"],
+                "sources": ["src/*.cs"],
+                "exceptions": [{{exceptions}}]
+              }
+            }
+            """,
+            files);
+
+    private static async Task<TemporaryGitRepository> CreateWithPolicy(string policy, (string Path, string Content)[] files) =>
         await ReferenceTestRepository.Create(
             files.ToDictionary(static file => file.Path, static file => file.Content, StringComparer.Ordinal),
-            Policy,
+            policy,
             TestContext.Current.CancellationToken);
 
     /// <summary>Runs <c>verify-analyzer-policy</c> against the repository.</summary>

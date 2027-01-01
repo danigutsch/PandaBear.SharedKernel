@@ -72,10 +72,9 @@ public sealed class PrerenderedComponentStateTests
     {
         // Arrange
         var html = PrerenderedComponentState.ServerStateMarker + new string('A', 100) + "-->";
-        var atLimit = () => PrerenderedComponentState.ShouldKeepServerStateBelow(html, 100);
 
         // Act
-        var failure = atLimit.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => PrerenderedComponentState.ShouldKeepServerStateBelow(html, 100));
 
         // Assert
         failure.Message.ShouldContain("100 bytes, which is not below the limit of 100 bytes", StringComparison.Ordinal);

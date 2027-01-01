@@ -12,10 +12,10 @@ internal static class PowerShellScripts
         """;
 
     /// <summary>Writes a script that prints the branch it takes, the number of true platform flags and its <c>Value</c> argument.</summary>
-    public static async Task<string> WriteReport(TemporaryDirectory directory, CancellationToken cancellationToken)
+    public static async Task<string> WriteReport(TemporaryDirectory directory, CancellationToken ct)
     {
         var script = Path.Combine(directory.Path, "report.ps1");
-        await File.WriteAllTextAsync(script, ReportScript, cancellationToken);
+        await File.WriteAllTextAsync(script, ReportScript, ct);
         return script;
     }
 
@@ -25,10 +25,10 @@ internal static class PowerShellScripts
         string script,
         string[] arguments,
         TemporaryDirectory directory,
-        CancellationToken cancellationToken) =>
+        CancellationToken ct) =>
         await TestProcess.Run(
             PowerShell.Executable,
             directory.Path,
             PowerShell.CreateScriptArguments(platform, script, arguments),
-            cancellationToken);
+            ct);
 }

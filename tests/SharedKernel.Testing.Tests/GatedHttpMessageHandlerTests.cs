@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the gated HTTP message handler.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class GatedHttpMessageHandlerTests
 {
     private static readonly Uri BaseAddress = new("https://example.test/");
@@ -63,10 +64,9 @@ public sealed class GatedHttpMessageHandlerTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = async () => await send;
 
         // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await send);
         handler.PendingCount.ShouldBe(0);
         inner.Requests.ShouldBeEmpty();
     }
@@ -102,10 +102,9 @@ public sealed class GatedHttpMessageHandlerTests
 
         // Act
         handler.Dispose();
-        Func<Task> act = async () => await send;
 
         // Assert
-        await act.ShouldThrow<ObjectDisposedException>();
+        await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () => await send);
     }
 
     [Fact]
@@ -217,8 +216,7 @@ public sealed class GatedHttpMessageHandlerTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = async () => await send;
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await send);
         await handler.Cancelled.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
         // Assert

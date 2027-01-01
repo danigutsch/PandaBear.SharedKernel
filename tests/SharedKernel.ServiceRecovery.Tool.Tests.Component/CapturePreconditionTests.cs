@@ -17,10 +17,8 @@ public sealed class CapturePreconditionTests
         var output = Path.Join(scenario.Root, "untouched.age");
         var tools = new ProcessAgeTool(scenario, Path.Join(scenario.Root, "age"), Path.Join(scenario.Root, "age-keygen"));
 
-        Func<Task> capture = async () => await RecoveryCapture.Capture(instance, tools, output, "unresolved", false, TestContext.Current.CancellationToken);
-
         // Act
-        var refusal = await capture.ShouldThrow<RecoveryException>();
+        var refusal = await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await RecoveryCapture.Capture(instance, tools, output, "unresolved", false, TestContext.Current.CancellationToken));
 
         // Assert
         refusal.Message.ShouldContain("original running writer", StringComparison.Ordinal);
@@ -47,10 +45,9 @@ public sealed class CapturePreconditionTests
         var tools = new ProcessAgeTool(scenario, Path.Join(scenario.Root, "age"), Path.Join(scenario.Root, "age-keygen"));
 
         // Act
-        Func<Task> capture = async () => await RecoveryCapture.Capture(instance, tools, path, "", false, ct);
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await RecoveryCapture.Capture(instance, tools, path, "", false, ct));
 
         // Assert
-        await capture.ShouldThrow<IOException>();
         if (shape == "existing-file")
         {
             var content = await File.ReadAllTextAsync(path, ct);
@@ -69,10 +66,8 @@ public sealed class CapturePreconditionTests
         await File.WriteAllTextAsync(path, "sealed archive", ct);
         var journal = new CaptureJournal(instance, path, true, Guid.NewGuid().ToString("N"), await RecoveryFence.Digest(path, ct));
 
-        Func<Task> publish = async () => await journal.Publish(ct);
-
         // Act
-        var refusal = await publish.ShouldThrow<RecoveryException>();
+        var refusal = await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await journal.Publish(ct));
 
         // Assert
         refusal.Message.ShouldContain("resumed", StringComparison.Ordinal);

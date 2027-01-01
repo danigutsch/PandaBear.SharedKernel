@@ -36,10 +36,9 @@ public sealed class BoundedProcessRunnerTransferTests
         var runner = new BoundedProcessRunner(TimeSpan.FromSeconds(2));
 
         // Act
-        Func<Task> run = async () => await runner.RunToStreams(command, new byte[2 * 1024 * 1024], Stream.Null, 32, Stream.Null, 32, ct);
+        await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await runner.RunToStreams(command, new byte[2 * 1024 * 1024], Stream.Null, 32, Stream.Null, 32, ct));
 
         // Assert
-        await run.ShouldThrow<TimeoutException>();
         var stopped = await LinuxProcessState.WaitUntilStopped(ProcessIdFile.Read(pidFile), TimeSpan.FromSeconds(10), ct);
         stopped.ShouldBeTrue();
     }
@@ -76,10 +75,9 @@ public sealed class BoundedProcessRunnerTransferTests
         var startInfo = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(pidFile)}; printf 'ready'; exec sleep 600");
 
         // Act
-        Func<Task> wait = async () => await new BoundedProcessRunner().RunToStreams(startInfo, output, 1024, error, 1024, deadline.Token);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await new BoundedProcessRunner().RunToStreams(startInfo, output, 1024, error, 1024, deadline.Token));
 
         // Assert
-        var failure = await wait.ShouldThrow<IOException>();
         failure.Message.ShouldBe("The test output destination failed.");
         var stopped = await LinuxProcessState.WaitUntilStopped(
             ProcessIdFile.Read(pidFile), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -101,10 +99,9 @@ public sealed class BoundedProcessRunnerTransferTests
         startInfo.RedirectStandardInput = true;
 
         // Act
-        Func<Task> wait = async () => await new BoundedProcessRunner().RunToStreams(startInfo, output, 1024, error, 1024, cancellation.Token);
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await new BoundedProcessRunner().RunToStreams(startInfo, output, 1024, error, 1024, cancellation.Token));
 
         // Assert
-        var exception = await wait.ShouldThrowAssignableTo<OperationCanceledException>();
         exception.CancellationToken.ShouldBe(cancellation.Token);
         output.ToArray().ShouldBe(new byte[] { (byte)'A' });
         var stopped = await LinuxProcessState.WaitUntilStopped(

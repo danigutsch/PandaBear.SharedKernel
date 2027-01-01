@@ -66,6 +66,8 @@ public static class DotNetCli
     /// <param name="workingDirectory">The working directory used for the command.</param>
     /// <param name="arguments">The arguments passed to dotnet.</param>
     /// <returns>The combined standard output and error text.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="arguments"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The command did not start or returned an error.</exception>
     public static async Task<string> Run(string workingDirectory, params string[] arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);

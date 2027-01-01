@@ -7,6 +7,7 @@ using SharedKernel.Testing.Logging;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the edge cases of the shared stream, executable, logger and content doubles.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class SharedTestDoubleRegressionTests
 {
     [Fact]
@@ -15,10 +16,9 @@ public sealed class SharedTestDoubleRegressionTests
         // Arrange
         var stream = new BlockingReadStream();
         await stream.DisposeAsync();
-        Func<Task> read = async () => await stream.ReadExactlyAsync(new byte[1].AsMemory(), TestContext.Current.CancellationToken);
 
         // Act, Assert
-        await read.ShouldThrow<ObjectDisposedException>();
+        await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () => await stream.ReadExactlyAsync(new byte[1].AsMemory(), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -26,10 +26,9 @@ public sealed class SharedTestDoubleRegressionTests
     {
         // Arrange
         using var stream = new BlockingReadStream(static () => throw new InvalidOperationException("callback"));
-        Func<Task> read = async () => await stream.ReadExactlyAsync(new byte[1].AsMemory(), TestContext.Current.CancellationToken);
 
         // Act
-        await read.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await stream.ReadExactlyAsync(new byte[1].AsMemory(), TestContext.Current.CancellationToken));
 
         // Assert
         stream.ReadStarted.IsCompletedSuccessfully.ShouldBeTrue();
@@ -93,10 +92,8 @@ public sealed class SharedTestDoubleRegressionTests
         var script = Path.Join(directory.Path, "occupied");
         Directory.CreateDirectory(script);
 
-        Action write = () => FakeExecutable.WriteScript(script, "exit 0\n");
-
         // Act
-        var exception = write.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => FakeExecutable.WriteScript(script, "exit 0\n"));
 
         // Assert
         exception.Message.ShouldContain(script, StringComparison.Ordinal);
@@ -112,10 +109,8 @@ public sealed class SharedTestDoubleRegressionTests
         Directory.CreateDirectory(script);
         var bodyLargerThanAPipe = new string('#', 1024 * 1024) + "\n";
 
-        Action write = () => FakeExecutable.WriteScript(script, bodyLargerThanAPipe);
-
         // Act
-        var exception = write.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => FakeExecutable.WriteScript(script, bodyLargerThanAPipe));
 
         // Assert
         exception.Message.ShouldContain(script, StringComparison.Ordinal);

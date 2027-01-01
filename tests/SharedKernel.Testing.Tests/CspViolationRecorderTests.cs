@@ -4,6 +4,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Exercises CSP observation against an enforced policy in Chromium.</summary>
+[TestScope(TestScope.System)]
 public sealed class CspViolationRecorderTests(ChromiumPageFixture chromium) : IClassFixture<ChromiumPageFixture>
 {
     [ChromiumFact]

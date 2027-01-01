@@ -4,6 +4,7 @@ using System.Net;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the delegate-backed HTTP message handler and the tracking stream content.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class DelegateHttpMessageHandlerTests
 {
     [Fact]
@@ -25,9 +26,9 @@ public sealed class DelegateHttpMessageHandlerTests
     {
         // Arrange
         CancellationToken observed = default;
-        using var handler = new DelegateHttpMessageHandler((_, token) =>
+        using var handler = new DelegateHttpMessageHandler((_, ct) =>
         {
-            observed = token;
+            observed = ct;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         });
         using var invoker = new HttpMessageInvoker(handler, disposeHandler: false);

@@ -12,15 +12,15 @@ internal sealed class SecurityScannerTestProcess(int exitCode, string? report)
 
     /// <summary>Records <paramref name="startInfo"/>, throws if cancelled, writes the report to the <c>--report-path</c> argument when one was given, and returns the exit code.</summary>
     /// <param name="startInfo">The scanner process start info.</param>
-    /// <param name="cancellationToken">The token checked before the fake run.</param>
-    public async Task<int> Run(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    /// <param name="ct">The token checked before the fake run.</param>
+    public async Task<int> Run(ProcessStartInfo startInfo, CancellationToken ct)
     {
         StartInfo = startInfo;
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         if (report is not null)
         {
             var index = startInfo.ArgumentList.IndexOf("--report-path");
-            await File.WriteAllTextAsync(startInfo.ArgumentList[index + 1], report, cancellationToken);
+            await File.WriteAllTextAsync(startInfo.ArgumentList[index + 1], report, ct);
         }
 
         return exitCode;

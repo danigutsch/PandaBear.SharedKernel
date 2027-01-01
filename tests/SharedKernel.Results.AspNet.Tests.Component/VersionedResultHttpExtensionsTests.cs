@@ -30,10 +30,9 @@ public sealed class VersionedResultHttpExtensionsTests
     {
         // Arrange
         var http = Result.Ok(new VersionedResultTestSupport.Row("a", 3)).ToHttpResult(row => row.Version);
-        Func<Task> execute = async () => await http.ExecuteAsync(null!);
 
         // Act
-        var exception = await execute.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await http.ExecuteAsync(null!));
 
         // Assert
         exception.ParamName.ShouldBe("httpContext");

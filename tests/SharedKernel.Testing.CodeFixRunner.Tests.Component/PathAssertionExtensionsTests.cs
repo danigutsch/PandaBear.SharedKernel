@@ -76,11 +76,8 @@ public sealed class PathAssertionExtensionsTests
     [Fact]
     public void An_empty_path_is_an_argument_error_even_for_an_absence_assertion()
     {
-        // Arrange
-        Action action = () => string.Empty.ShouldNotExistAsFile();
-
         // Act
-        var exception = action.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => string.Empty.ShouldNotExistAsFile());
 
         // Assert
         exception.ParamName.ShouldBe("path");

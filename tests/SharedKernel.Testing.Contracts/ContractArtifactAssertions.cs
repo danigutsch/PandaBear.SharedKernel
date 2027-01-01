@@ -11,6 +11,8 @@ public static class ContractArtifactAssertions
     /// <typeparam name="TContract">The contract artifact type.</typeparam>
     /// <param name="canonicalContract">The canonical artifact.</param>
     /// <param name="generatedContract">The generated artifact.</param>
+    /// <exception cref="ArgumentNullException">An artifact is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The artifacts differ.</exception>
     public static void MatchesGeneratedArtifact<TContract>(TContract canonicalContract, TContract generatedContract)
     {
         ArgumentNullException.ThrowIfNull(canonicalContract);

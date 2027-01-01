@@ -233,10 +233,9 @@ public sealed class SarifReportTests
         using var stream = new MemoryStream(bytes);
 
         // Act
-        Func<Task> read = async () => await SarifReport.Read(stream, bytes.Length - 1, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await SarifReport.Read(stream, bytes.Length - 1, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await read.ShouldThrow<InvalidDataException>();
         exception.Message.ShouldContain("larger than", StringComparison.Ordinal);
     }
 
@@ -263,10 +262,9 @@ public sealed class SarifReportTests
         using var stream = new MemoryStream();
 
         // Act
-        Func<Task> read = async () => await SarifReport.Read(stream, maxBytes, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await SarifReport.Read(stream, maxBytes, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await read.ShouldThrow<ArgumentOutOfRangeException>();
         exception.ParamName.ShouldBe("maxBytes");
     }
 

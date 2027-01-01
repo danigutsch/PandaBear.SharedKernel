@@ -7,13 +7,13 @@ internal static class RoadmapAutomationTestSetup
     /// <param name="workspace">The workspace the plan is applied to.</param>
     /// <param name="plan">The plan whose digest is applied for <c>owner/repository</c>.</param>
     /// <param name="snapshot">The GitHub issues returned by the scripted snapshot.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <param name="head">The commit SHA the fake Git repository reports as HEAD.</param>
     public static async Task ApplyPlan(
         TemporaryRepoConfigWorkspace workspace,
         RoadmapAutomationPlan plan,
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot,
-        CancellationToken cancellationToken,
+        CancellationToken ct,
         string head = RoadmapAutomationTestPlan.BaseSha)
     {
         ArgumentNullException.ThrowIfNull(workspace);
@@ -27,7 +27,7 @@ internal static class RoadmapAutomationTestSetup
             workspace.RootPath,
             connection,
             RoadmapAutomationTestGit.Create(head: head));
-        await service.ApplyPlan(plan.PlanDigest, "owner/repository", cancellationToken);
+        await service.ApplyPlan(plan.PlanDigest, "owner/repository", ct);
     }
 
     /// <summary>Initializes the workspace's repo config and writes a reconciliation file for <c>owner/repository</c> that marks issue 100 as needing a human, then adds an imported open item.</summary>
@@ -78,11 +78,11 @@ internal static class RoadmapAutomationTestSetup
     /// <summary>Creates the automation plan for run 42 of <c>owner/repository</c> from a scripted snapshot.</summary>
     /// <param name="workspace">The workspace the plan is created for.</param>
     /// <param name="snapshot">The GitHub issues returned by the scripted snapshot.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     public static async Task<RoadmapAutomationPlan> CreatePlan(
         TemporaryRepoConfigWorkspace workspace,
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -94,7 +94,7 @@ internal static class RoadmapAutomationTestSetup
             workspace.RootPath,
             connection,
             RoadmapAutomationTestGit.Create());
-        return await service.CreatePlan(42, "owner/repository", cancellationToken);
+        return await service.CreatePlan(42, "owner/repository", ct);
     }
 
     /// <summary>Configures the workspace, creates and applies a plan, refreshes the reconciliation, and seals the result against a Git status.</summary>
@@ -102,14 +102,14 @@ internal static class RoadmapAutomationTestSetup
     /// <param name="snapshot">The GitHub issues returned by every scripted snapshot.</param>
     /// <param name="status">The Git status bytes the sealing step reads.</param>
     /// <param name="artifactDigest">The digest of the artifact bound into the seal.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <param name="configure">An optional action that changes the workspace after <see cref="Configure"/> and before the plan is created.</param>
     public static async Task<(RoadmapAutomationPlan Plan, RoadmapAutomationResultSeal Seal)> CreateSealedResult(
         TemporaryRepoConfigWorkspace workspace,
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot,
         byte[] status,
         string artifactDigest,
-        CancellationToken cancellationToken,
+        CancellationToken ct,
         Action<TemporaryRepoConfigWorkspace>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
@@ -117,9 +117,9 @@ internal static class RoadmapAutomationTestSetup
         ArgumentNullException.ThrowIfNull(status);
         Configure(workspace);
         configure?.Invoke(workspace);
-        var plan = await CreatePlan(workspace, snapshot, cancellationToken);
-        await ApplyPlan(workspace, plan, snapshot, cancellationToken);
-        await RefreshReconciliation(workspace, snapshot, cancellationToken);
+        var plan = await CreatePlan(workspace, snapshot, ct);
+        await ApplyPlan(workspace, plan, snapshot, ct);
+        await RefreshReconciliation(workspace, snapshot, ct);
         using var handler = new TestHttpMessageHandler();
         GitHubRoadmapSnapshotTestOperations.Enqueue(handler, snapshot);
         using var httpClient = new HttpClient(handler);
@@ -128,19 +128,19 @@ internal static class RoadmapAutomationTestSetup
             workspace.RootPath,
             connection,
             RoadmapAutomationTestGit.Create(status));
-        var seal = await service.SealResult(plan.PlanDigest, artifactDigest, "owner/repository", cancellationToken);
+        var seal = await service.SealResult(plan.PlanDigest, artifactDigest, "owner/repository", ct);
         return (plan, seal);
     }
 
     /// <summary>Re-applies the GitHub roadmap reconciler to the workspace using a scripted snapshot at <paramref name="head"/>.</summary>
     /// <param name="workspace">The workspace whose reconciliation is rewritten.</param>
     /// <param name="snapshot">The GitHub issues returned by the scripted snapshot.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <param name="head">The commit SHA the scripted snapshot reports.</param>
     public static async Task RefreshReconciliation(
         TemporaryRepoConfigWorkspace workspace,
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot,
-        CancellationToken cancellationToken,
+        CancellationToken ct,
         string head = RoadmapAutomationTestPlan.BaseSha)
     {
         ArgumentNullException.ThrowIfNull(workspace);
@@ -150,6 +150,6 @@ internal static class RoadmapAutomationTestSetup
         using var httpClient = new HttpClient(handler);
         using var connection = new GitHubConnection(httpClient);
         var reconciler = new GitHubRoadmapReconciler(RoadmapProject.Load(workspace.RootPath), connection);
-        _ = await reconciler.Apply(cancellationToken);
+        _ = await reconciler.Apply(ct);
     }
 }

@@ -153,9 +153,9 @@ public sealed class IntegrationEventSuffixAnalyzerTests
         var diagnostics = await IntegrationEventSuffixScenario.GetDiagnostics(IntegrationEventSuffixScenario.CreateCompilation(source, ReportDiagnostic.Default));
 
         // Assert
-        rule.IsEnabledByDefault.ShouldBeFalse();
+        rule.IsEnabledByDefault.ShouldBeTrue();
         rule.DefaultSeverity.ShouldBe(DiagnosticSeverity.Warning);
         rule.HelpLinkUri.ShouldEndWith("/SharedKernel.Style.Analyzers/README.md#skstyle022", StringComparison.Ordinal);
-        diagnostics.ShouldBeEmpty();
+        diagnostics.ShouldHaveSingleItem();
     }
 }

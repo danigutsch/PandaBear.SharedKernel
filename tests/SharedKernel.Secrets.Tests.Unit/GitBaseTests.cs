@@ -37,10 +37,9 @@ public sealed class GitBaseTests
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
 
         // Act
-        Func<Task> open = async () => await GitBase.Open(FakeGitPrograms.Create(git.Path), directory.Path, "main", TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await GitBase.Open(FakeGitPrograms.Create(git.Path), directory.Path, "main", TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await open.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("git could not run: The process wrote more output than the limit allows.");
         var stopped = await LinuxProcessState.WaitUntilStopped(git.ProcessId(), StopLimit, TestContext.Current.CancellationToken);
         stopped.ShouldBeTrue();
@@ -54,10 +53,9 @@ public sealed class GitBaseTests
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec /bin/sleep 600");
 
         // Act
-        Func<Task> open = async () => await GitBase.Open(FakeGitPrograms.Create(git.Path), directory.Path, "main", TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await GitBase.Open(FakeGitPrograms.Create(git.Path), directory.Path, "main", TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await open.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("git could not run: git did not finish within 0.5 seconds.");
         var stopped = await LinuxProcessState.WaitUntilStopped(git.ProcessId(), StopLimit, TestContext.Current.CancellationToken);
         stopped.ShouldBeTrue();

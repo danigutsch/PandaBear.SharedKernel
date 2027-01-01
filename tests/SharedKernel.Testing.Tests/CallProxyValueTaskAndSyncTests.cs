@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the proxy for methods that return a value task and for synchronous methods.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class CallProxyValueTaskAndSyncTests
 {
     [Fact]
@@ -60,10 +61,9 @@ public sealed class CallProxyValueTaskAndSyncTests
         var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Thrice.Before(_ => throw new InvalidOperationException("blocked")));
 
         // Act
-        Func<Task> act = async () => await proxy.Thrice(1);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await proxy.Thrice(1));
 
         // Assert
-        var failure = await act.ShouldThrow<InvalidOperationException>();
         failure.Message.ShouldBe("blocked");
         inner.Calls.ShouldBeEmpty();
     }

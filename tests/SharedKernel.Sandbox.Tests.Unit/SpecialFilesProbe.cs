@@ -14,9 +14,9 @@ internal static class SpecialFilesProbe
     public static bool CanCreateFifo => !OperatingSystem.IsWindows() && File.Exists(Mkfifo);
 
     /// <summary>Creates a FIFO at <paramref name="path"/> and waits for <c>mkfifo</c> to finish.</summary>
-    public static async Task CreateFifo(string path, CancellationToken cancellationToken)
+    public static async Task CreateFifo(string path, CancellationToken ct)
     {
         using var process = Process.Start(new ProcessStartInfo(Mkfifo) { ArgumentList = { path }, UseShellExecute = false }) ?? throw new InvalidOperationException("mkfifo did not start.");
-        await process.WaitForExitAsync(cancellationToken);
+        await process.WaitForExitAsync(ct);
     }
 }

@@ -4,6 +4,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests that a browser test starts an application of its own by default and exposes the application's services.</summary>
+[TestScope(TestScope.System)]
 public sealed class KestrelPageTestOwnHostTests : OwnHostPageTest
 {
     [ChromiumFact]

@@ -16,8 +16,7 @@ public sealed class InMemoryObjectStoreFailureTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        Func<Task> first = async () => await store.Delete("media/a.jpg", ct).AsTask();
-        var thrown = await first.ShouldThrow<IOException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await store.Delete("media/a.jpg", ct).AsTask());
         await store.Delete("media/a.jpg", ct);
 
         // Assert
@@ -39,10 +38,9 @@ public sealed class InMemoryObjectStoreFailureTests
 
         // Act
         await store.Delete("media/a.jpg", ct);
-        Func<Task> scoped = async () => await store.Delete("media/b.jpg", ct).AsTask();
 
         // Assert
-        await scoped.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await store.Delete("media/b.jpg", ct).AsTask());
         store.ObjectKeys.ShouldBe(["media/b.jpg"]);
     }
 
@@ -77,10 +75,9 @@ public sealed class InMemoryObjectStoreFailureTests
         using var content = new MemoryStream([1, 2]);
 
         // Act
-        Func<Task> act = async () => await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<IOException>();
         content.Position.ShouldBe(0);
         store.ObjectKeys.ShouldBeEmpty();
         store.Puts.ShouldBeEmpty();

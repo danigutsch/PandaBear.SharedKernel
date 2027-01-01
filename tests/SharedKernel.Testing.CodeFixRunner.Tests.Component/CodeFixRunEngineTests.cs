@@ -26,14 +26,13 @@ public sealed class CodeFixRunEngineTests : IDisposable
             .AddDocument(helperId, "SampleTestsHelpers.cs", SourceText.From("internal class Helper;"));
 
         // Act
-        Func<Task> apply = async () => await CodeFixFileChanges.Apply(before, after, async (_, path, _, token) =>
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await CodeFixFileChanges.Apply(before, after, async (_, path, _, ct) =>
         {
             path.ShouldExistAsFile();
             await cancellation.CancelAsync();
-            token.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             return null;
-        }, cancellation.Token);
-        var exception = await apply.ShouldThrow<OperationCanceledException>();
+        }, cancellation.Token));
         var projectAfterCancellation = await File.ReadAllTextAsync(projectPath, ct);
         var sourceAfterCancellation = await File.ReadAllTextAsync(sourcePath, ct);
 
@@ -201,7 +200,7 @@ public sealed class CodeFixRunEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task Run_ignores_SKTEST017_without_editorconfig_severity()
+    public async Task Run_ignores_SKTEST017_that_the_project_turns_off()
     {
         // Arrange
         var (projectPath, sourcePath) = await CodeFixRunnerTestProject.Write(
@@ -209,6 +208,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
             CodeFixRunnerTestProject.UserMessageOverloadSourceFile,
             TestContext.Current.CancellationToken);
         CodeFixRunnerTestProject.PinRepositorySdk(projectDirectory.Path);
+        await File.WriteAllTextAsync(
+            Path.Combine(projectDirectory.Path, ".editorconfig"),
+            "root = true\n\n[*.cs]\ndotnet_diagnostic.SKTEST017.severity = none\n",
+            TestContext.Current.CancellationToken);
         var options = new CodeFixRunnerOptions(projectPath, "SKTEST017");
         using var error = new InvariantStringWriter();
 
@@ -260,9 +263,9 @@ public sealed class CodeFixRunEngineTests : IDisposable
         using var error = new InvariantStringWriter();
 
         // Act
-        // Assert
         var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(async () => await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken)));
 
+        // Assert
         exception.Message.ShouldContain("Expected a .csproj, .sln, or .slnx path.", StringComparison.Ordinal);
     }
 

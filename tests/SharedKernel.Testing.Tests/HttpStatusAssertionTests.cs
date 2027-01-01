@@ -5,6 +5,7 @@ using Xunit.Sdk;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the status assertions for success responses and the failure messages that quote the body.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class HttpStatusAssertionTests
 {
     [Fact]
@@ -31,10 +32,9 @@ public sealed class HttpStatusAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.NotFound, """{"detail":"missing"}""");
-        Func<Task> assertion = async () => await response.ShouldBeOk(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("""Expected HTTP status 200 (OK) but was 404 (NotFound). Body: {"detail":"missing"}""");
@@ -47,10 +47,9 @@ public sealed class HttpStatusAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Empty(status);
-        Func<Task> assertion = async () => await response.ShouldBeAccepted(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeAccepted(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe(message);
@@ -61,10 +60,9 @@ public sealed class HttpStatusAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.InternalServerError, new string('x', 500), "text/plain");
-        Func<Task> assertion = async () => await response.ShouldBeOk(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe(
@@ -76,10 +74,9 @@ public sealed class HttpStatusAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.BadRequest, "first\r\nsecond\tthird", "text/plain");
-        Func<Task> assertion = async () => await response.ShouldBeOk(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected HTTP status 200 (OK) but was 400 (BadRequest). Body: first  second third");
@@ -90,10 +87,9 @@ public sealed class HttpStatusAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Bytes(HttpStatusCode.BadGateway, [1, 2, 3, 4, 5], "application/octet-stream");
-        Func<Task> assertion = async () => await response.ShouldBeOk(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected HTTP status 200 (OK) but was 502 (BadGateway). Body: <5 bytes of application/octet-stream>");
@@ -104,10 +100,9 @@ public sealed class HttpStatusAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.NotFound, """{"detail":"missing"}""");
-        Func<Task> assertion = async () => await response.ShouldBeOk(SuccessResponses.Token);
 
         // Act
-        await assertion.ShouldThrow<XunitException>();
+        await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk(SuccessResponses.Token));
         var body = await response.Content.ReadAsStringAsync(SuccessResponses.Token);
 
         // Assert

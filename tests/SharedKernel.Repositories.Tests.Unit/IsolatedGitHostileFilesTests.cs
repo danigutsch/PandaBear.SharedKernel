@@ -16,10 +16,9 @@ public sealed class IsolatedGitHostileFilesTests
         using var work = new GitWork();
         var start = await work.Start(ct, ("tests/a.txt", "a\n"));
         await work.Shell(script, ct);
-        Func<Task> commit = async () => await work.Commit(start, ct, static path => !path.StartsWith("tests/", StringComparison.Ordinal));
 
         // Act
-        var exception = await commit.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await work.Commit(start, ct, static path => !path.StartsWith("tests/", StringComparison.Ordinal)));
 
         // Assert
         exception.Message.ShouldContain("UTF-8", StringComparison.Ordinal);
@@ -37,10 +36,9 @@ public sealed class IsolatedGitHostileFilesTests
         var start = await work.Repository.Fetch(new GitRemote(server.Address, null), "trunk", ct);
         await work.Repository.Switch(work.Files, null, start, ct);
         await work.Shell("rm x*", ct);
-        Func<Task> commit = async () => await work.Commit(start, ct);
 
         // Act
-        var exception = await commit.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await work.Commit(start, ct));
 
         // Assert
         exception.Message.ShouldContain("UTF-8", StringComparison.Ordinal);
@@ -100,10 +98,9 @@ public sealed class IsolatedGitHostileFilesTests
         var start = await work.Start(ct, ("a.txt", "a\n"), ("tests/one.txt", "1\n"));
         work.Write("tests/new.txt", "new\n");
         await work.Shell("chmod 555 tests", ct);
-        Func<Task> commit = async () => await work.Commit(start, ct, static path => path == "a.txt");
 
         // Act
-        var exception = await commit.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await work.Commit(start, ct, static path => path == "a.txt"));
 
         // Assert
         exception.Message.ShouldContain("tests/new.txt", StringComparison.Ordinal);
@@ -162,10 +159,9 @@ public sealed class IsolatedGitHostileFilesTests
         using var variable = new EnvironmentVariableScope("HOME", home.Path);
         using var work = new GitWork();
         await using var server = await GitServer.Start("secret", ct, ("a.txt", "a\n"));
-        Func<Task> fetch = async () => await work.Repository.Fetch(new GitRemote(server.Address, null), "trunk", ct);
 
         // Act
-        await fetch.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await work.Repository.Fetch(new GitRemote(server.Address, null), "trunk", ct));
 
         // Assert
         server.Authorizations.ShouldAllSatisfy(static header => header.ShouldBeNull());

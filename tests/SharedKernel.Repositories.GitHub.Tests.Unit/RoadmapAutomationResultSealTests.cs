@@ -85,10 +85,9 @@ public sealed class RoadmapAutomationResultSealTests
             new string('d', 64),
             pathCount: 1,
             hasChanges: true);
-        Action action = () => seal.Write(path);
 
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => seal.Write(path));
         var content = File.ReadAllText(path);
 
         // Assert

@@ -6,12 +6,12 @@ namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 internal static class RecoveryCli
 {
     /// <summary>Parses and invokes the command line, capturing the exit code and both output streams.</summary>
-    public static async Task<CommandRun> Run(string[] arguments, CancellationToken cancellationToken)
+    public static async Task<CommandRun> Run(string[] arguments, CancellationToken ct)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         var parsed = RecoveryCommand.Create().Parse(arguments);
-        var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error }, cancellationToken);
+        var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error }, ct);
         return new CommandRun(exit, output.ToString(), error.ToString());
     }
 }

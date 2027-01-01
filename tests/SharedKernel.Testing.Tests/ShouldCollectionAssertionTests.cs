@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the collection equivalence assertion of the Should helpers.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ShouldCollectionAssertionTests
 {
     [Fact]
@@ -21,10 +22,9 @@ public sealed class ShouldCollectionAssertionTests
     {
         // Arrange
         string[] actual = ["first"];
-        Action assertion = () => actual.ShouldBeEquivalentTo("first", "first");
 
         // Act
-        var exception = assertion.ShouldThrow<Xunit.Sdk.EquivalentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.EquivalentException>(() => actual.ShouldBeEquivalentTo("first", "first"));
 
         // Assert
         exception.Message.ShouldNotBeEmpty();

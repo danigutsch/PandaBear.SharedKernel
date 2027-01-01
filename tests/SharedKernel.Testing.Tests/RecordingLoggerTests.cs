@@ -4,6 +4,7 @@ using SharedKernel.Testing.Logging;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the shared recording and throwing loggers.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class RecordingLoggerTests
 {
     [Fact]

@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
+using SharedKernel.Testing.Roslyn;
 
 namespace SharedKernel.Style.Analyzers.Tests.Unit;
 
@@ -35,7 +36,7 @@ public sealed class UnboundedIoAnalyzerTests
                 public object? Execute(string path, StreamReader reader, CancellationToken ct) => {{expression}};
             }
             """;
-        var compilation = AnalyzerTestHarness.CreateCompilation(source, assemblyName: "Production");
+        var compilation = AnalyzerTestHarness.CreateCompilation(source, assemblyName: "Production").WithoutTestFramework();
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             new Dictionary<string, ReportDiagnostic> { [DiagnosticId] = ReportDiagnostic.Warn }));
         compilation.GetDiagnostics(TestContext.Current.CancellationToken)
@@ -75,7 +76,7 @@ public sealed class UnboundedIoAnalyzerTests
                 public static string ReadAllText(string path) => path;
             }
             """;
-        var compilation = AnalyzerTestHarness.CreateCompilation(source);
+        var compilation = AnalyzerTestHarness.CreateCompilation(source).WithoutTestFramework();
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             new Dictionary<string, ReportDiagnostic> { [DiagnosticId] = ReportDiagnostic.Warn }));
         compilation.GetDiagnostics(TestContext.Current.CancellationToken)
@@ -90,10 +91,9 @@ public sealed class UnboundedIoAnalyzerTests
     }
 
     [Theory]
-    [InlineData("TestSource.cs", ReportDiagnostic.Default)]
     [InlineData("Tests.cs", ReportDiagnostic.Suppress)]
     [InlineData("Generated.g.cs", ReportDiagnostic.Warn)]
-    public async Task Default_disabled_test_scope_suppression_and_generated_code_are_respected(string path, ReportDiagnostic severity)
+    public async Task Suppression_and_generated_code_are_respected(string path, ReportDiagnostic severity)
     {
         // Arrange
         const string source = """
@@ -102,15 +102,9 @@ public sealed class UnboundedIoAnalyzerTests
                 public string Execute(string path) => File.ReadAllText(path);
             }
             """;
-        var compilation = AnalyzerTestHarness.CreateCompilation(source, path: path);
-        if (severity != ReportDiagnostic.Default)
-        {
-            compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
-                new Dictionary<string, ReportDiagnostic> { [DiagnosticId] = severity }));
-        }
-
-        new StyleAnalyzer().SupportedDiagnostics.ShouldHaveSingleItem(static diagnostic => diagnostic.Id == DiagnosticId)
-            .IsEnabledByDefault.ShouldBeFalse();
+        var compilation = AnalyzerTestHarness.CreateCompilation(source, path: path).WithoutTestFramework();
+        compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
+            new Dictionary<string, ReportDiagnostic> { [DiagnosticId] = severity }));
 
         // Act
         var diagnostics = await compilation.WithAnalyzers([new StyleAnalyzer()])
@@ -131,7 +125,7 @@ public sealed class UnboundedIoAnalyzerTests
                 public string Execute(StreamReader reader) => reader.ReadToEnd();
             }
             """;
-        var compilation = AnalyzerTestHarness.CreateCompilation(source);
+        var compilation = AnalyzerTestHarness.CreateCompilation(source).WithoutTestFramework();
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             new Dictionary<string, ReportDiagnostic> { [DiagnosticId] = ReportDiagnostic.Warn }));
 
@@ -159,7 +153,7 @@ public sealed class UnboundedIoAnalyzerTests
                 public string Execute(Reader reader) => reader.ReadToEnd();
             }
             """;
-        var compilation = AnalyzerTestHarness.CreateCompilation(source);
+        var compilation = AnalyzerTestHarness.CreateCompilation(source).WithoutTestFramework();
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             new Dictionary<string, ReportDiagnostic> { [DiagnosticId] = ReportDiagnostic.Warn }));
 
@@ -192,7 +186,7 @@ public sealed class UnboundedIoAnalyzerTests
                 public object Execute(string path) => {{expression}};
             }
             """;
-        var compilation = AnalyzerTestHarness.CreateCompilation(source);
+        var compilation = AnalyzerTestHarness.CreateCompilation(source).WithoutTestFramework();
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             new Dictionary<string, ReportDiagnostic> { [DiagnosticId] = ReportDiagnostic.Warn }));
         compilation.GetDiagnostics(TestContext.Current.CancellationToken)

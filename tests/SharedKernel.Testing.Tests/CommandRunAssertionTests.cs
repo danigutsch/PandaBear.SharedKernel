@@ -3,6 +3,7 @@ using Xunit.Sdk;
 namespace SharedKernel.Testing.CodeFixRunner.Tests.Component;
 
 /// <summary>Tests the command outcome assertions' success, failure and message diagnostics.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class CommandRunAssertionTests
 {
     [Fact]

@@ -66,10 +66,9 @@ public sealed class ProcessStreamReadersTests
         await overflowed.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> act = async () => await readers.Completed(Drain, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await readers.Completed(Drain, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
         overflow.IsCancellationRequested.ShouldBeTrue("Going over the limit ends the whole run.");
     }

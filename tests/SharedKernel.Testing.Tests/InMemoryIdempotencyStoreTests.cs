@@ -4,6 +4,7 @@ using SharedKernel.Testing.Idempotency;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the in-memory idempotency store, its claim rules and its failure, cancellation and conflict hooks.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class InMemoryIdempotencyStoreTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 1, 12, 0, 0, TimeSpan.Zero);
@@ -121,8 +122,7 @@ public sealed class InMemoryIdempotencyStoreTests
         await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), ct);
 
         // Act
-        Func<Task> first = async () => await store.Complete(Operation, Now, null, ct).AsTask();
-        var thrown = await first.ShouldThrow<InvalidOperationException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.Complete(Operation, Now, null, ct).AsTask());
         await store.Complete(Operation, Now, null, ct);
 
         // Assert
@@ -154,10 +154,9 @@ public sealed class InMemoryIdempotencyStoreTests
         // Arrange
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
-        Func<Task> start = async () => await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), cancelled.Token).AsTask();
 
         // Act
-        await start.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), cancelled.Token).AsTask());
 
         // Assert
         store.Entries.ShouldBeEmpty();
@@ -169,8 +168,7 @@ public sealed class InMemoryIdempotencyStoreTests
     {
         // Arrange
         store.CancelNext(IdempotencyStoreOperation.TryStart);
-        Func<Task> start = async () => await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), ct).AsTask();
-        await start.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), ct).AsTask());
         var started = await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), ct);
         store.CancelAlways(IdempotencyStoreOperation.Get);
         Func<Task> read = async () => await store.Get(Operation, ct).AsTask();

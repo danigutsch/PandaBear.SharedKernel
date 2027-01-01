@@ -29,30 +29,30 @@ internal sealed class TemporaryGitRepository : IDisposable
     /// <summary>
     /// Runs git init and disables core.autocrlf.
     /// </summary>
-    public async Task Initialize(CancellationToken cancellationToken)
+    public async Task Initialize(CancellationToken ct)
     {
-        await RunGitChecked(["init", "--quiet"], cancellationToken);
-        await RunGitChecked(["config", "core.autocrlf", "false"], cancellationToken);
+        await RunGitChecked(["init", "--quiet"], ct);
+        await RunGitChecked(["config", "core.autocrlf", "false"], ct);
     }
 
     /// <summary>
     /// Runs git init with the SHA-256 object format and disables core.autocrlf.
     /// </summary>
-    public async Task InitializeSha256(CancellationToken cancellationToken)
+    public async Task InitializeSha256(CancellationToken ct)
     {
-        await RunGitChecked(["init", "--quiet", "--object-format=sha256"], cancellationToken);
-        await RunGitChecked(["config", "core.autocrlf", "false"], cancellationToken);
+        await RunGitChecked(["init", "--quiet", "--object-format=sha256"], ct);
+        await RunGitChecked(["config", "core.autocrlf", "false"], ct);
     }
 
     /// <summary>
     /// Adds a detached linked worktree at HEAD and returns its path.
     /// </summary>
-    public async Task<string> CreateLinkedWorktree(CancellationToken cancellationToken)
+    public async Task<string> CreateLinkedWorktree(CancellationToken ct)
     {
         var linkedRoot = RootPath + "-linked-" + Guid.NewGuid().ToString("N");
         await RunGitChecked(
             ["worktree", "add", "--quiet", "--detach", linkedRoot, "HEAD"],
-            cancellationToken);
+            ct);
         _linkedWorktreePaths.Add(linkedRoot);
         return linkedRoot;
     }
@@ -82,32 +82,32 @@ internal sealed class TemporaryGitRepository : IDisposable
     /// <summary>
     /// Stages a path using a literal pathspec.
     /// </summary>
-    public async Task Stage(string relativePath, CancellationToken cancellationToken) =>
-        await RunGitChecked(["add", "--", $":(literal){Normalize(relativePath)}"], cancellationToken);
+    public async Task Stage(string relativePath, CancellationToken ct) =>
+        await RunGitChecked(["add", "--", $":(literal){Normalize(relativePath)}"], ct);
 
     /// <summary>
     /// Writes the file as a Git blob without staging it and returns the object ID.
     /// </summary>
-    public async Task<string> StoreBlob(string relativePath, CancellationToken cancellationToken)
+    public async Task<string> StoreBlob(string relativePath, CancellationToken ct)
     {
-        var result = await RunGitChecked(["hash-object", "-w", "--", Normalize(relativePath)], cancellationToken);
+        var result = await RunGitChecked(["hash-object", "-w", "--", Normalize(relativePath)], ct);
         return result.StandardOutput.Trim();
     }
 
     /// <summary>
     /// Adds an index entry with the given mode and object ID without touching the working tree.
     /// </summary>
-    public async Task SetIndexEntry(string mode, string objectId, string relativePath, CancellationToken cancellationToken) =>
+    public async Task SetIndexEntry(string mode, string objectId, string relativePath, CancellationToken ct) =>
         await RunGitChecked(
             ["update-index", "--add", "--cacheinfo", $"{mode},{objectId},{Normalize(relativePath)}"],
-            cancellationToken);
+            ct);
 
     /// <summary>
     /// Runs the RepoConfig executable with the isolated Git environment and optional variables scoped to the child process.
     /// </summary>
     public async Task<CommandResult> RunCommand(
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken,
+        CancellationToken ct,
         string? workingDirectory = null,
         IReadOnlyDictionary<string, string?>? environment = null)
     {
@@ -124,7 +124,7 @@ internal sealed class TemporaryGitRepository : IDisposable
             ?? throw new FileNotFoundException("dotnet executable was not found.");
         var tool = typeof(RepoConfigCommandLine).Assembly.Location;
         var result = await TestProcess.Run(dotnet, workingDirectory ?? RootPath, [tool, .. arguments],
-            cancellationToken, commandEnvironment);
+            ct, commandEnvironment);
         return new CommandResult(result.ExitCode,
             result.StandardOutput.Replace("\r\n", "\n", StringComparison.Ordinal),
             result.StandardError.Replace("\r\n", "\n", StringComparison.Ordinal));
@@ -135,8 +135,8 @@ internal sealed class TemporaryGitRepository : IDisposable
     /// </summary>
     public async Task<TestProcessResult> RunGit(
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken) =>
-        await _repository.TryRunGit(arguments, cancellationToken);
+        CancellationToken ct) =>
+        await _repository.TryRunGit(arguments, ct);
 
     /// <summary>
     /// Overwrites the Git index with invalid bytes.
@@ -290,9 +290,9 @@ internal sealed class TemporaryGitRepository : IDisposable
 
     private async Task<TestProcessResult> RunGitChecked(
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var result = await RunGit(arguments, cancellationToken);
+        var result = await RunGit(arguments, ct);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException("Temporary Git repository setup failed.");

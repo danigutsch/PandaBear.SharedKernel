@@ -30,10 +30,9 @@ public sealed class CaptureArtifactsTests
         var journal = new CaptureJournal(runtime.Instance(), Path.Join(runtime.Root, "capture.age"), false, Guid.NewGuid().ToString("N"), "");
 
         // Act
-        Func<Task> cleanup = async () => await new CaptureArtifacts(journal).Remove(TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await new CaptureArtifacts(journal).Remove(TestContext.Current.CancellationToken));
 
         // Assert
-        await cleanup.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();
     }
 
@@ -50,9 +49,8 @@ public sealed class CaptureArtifactsTests
         {
             path = first.DirectoryPath;
             File.WriteAllText(Path.Join(path, "sensitive-test"), "synthetic file");
-            Action compete = () => PlaintextWorkspace.Open("test", identity).Dispose();
 
-            compete.ShouldThrow<IOException>();
+            ShouldAssertionExtensions.ShouldThrow<IOException>(() => PlaintextWorkspace.Open("test", identity).Dispose());
             File.Exists(Path.Join(path, "sensitive-test")).ShouldBeTrue();
         }
 

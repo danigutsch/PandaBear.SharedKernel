@@ -23,11 +23,8 @@ public sealed class PlaintextWorkspaceTests
             File.Delete(change == "owner-absent" ? owner : Path.Join(workspace.Parent, "lease"));
         }
 
-        // Act
-        Action retry = () => PlaintextWorkspace.Open("test-retry", identity).Dispose();
-
-        // Assert
-        retry.ShouldThrow<RecoveryException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<RecoveryException>(() => PlaintextWorkspace.Open("test-retry", identity).Dispose());
     }
 
     [UnixFact]
@@ -43,10 +40,9 @@ public sealed class PlaintextWorkspaceTests
         Directory.CreateSymbolicLink(workspace.DirectoryPath, outside);
 
         // Act
-        Action reopen = () => PlaintextWorkspace.Open("test-retry", identity).Dispose();
+        ShouldAssertionExtensions.ShouldThrow<RecoveryException>(() => PlaintextWorkspace.Open("test-retry", identity).Dispose());
 
         // Assert
-        reopen.ShouldThrow<RecoveryException>();
         File.ReadAllText(retained).ShouldBe("preserved");
     }
 }

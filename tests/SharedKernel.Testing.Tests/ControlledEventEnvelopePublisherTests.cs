@@ -3,6 +3,7 @@ using SharedKernel.Testing.Messaging;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the shared controlled envelope publisher.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ControlledEventEnvelopePublisherTests
 {
     [Fact]

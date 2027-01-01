@@ -61,10 +61,9 @@ public sealed class ForgejoPullRequestMergeTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> mark = async () => await store.MarkReady(Number, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.MarkReady(Number, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await mark.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe($"Forgejo pull requests: pull request {Number} of owner/name is still a draft. The instance probably marks drafts in another way than WIP: or [WIP].");
     }
 
@@ -170,10 +169,9 @@ public sealed class ForgejoPullRequestMergeTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> merge = async () => await store.Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await merge.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain($"HTTP {(int)status}", StringComparison.Ordinal);
     }
 }

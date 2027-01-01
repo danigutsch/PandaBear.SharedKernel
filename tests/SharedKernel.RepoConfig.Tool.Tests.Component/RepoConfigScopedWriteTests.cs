@@ -71,10 +71,8 @@ public sealed class RepoConfigScopedWriteTests
             File.CreateSymbolicLink(Path.Combine(workspace.RootPath, "roadmap/config.json"), Path.Combine(outside.RootPath, "roadmap/config.json"));
         }
 
-        Action set = () => RoadmapConfigSetter.Set(workspace.RootPath, "github.repository", "new/repository");
-
         // Act
-        set.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RoadmapConfigSetter.Set(workspace.RootPath, "github.repository", "new/repository"));
 
         // Assert
         outside.ReadFile("roadmap/config.json").ShouldBe(original);
@@ -102,8 +100,7 @@ public sealed class RepoConfigScopedWriteTests
         var syncer = new GitHubRoadmapSyncer(project, clientConnection);
 
         // Act
-        Func<Task> sync = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        await sync.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         handler.Requests.ShouldBeEmpty();
@@ -139,7 +136,6 @@ public sealed class RepoConfigScopedWriteTests
         workspace.ReadFile(itemPath).ShouldContain("\"issue\": 1200", StringComparison.Ordinal);
     }
 
-
     [Fact]
     public async Task Sync_retains_recovery_lock_and_issue_number_when_destination_becomes_linked()
     {
@@ -165,8 +161,7 @@ public sealed class RepoConfigScopedWriteTests
         var syncer = new GitHubRoadmapSyncer(project, clientConnection);
 
         // Act
-        Func<Task> sync = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await sync.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("GitHub issue #1200 was created", StringComparison.Ordinal);

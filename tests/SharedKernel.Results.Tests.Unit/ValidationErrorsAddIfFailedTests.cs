@@ -73,10 +73,9 @@ public sealed class ValidationErrorsAddIfFailedTests
         var errors = new ValidationErrors();
 
         // Act
-        var act = () => errors.AddIfFailed(Result.NotFound<int>("Missing"));
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => errors.AddIfFailed(Result.NotFound<int>("Missing")));
 
         // Assert
-        act.ShouldThrow<InvalidOperationException>();
         errors.HasErrors.ShouldBeFalse();
     }
 }

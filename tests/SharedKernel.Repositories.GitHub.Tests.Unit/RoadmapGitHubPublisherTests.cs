@@ -76,13 +76,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication could not create a new branch; the ref already exists or was rejected.");
@@ -140,13 +139,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication default branch moved after result verification.");
@@ -168,13 +166,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication default branch moved during branch creation.");
@@ -193,13 +190,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication requires a GitHub-verified App commit.");
@@ -220,13 +216,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication commit does not match the approved tree and sole parent.");
@@ -251,13 +246,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication commit does not match the approved tree and sole parent.");
@@ -290,13 +284,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication exceeds the allowed changed-path count.");
@@ -376,13 +369,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient, timeProvider);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<TimeoutException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub roadmap publication timed out after 600 seconds.");
@@ -404,13 +396,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication did not return a pull request URL.");
@@ -434,13 +425,12 @@ public sealed class RoadmapGitHubPublisherTests
         var publisher = new RoadmapGitHubPublisher(workspace.RootPath, httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await publisher.Publish(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await publisher.Publish(
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,
             changes,
             PullRequestBody,
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap publication pull request does not match the approved base and head.");

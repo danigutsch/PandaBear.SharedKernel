@@ -20,12 +20,14 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
     public string Password { get; } = password;
 
     /// <summary>Enrolls, shuts down, publishes and starts the retained third peer once for every borrower of the shared service host.</summary>
-    public static async Task Prepare(SyncthingRuntime runtime, string directory, SyntheticSyncIdentity peer, CancellationToken token)
+    /// <exception cref="InvalidDataException">The synthetic service declaration is invalid.</exception>
+    /// <exception cref="InvalidOperationException">The fixture accepted a mismatched native input or started without an explicit profile.</exception>
+    public static async Task Prepare(SyncthingRuntime runtime, string directory, SyntheticSyncIdentity peer, CancellationToken ct)
     {
         Directory.CreateDirectory(directory);
-        var previous = await Create(runtime, token);
-        var (identity, xml, file) = await previous.Enroll(peer.DeviceId, token);
-        await File.WriteAllTextAsync(Path.Join(directory, "review.xml"), xml, token);
+        var previous = await Create(runtime, ct);
+        var (identity, xml, file) = await previous.Enroll(peer.DeviceId, ct);
+        await File.WriteAllTextAsync(Path.Join(directory, "review.xml"), xml, ct);
         var (gui, transfer) = AvailablePorts();
         var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(xml)));
         var yaml = previous.Site(identity, peer.DeviceId, digest, gui, transfer);
@@ -35,26 +37,26 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
             throw new InvalidDataException("The synthetic retained service declaration is invalid.");
         }
 
-        var wrongHash = await previous.Admission(service with { ConfigSha256 = new string('0', 64) }, token);
-        var wrongDevice = await previous.Admission(service with { DeviceId = peer.DeviceId }, token);
+        var wrongHash = await previous.Admission(service with { ConfigSha256 = new string('0', 64) }, ct);
+        var wrongDevice = await previous.Admission(service with { DeviceId = peer.DeviceId }, ct);
         if (wrongHash != 65 || wrongDevice != 65)
         {
             throw new InvalidOperationException("The retained fixture accepted a mismatched native input.");
         }
 
-        var files = await previous.Run("cd /var/syncthing/config; sha256sum config.xml cert.pem key.pem", new Dictionary<string, string>(), token);
+        var files = await previous.Run("cd /var/syncthing/config; sha256sum config.xml cert.pem key.pem", new Dictionary<string, string>(), ct);
         var published = Path.Join(directory, "published");
-        await SyncthingTestSite.Publish(published, yaml, "retained", token, directory);
+        await SyncthingTestSite.Publish(published, yaml, "retained", ct, directory);
         string[] selection = ["compose", "--project-name", runtime.Network + "-retained", "--file", Path.Join(published, "docker-compose.yaml")];
-        var defaultServices = await runtime.Run([.. selection, "config", "--services"], null, token);
-        var selected = await runtime.Run([.. selection, "--profile", "app", "config", "--services"], null, token);
+        var defaultServices = await runtime.Run([.. selection, "config", "--services"], null, ct);
+        var selected = await runtime.Run([.. selection, "--profile", "app", "config", "--services"], null, ct);
         if (!string.IsNullOrWhiteSpace(defaultServices) || selected.Trim() != service.Id)
         {
             throw new InvalidOperationException("The retained writer requires explicit profile selection.");
         }
 
-        var container = await runtime.Start("retained", published, new Dictionary<string, string>(), token, retained: true);
-        await SyncthingQuicSender.Start(runtime, peer, identity, transfer, token);
+        var container = await runtime.Start("retained", published, new Dictionary<string, string>(), ct, retained: true);
+        await SyncthingQuicSender.Start(runtime, peer, identity, transfer, ct);
         var receipt = new JsonObject
         {
             ["password"] = previous.Password,
@@ -63,15 +65,15 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
             ["file"] = file,
             ["container"] = container,
         };
-        await File.WriteAllTextAsync(Path.Join(directory, "custody.json"), receipt.ToJsonString(), token);
+        await File.WriteAllTextAsync(Path.Join(directory, "custody.json"), receipt.ToJsonString(), ct);
     }
 
     /// <summary>Allocates independent disposable native and content volumes.</summary>
-    public static async Task<RetainedSyncthingFixture> Create(SyncthingRuntime runtime, CancellationToken token) =>
-        new(runtime, await runtime.Storage("native", token), await runtime.Storage("content", token), Convert.ToHexString(RandomNumberGenerator.GetBytes(24)));
+    public static async Task<RetainedSyncthingFixture> Create(SyncthingRuntime runtime, CancellationToken ct) =>
+        new(runtime, await runtime.Storage("native", ct), await runtime.Storage("content", ct), Convert.ToHexString(RandomNumberGenerator.GetBytes(24)));
 
     /// <summary>Starts and shuts down the old peer before returning its final reviewed XML and content witness.</summary>
-    public async Task<(string Identity, string Xml, string FileDigest)> Enroll(string peer, CancellationToken token)
+    public async Task<(string Identity, string Xml, string FileDigest)> Enroll(string peer, CancellationToken ct)
     {
         var generate = """
             mkdir -p /var/syncthing/config /synchronized/incoming
@@ -79,7 +81,7 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
             syncthing device-id --home=/var/syncthing/config
             cat /var/syncthing/config/config.xml
             """;
-        var generated = await Run(generate, new Dictionary<string, string> { ["PASSWORD"] = Password }, token);
+        var generated = await Run(generate, new Dictionary<string, string> { ["PASSWORD"] = Password }, ct);
         var id = generated[..generated.IndexOf('\n', StringComparison.Ordinal)].Trim();
         var config = XElement.Parse(generated[(generated.IndexOf('\n', StringComparison.Ordinal) + 1)..]);
         config.Elements("folder").Remove();
@@ -115,32 +117,32 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
             sha256sum /synchronized/incoming/kept
             cat /var/syncthing/config/config.xml
             """;
-        var seeded = await Run(seed, new Dictionary<string, string> { ["CONFIG"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(config.ToString())) }, token);
+        var seeded = await Run(seed, new Dictionary<string, string> { ["CONFIG"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(config.ToString())) }, ct);
         return (id, seeded[(seeded.IndexOf('\n', StringComparison.Ordinal) + 1)..], seeded[..64]);
     }
 
     /// <summary>Runs a network-isolated observation against only this fixture's volumes.</summary>
-    public async Task<string> Run(string script, IReadOnlyDictionary<string, string> environment, CancellationToken token) =>
+    public async Task<string> Run(string script, IReadOnlyDictionary<string, string> environment, CancellationToken ct) =>
         await runtime.Run(["run", "--rm", "--network=none", "--user", "1000:1000", "--volume", Root + ":/var/syncthing", "--volume", Files + ":/synchronized",
-            .. environment.Keys.SelectMany(key => new[] { "--env", key }), "--entrypoint", "/bin/sh", SyncthingComposeProfile.Image, "-eu", "-c", script], environment, token);
+            .. environment.Keys.SelectMany(key => new[] { "--env", key }), "--entrypoint", "/bin/sh", SyncthingComposeProfile.Image, "-eu", "-c", script], environment, ct);
 
     /// <summary>Observes the native admission guard directly before the retained peer starts.</summary>
-    public async Task<int> Admission(RetainedSyncthingService service, CancellationToken token)
+    public async Task<int> Admission(RetainedSyncthingService service, CancellationToken ct)
     {
         var result = await runtime.Execute(["run", "--rm", "--network=none", "--user", "1000:1000", "--volume", Root + ":/var/syncthing",
             "--volume", Files + ":/synchronized", "--entrypoint", "/bin/sh", SyncthingComposeProfile.Image,
-            .. RetainedSyncthingProfile.Arguments(service, compose: false)], null, token);
+            .. RetainedSyncthingProfile.Arguments(service, compose: false)], null, ct);
         return result.ExitCode;
     }
 
     private static XElement Member(string id) => new("device", new XAttribute("id", id));
 
     /// <summary>Observes the native public health response during startup.</summary>
-    public static async Task<bool> Healthy(HttpClient client, CancellationToken token)
+    public static async Task<bool> Healthy(HttpClient client, CancellationToken ct)
     {
         try
         {
-            var response = await client.GetStringAsync(new Uri("rest/noauth/health", UriKind.Relative), token);
+            var response = await client.GetStringAsync(new Uri("rest/noauth/health", UriKind.Relative), ct);
             return JsonNode.Parse(response)?["status"]?.GetValue<string>() == "OK";
         }
         catch (HttpRequestException)

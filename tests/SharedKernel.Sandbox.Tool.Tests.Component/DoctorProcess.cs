@@ -10,7 +10,7 @@ namespace SharedKernel.Sandbox.Tool.Tests.Component;
 internal static class DoctorProcess
 {
     /// <summary>Runs <c>doctor</c> with <c>TMPDIR</c> set to <paramref name="temporaryFolder"/> and returns what it printed.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> Run(string temporaryFolder, CancellationToken cancellationToken)
+    public static async Task<(int ExitCode, string Output, string Error)> Run(string temporaryFolder, CancellationToken ct)
     {
         ProcessStartInfo startInfo = new("dotnet")
         {
@@ -27,9 +27,9 @@ internal static class DoctorProcess
         startInfo.Environment["DOTNET_NOLOGO"] = "1";
 
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("dotnet did not start.");
-        var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var error = process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
+        var output = process.StandardOutput.ReadToEndAsync(ct);
+        var error = process.StandardError.ReadToEndAsync(ct);
+        await process.WaitForExitAsync(ct);
         var standardOutput = await output;
         return (process.ExitCode, standardOutput.ToString(CultureInfo.InvariantCulture), await error);
     }

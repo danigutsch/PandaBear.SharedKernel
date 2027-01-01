@@ -4,6 +4,7 @@ namespace SharedKernel.Testing.Tests;
 /// Tests that test cleanup attempts every resource or action in order and reports every failure: none, the only one as it is, or all of
 /// them in an <see cref="AggregateException"/> with the operation failure first.
 /// </summary>
+[TestScope(TestScope.Unit)]
 public sealed class TestCleanupTests
 {
     [Fact]
@@ -31,8 +32,7 @@ public sealed class TestCleanupTests
         await using var after = new TrackingAsyncDisposable("after", order);
 
         // Act
-        Func<Task> cleanup = async () => await TestCleanup.DisposeAll(null, failing, after);
-        var thrown = await cleanup.ShouldThrow<IOException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await TestCleanup.DisposeAll(null, failing, after));
 
         // Assert
         thrown.ShouldBeSameAs(failure);
@@ -47,8 +47,7 @@ public sealed class TestCleanupTests
         var operationFailure = new InvalidOperationException("setup failed");
 
         // Act
-        Func<Task> cleanup = async () => await TestCleanup.DisposeAll(operationFailure, new TrackingAsyncDisposable("resource", order));
-        var thrown = await cleanup.ShouldThrow<InvalidOperationException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await TestCleanup.DisposeAll(operationFailure, new TrackingAsyncDisposable("resource", order)));
 
         // Assert
         thrown.ShouldBeSameAs(operationFailure);
@@ -65,11 +64,10 @@ public sealed class TestCleanupTests
         var secondFailure = new TimeoutException("database drop timed out");
 
         // Act
-        Func<Task> cleanup = async () => await TestCleanup.DisposeAll(
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<AggregateException>(async () => await TestCleanup.DisposeAll(
             operationFailure,
             new TrackingAsyncDisposable("data-source", order, firstFailure),
-            new TrackingAsyncDisposable("database", order, secondFailure));
-        var thrown = await cleanup.ShouldThrow<AggregateException>();
+            new TrackingAsyncDisposable("database", order, secondFailure)));
 
         // Assert
         thrown.InnerExceptions.ShouldBe([operationFailure, firstFailure, secondFailure]);
@@ -86,8 +84,7 @@ public sealed class TestCleanupTests
         var delete = new TrackingCleanupAction("delete", order);
 
         // Act
-        Func<Task> cleanup = async () => await TestCleanup.Run(null, stop.Invoke, delete.Invoke);
-        var thrown = await cleanup.ShouldThrow<IOException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await TestCleanup.Run(null, stop.Invoke, delete.Invoke));
 
         // Assert
         thrown.ShouldBeSameAs(failure);
@@ -102,15 +99,14 @@ public sealed class TestCleanupTests
         var ran = false;
 
         // Act
-        Func<Task> cleanup = async () => await TestCleanup.Run(
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await TestCleanup.Run(
             null,
             () => throw failure,
             () =>
             {
                 ran = true;
                 return ValueTask.CompletedTask;
-            });
-        var thrown = await cleanup.ShouldThrow<InvalidOperationException>();
+            }));
 
         // Assert
         thrown.ShouldBeSameAs(failure);

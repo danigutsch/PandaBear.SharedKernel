@@ -113,7 +113,7 @@ internal static class LinkCorpus
     ];
 
     /// <summary>Writes and stages the corpus. Symbolic links require a POSIX file system.</summary>
-    public static async Task Write(TemporaryGitRepository repository, CancellationToken cancellationToken)
+    public static async Task Write(TemporaryGitRepository repository, CancellationToken ct)
     {
         foreach (var (path, content) in Files)
         {
@@ -123,18 +123,18 @@ internal static class LinkCorpus
         File.CreateSymbolicLink(Path.Combine(repository.RootPath, "docs", "linked"), "../shared");
         File.CreateSymbolicLink(Path.Combine(repository.RootPath, "docs", "alias.md"), "../notes/aliased.md");
         File.CreateSymbolicLink(Path.Combine(repository.RootPath, "docs", "outside-link.md"), "/nonexistent-sharedkernel-outside/x.md");
-        await Git(repository, ["add", "-A", "--", ":(exclude).home"], cancellationToken);
+        await Git(repository, ["add", "-A", "--", ":(exclude).home"], ct);
 
         // WHY: A CRLF blob in the index under eol=lf while the working tree holds LF.
         repository.WriteText("data/blob.txt", "blob\r\n");
-        var hashed = await Git(repository, ["hash-object", "-w", "--no-filters", "data/blob.txt"], cancellationToken);
+        var hashed = await Git(repository, ["hash-object", "-w", "--no-filters", "data/blob.txt"], ct);
         var objectId = hashed.StandardOutput.Trim();
-        await repository.SetIndexEntry("100644", objectId, "data/blob.txt", cancellationToken);
+        await repository.SetIndexEntry("100644", objectId, "data/blob.txt", ct);
         repository.WriteText("data/blob.txt", "blob\n");
 
         // WHY: A CRLF file only in the working tree, and a file deleted from the working tree but still in the index.
         repository.WriteText("docs/worktree.md", "# Worktree\n");
-        await repository.Stage("docs/worktree.md", cancellationToken);
+        await repository.Stage("docs/worktree.md", ct);
         repository.WriteText("docs/worktree.md", "# Worktree\r\n");
         repository.Delete("docs/gone.md");
     }
@@ -142,9 +142,9 @@ internal static class LinkCorpus
     private static async Task<TestProcessResult> Git(
         TemporaryGitRepository repository,
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var result = await repository.RunGit(arguments, cancellationToken);
+        var result = await repository.RunGit(arguments, ct);
         return result.ExitCode == 0 ? result : throw new InvalidOperationException("Corpus setup failed: git " + string.Join(' ', arguments));
     }
 }

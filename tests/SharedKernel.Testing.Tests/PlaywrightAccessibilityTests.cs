@@ -4,6 +4,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the structural accessibility assertions against real pages in Chromium; the tests skip when the browser is not installed.</summary>
+[TestScope(TestScope.System)]
 public sealed class PlaywrightAccessibilityTests(ChromiumPageFixture chromium) : IClassFixture<ChromiumPageFixture>
 {
     [ChromiumFact]
@@ -263,10 +264,9 @@ public sealed class PlaywrightAccessibilityTests(ChromiumPageFixture chromium) :
     {
         // Arrange
         var page = await chromium.Show("<p>none</p>");
-        Func<Task> assertion = async () => await page.ShouldHaveSingleLevelOneHeading("Every page names its topic.");
 
         // Act
-        var exception = await assertion.ShouldThrow<PlaywrightException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PlaywrightException>(async () => await page.ShouldHaveSingleLevelOneHeading("Every page names its topic."));
 
         // Assert
         exception.Message.ShouldBe("Every page names its topic." + Environment.NewLine + "Expected exactly one first-level heading (h1), but found 0.");

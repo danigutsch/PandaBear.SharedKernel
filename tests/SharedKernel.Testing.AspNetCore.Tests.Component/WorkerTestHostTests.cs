@@ -5,7 +5,6 @@ using Microsoft.Extensions.Hosting;
 namespace SharedKernel.Testing.AspNetCore.Tests.Component;
 
 /// <summary>Exercises real Generic Host entry points through the capture seam.</summary>
-[Trait(TestTraitNames.ScopeName, "Component")]
 public sealed class WorkerTestHostTests
 {
     [Theory]

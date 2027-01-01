@@ -56,13 +56,12 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<InvalidOperationException>(async () => _ = await client.ReadSnapshot(
             "owner/repository",
             [9, 12],
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await action.ShouldThrowAssignableTo<InvalidOperationException>();
         exception.Message.ShouldBe(expectedMessage);
         handler.Requests.Count.ShouldBe(2);
     }
@@ -90,11 +89,10 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await client.ReadSnapshot(
             "owner/repository",
             [],
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub reconciliation default branch changed while reading the snapshot.");
@@ -128,11 +126,10 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await client.ReadSnapshot(
             "owner/repository",
             [],
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub reconciliation default branch changed while reading the snapshot.");
@@ -199,11 +196,10 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await client.ReadSnapshot(
             "owner/repository",
             [],
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub reconciliation default branch changed while reading the snapshot.");
@@ -228,11 +224,10 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await client.ReadSnapshot(
             "owner/repository",
             [],
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub reconciliation response repeated an issue page cursor.");
@@ -252,11 +247,10 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await client.ReadSnapshot(
             "owner/repository",
             [],
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub reconciliation response exceeded the allowed size.");
@@ -272,9 +266,8 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient, timeProvider);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
-            "owner/repository", [], TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => _ = await client.ReadSnapshot(
+            "owner/repository", [], TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub reconciliation snapshot timed out after 120 seconds.");
@@ -291,9 +284,8 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
-            "owner/repository", [], cancellation.Token);
-        var exception = await action.ShouldThrow<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => _ = await client.ReadSnapshot(
+            "owner/repository", [], cancellation.Token));
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);
@@ -313,9 +305,8 @@ public sealed class GitHubRoadmapReconcileClientTests
         var client = new GitHubRoadmapReconcileClient(httpClient);
 
         // Act
-        Func<Task> action = async () => _ = await client.ReadSnapshot(
-            "owner/repository", [], TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await client.ReadSnapshot(
+            "owner/repository", [], TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub reconciliation response exceeded the allowed size.");

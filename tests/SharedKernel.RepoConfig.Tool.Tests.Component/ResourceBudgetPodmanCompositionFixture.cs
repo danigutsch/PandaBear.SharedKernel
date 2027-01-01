@@ -55,7 +55,7 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(Deadline);
         return await Run(limits, measure, WaitForReady,
-            async token => await ResourceBudgetProcess.Run(CreateWorker(_ready, "relay", _failCleanup, _cleanupBeforeStop), cooperate, token), deadline.Token);
+            async ct => await ResourceBudgetProcess.Run(CreateWorker(_ready, "relay", _failCleanup, _cleanupBeforeStop), cooperate, ct), deadline.Token);
     }
 
     /// <summary>Reads the private paths the nested wrapper reported immediately before the guard trip.</summary>
@@ -102,20 +102,20 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
         };
         var runtimeParent = Path.Combine(Path.GetDirectoryName(marker)!, "runtime");
         var pending = marker + ".pending";
-        var runner = new ScriptedProcessRunner(async (_, _, token) =>
+        var runner = new ScriptedProcessRunner(async (_, _, ct) =>
         {
             var graph = context.Roots.ShouldHaveSingleItem();
             var runtime = Path.GetDirectoryName(context.RunRoots.ShouldHaveSingleItem())!;
             Directory.Exists(graph).ShouldBeTrue();
             Directory.Exists(runtime).ShouldBeTrue();
-            await File.WriteAllLinesAsync(pending, [graph, runtime], token);
+            await File.WriteAllLinesAsync(pending, [graph, runtime], ct);
             if (cleanupBeforeStop)
             {
                 return new ProcessOutput(17, string.Empty);
             }
 
             File.Move(pending, marker);
-            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return new ProcessOutput(0, string.Empty);
         });
         var command = await context.RunCommand(["--runtime-parent", runtimeParent], [context.Executable], deadline.Token, runner);

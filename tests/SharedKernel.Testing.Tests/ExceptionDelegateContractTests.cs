@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests that ShouldThrow returns the very exception thrown by a delegate and requires its exact type.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ExceptionDelegateContractTests
 {
     [Theory]

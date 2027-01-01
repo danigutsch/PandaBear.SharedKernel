@@ -56,11 +56,8 @@ public sealed class RecoveryBundleTests
         };
         RecoveryTar.Write(path, entries);
 
-        // Act
-        Func<Task> unpack = async () => await RecoveryBundle.Unpack(path, root.Path, TestContext.Current.CancellationToken);
-
-        // Assert
-        await unpack.ShouldThrow<RecoveryException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await RecoveryBundle.Unpack(path, root.Path, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -72,11 +69,9 @@ public sealed class RecoveryBundleTests
         var destination = Path.Join(root.Path, "bundle.tar");
 
         // Act
-        Func<Task> pack = async () => await RecoveryBundle.Pack(root.Path, destination, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await RecoveryBundle.Pack(root.Path, destination, TestContext.Current.CancellationToken));
 
         // Assert
-        await pack.ShouldThrow<RecoveryException>();
-
         File.Exists(destination).ShouldBeFalse();
     }
 }

@@ -44,6 +44,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Captures a stopped native process for later independent inspection of its exit code and mounted data.</summary>
+    /// <exception cref="InvalidOperationException">The native service accepted a mismatched identity.</exception>
     public async Task<string> Refusal(string[] create, IReadOnlyDictionary<string, string> environment, CancellationToken ct)
     {
         var createOutput = await Run(["create", .. create], environment, ct);
@@ -60,12 +61,12 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Starts a test-owned native client and registers it for cleanup even when later readback fails.</summary>
-    public async Task StartAuxiliary(string[] arguments, IReadOnlyDictionary<string, string> environment, CancellationToken token)
+    public async Task StartAuxiliary(string[] arguments, IReadOnlyDictionary<string, string> environment, CancellationToken ct)
     {
-        var createOutput = await Run(["create", .. arguments], environment, token);
+        var createOutput = await Run(["create", .. arguments], environment, ct);
         var container = createOutput.Trim();
         _auxiliary.Add(container);
-        await Run(["start", container], null, token);
+        await Run(["start", container], null, ct);
     }
 
     /// <summary>Starts or replaces an independently published Compose project on the fixture bridge.</summary>
@@ -97,6 +98,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Runs a successful native operation without printing sensitive output.</summary>
+    /// <exception cref="InvalidOperationException">The native operation failed.</exception>
     public async Task<string> Run(string[] arguments, IReadOnlyDictionary<string, string>? environment, CancellationToken ct)
     {
         var result = await Execute(arguments, environment, ct);
@@ -133,6 +135,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
         await Execute([.. startInfo.ArgumentList], null, cancellationToken);
 
     /// <summary>Removes the resources allocated by this fixture owner.</summary>
+    /// <exception cref="InvalidDataException">A container ID of the fixture is invalid.</exception>
     public async ValueTask Stop()
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2));

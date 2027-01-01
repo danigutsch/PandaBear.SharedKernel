@@ -4,6 +4,7 @@ using SharedKernel.Testing.Roslyn;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the in-memory workspace for analyzer and code fix tests.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class CodeFixWorkspaceTests
 {
     [Fact]
@@ -69,12 +70,43 @@ public sealed class CodeFixWorkspaceTests
     {
         // Arrange
         var workspace = CodeFixWorkspace.Create("public sealed class Sample { }");
-        Func<Task> create = async () => await workspace.CreateDocumentDiagnostic(ReplacingCodeFix.Id, "Missing");
 
         // Act
-        var exception = await create.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await workspace.CreateDocumentDiagnostic(ReplacingCodeFix.Id, "Missing"));
 
         // Assert
         exception.Message.ShouldBe("Could not find marker text 'Missing' in document 'Test0.cs'.");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_project_references_the_test_framework_unless_a_test_leaves_it_out(bool referenced)
+    {
+        // Arrange
+        var workspace = CodeFixWorkspace.Create(
+            "public sealed class Sample { [Xunit.Fact] public void Runs() { } }",
+            new CodeFixWorkspaceOptions { ReferencesTestFramework = referenced });
+
+        // Act
+        var diagnostics = await workspace.GetCompilationDiagnostics();
+
+        // Assert
+        diagnostics.Any(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBe(!referenced);
+    }
+
+    [Fact]
+    public void A_compilation_can_drop_the_test_framework()
+    {
+        // Arrange
+        var compilation = AnalyzerTestHarness.CreateCompilation("public sealed class Sample { }", defaultUsings: string.Empty);
+
+        // Act
+        var production = compilation.WithoutTestFramework();
+
+        // Assert
+        compilation.GetTypeByMetadataName("Xunit.FactAttribute").ShouldNotBeNull();
+        production.GetTypeByMetadataName("Xunit.FactAttribute").ShouldBeNull();
+        production.GetTypeByMetadataName("System.Object").ShouldNotBeNull();
     }
 }

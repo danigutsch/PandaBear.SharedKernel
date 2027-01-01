@@ -54,10 +54,9 @@ public sealed class DirectDependencyInjectionAnalyzerTests
     }
 
     [Theory]
-    [InlineData(null, "TestSource.cs")]
     [InlineData(ReportDiagnostic.Suppress, "TestSource.cs")]
     [InlineData(ReportDiagnostic.Warn, "TestSource.g.cs")]
-    public async Task Direct_access_rule_respects_default_suppression_and_generated_code(ReportDiagnostic? severity, string path)
+    public async Task Direct_access_rule_respects_suppression_and_generated_code(ReportDiagnostic severity, string path)
     {
         // Arrange
         var compilation = Compile("[Fact] public void Uses_services() => services.BuildServiceProvider();", severity, path);
@@ -69,7 +68,7 @@ public sealed class DirectDependencyInjectionAnalyzerTests
 
         // Assert
         diagnostics.ShouldNotReport(DiagnosticId);
-        descriptor.ShouldNotBeNull().IsEnabledByDefault.ShouldBeFalse();
+        descriptor.ShouldNotBeNull().IsEnabledByDefault.ShouldBeTrue();
         descriptor.DefaultSeverity.ShouldBe(DiagnosticSeverity.Warning);
         descriptor.Category.ShouldBe("Testing");
         descriptor.HelpLinkUri.ShouldEndWith("#sktest023", StringComparison.Ordinal);

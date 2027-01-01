@@ -16,18 +16,18 @@ internal static class ReferenceTestRepository
         """;
 
     /// <summary>Creates a Git repository that holds the configuration and stages each file.</summary>
-    public static async Task<TemporaryGitRepository> Create(IReadOnlyDictionary<string, string> files, string configuration, CancellationToken cancellationToken)
+    public static async Task<TemporaryGitRepository> Create(IReadOnlyDictionary<string, string> files, string configuration, CancellationToken ct)
     {
         var repository = new TemporaryGitRepository();
         try
         {
-            await repository.Initialize(cancellationToken);
+            await repository.Initialize(ct);
             repository.WriteText(".config/sharedkernel-repo.json", configuration);
-            await repository.Stage(".config/sharedkernel-repo.json", cancellationToken);
+            await repository.Stage(".config/sharedkernel-repo.json", ct);
             foreach (var (path, content) in files)
             {
                 repository.WriteText(path, content);
-                await repository.Stage(path, cancellationToken);
+                await repository.Stage(path, ct);
             }
 
             return repository;
@@ -40,7 +40,7 @@ internal static class ReferenceTestRepository
     }
 
     /// <summary>Runs <c>verify-references</c> in-process against the repository and returns its exit code, output, and error.</summary>
-    public static async Task<TemporaryGitRepository.CommandResult> Verify(TemporaryGitRepository repository, CancellationToken cancellationToken)
+    public static async Task<TemporaryGitRepository.CommandResult> Verify(TemporaryGitRepository repository, CancellationToken ct)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
@@ -49,7 +49,7 @@ internal static class ReferenceTestRepository
             output,
             error,
             repository.RootPath,
-            cancellationToken);
+            ct);
         return new TemporaryGitRepository.CommandResult(
             exitCode,
             output.ToString().Replace("\r\n", "\n", StringComparison.Ordinal),

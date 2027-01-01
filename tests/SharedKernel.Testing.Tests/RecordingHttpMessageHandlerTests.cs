@@ -6,6 +6,7 @@ using System.Text;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the recording HTTP message handler.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class RecordingHttpMessageHandlerTests
 {
     private static readonly Uri BaseAddress = new("https://example.test/");
@@ -90,9 +91,9 @@ public sealed class RecordingHttpMessageHandlerTests
         using var client = new HttpClient(handler);
 
         // Act
-        await Parallel.ForAsync(0, 64, TestContext.Current.CancellationToken, async (index, token) =>
+        await Parallel.ForAsync(0, 64, TestContext.Current.CancellationToken, async (index, ct) =>
         {
-            using var response = await client.GetAsync(new Uri(BaseAddress, "/" + index), token);
+            using var response = await client.GetAsync(new Uri(BaseAddress, "/" + index), ct);
         });
 
         // Assert
@@ -129,10 +130,9 @@ public sealed class RecordingHttpMessageHandlerTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = async () => await wait;
 
         // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await wait);
     }
 
     [Fact]
@@ -140,10 +140,9 @@ public sealed class RecordingHttpMessageHandlerTests
     {
         // Arrange
         using var handler = new RecordingHttpMessageHandler();
-        Func<Task> act = async () => await handler.WaitForRequests(0, TestContext.Current.CancellationToken);
 
         // Act, Assert
-        await act.ShouldThrow<ArgumentOutOfRangeException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await handler.WaitForRequests(0, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -168,9 +167,8 @@ public sealed class RecordingHttpMessageHandlerTests
         // Arrange
         using var handler = new RecordingHttpMessageHandler(static _ => null!);
         using var client = new HttpClient(handler);
-        Func<Task> act = async () => await client.GetAsync(BaseAddress, TestContext.Current.CancellationToken);
 
         // Act, Assert
-        await act.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.GetAsync(BaseAddress, TestContext.Current.CancellationToken));
     }
 }

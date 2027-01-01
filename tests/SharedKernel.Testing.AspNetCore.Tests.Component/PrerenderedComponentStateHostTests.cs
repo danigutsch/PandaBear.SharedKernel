@@ -1,7 +1,6 @@
 namespace SharedKernel.Testing.AspNetCore.Tests.Component;
 
 /// <summary>Tests the prerendered state check against a real Blazor Web App page with an Interactive Server component.</summary>
-[Trait(TestTraitNames.ScopeName, "Component")]
 [Trait(TestTraitNames.CapabilityName, "PrerenderedComponentState")]
 public sealed class PrerenderedComponentStateHostTests
 {
@@ -27,10 +26,9 @@ public sealed class PrerenderedComponentStateHostTests
         // Arrange
         await using var host = KestrelTestHost.Start<Program>();
         var html = await host.Get("/state?size=40000", TestContext.Current.CancellationToken);
-        var check = () => PrerenderedComponentState.ShouldKeepServerStateBelow(html);
 
         // Act
-        var failure = check.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => PrerenderedComponentState.ShouldKeepServerStateBelow(html));
 
         // Assert
         PrerenderedComponentState.ServerStateSize(html).ShouldBeGreaterThan(40_000);

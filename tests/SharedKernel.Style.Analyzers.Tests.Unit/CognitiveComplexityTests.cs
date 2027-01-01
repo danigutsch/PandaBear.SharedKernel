@@ -35,10 +35,10 @@ public sealed class CognitiveComplexityTests
         var analyzer = new CognitiveComplexityAnalyzer();
 
         // Act
-        var disabled = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+        var defaults = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        disabled.ShouldBeEmpty();
+        defaults.ShouldBeEmpty("a score of 3 is below the default threshold");
 
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             new Dictionary<string, ReportDiagnostic> { [id] = ReportDiagnostic.Info }));

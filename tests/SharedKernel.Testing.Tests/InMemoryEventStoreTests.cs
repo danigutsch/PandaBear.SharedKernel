@@ -5,6 +5,7 @@ using SharedKernel.Testing.EventSourcing;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the in-memory event store, its revision checks and its failure, cancellation and conflict hooks.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class InMemoryEventStoreTests
 {
     private static readonly StreamId Stream = StreamId.From("tour-1");
@@ -61,10 +62,9 @@ public sealed class InMemoryEventStoreTests
         var expectedRevision = noStream
             ? ExpectedStreamRevision.NoStream
             : ExpectedStreamRevision.From(StreamRevision.From(expected));
-        Func<Task> stale = async () => await store.Append(Stream, expectedRevision, ["b"], ct).AsTask();
 
         // Act
-        var thrown = await stale.ShouldThrow<ExpectedStreamRevisionConflictException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>(async () => await store.Append(Stream, expectedRevision, ["b"], ct).AsTask());
 
         // Assert
         thrown.ActualRevision.ShouldBe(StreamRevision.From(1));
@@ -76,10 +76,9 @@ public sealed class InMemoryEventStoreTests
     {
         // Arrange
         var store = new InMemoryEventStore();
-        Func<Task> stale = async () => await store.Append(Stream, ExpectedStreamRevision.From(StreamRevision.From(1)), ["a"], ct).AsTask();
 
         // Act
-        var thrown = await stale.ShouldThrow<ExpectedStreamRevisionConflictException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>(async () => await store.Append(Stream, ExpectedStreamRevision.From(StreamRevision.From(1)), ["a"], ct).AsTask());
 
         // Assert
         thrown.ActualRevision.ShouldBeNull();
@@ -155,10 +154,9 @@ public sealed class InMemoryEventStoreTests
         // Arrange
         var store = new InMemoryEventStore();
         store.ConflictNext();
-        Func<Task> conflicting = async () => await store.Append(Stream, ExpectedStreamRevision.NoStream, ["a"], ct).AsTask();
 
         // Act
-        await conflicting.ShouldThrow<ExpectedStreamRevisionConflictException>();
+        await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>(async () => await store.Append(Stream, ExpectedStreamRevision.NoStream, ["a"], ct).AsTask());
         await store.Append(Stream, ExpectedStreamRevision.NoStream, ["a"], ct);
 
         // Assert
@@ -228,10 +226,9 @@ public sealed class InMemoryEventStoreTests
             },
         };
         await store.Append(Stream, ExpectedStreamRevision.NoStream, ["a"], ct);
-        Func<Task> rejected = async () => await store.Append(OtherStream, ExpectedStreamRevision.NoStream, ["duplicate"], ct).AsTask();
 
         // Act
-        await rejected.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.Append(OtherStream, ExpectedStreamRevision.NoStream, ["duplicate"], ct).AsTask());
 
         // Assert
         seen.ShouldBe([0, 1]);

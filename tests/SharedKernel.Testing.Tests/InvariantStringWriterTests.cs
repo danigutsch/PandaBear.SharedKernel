@@ -3,6 +3,7 @@ using System.Globalization;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests that the string writer for captured output produces the same text on every operating system.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class InvariantStringWriterTests
 {
     [Fact]

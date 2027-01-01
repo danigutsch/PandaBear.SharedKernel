@@ -17,11 +17,8 @@ public sealed class GitIndexFileTests
         var blob = blobOutput.Trim();
         await repository.RunGit(["update-index", "--add", "--cacheinfo", $"{mode},{blob},link"], ct);
 
-        // Act
-        Func<Task> read = async () => await GitIndexFile.List(repository.RootPath, ["link"], ct);
-
-        // Assert
-        await read.ShouldThrow<InvalidOperationException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await GitIndexFile.List(repository.RootPath, ["link"], ct));
     }
 
     [Fact]
@@ -54,8 +51,7 @@ public sealed class GitIndexFileTests
         file.Path.ShouldBe("policy.txt");
         var bytes = await file.Read(binary.Length, ct);
         bytes.ToArray().ShouldBe(binary);
-        Func<Task> tooLarge = async () => await file.Read(binary.Length - 1, ct);
-        await tooLarge.ShouldThrow<InvalidDataException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await file.Read(binary.Length - 1, ct));
     }
 
     [Fact]
@@ -77,9 +73,8 @@ public sealed class GitIndexFileTests
         // Assert
         merge.ExitCode.ShouldNotBe(0);
 
-        Func<Task> read = async () => await GitIndexFile.List(repository.RootPath, ["policy.txt"], ct);
 
-        await read.ShouldThrow<InvalidDataException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await GitIndexFile.List(repository.RootPath, ["policy.txt"], ct));
         using var error = new InvariantStringWriter();
         var result = await PublicationGuard.Run(repository.RootPath, TextWriter.Null, error, ct);
         result.ShouldBe(1);
@@ -124,9 +119,8 @@ public sealed class GitIndexFileTests
         // Assert
         var file = files.ShouldHaveSingleItem();
 
-        Func<Task> read = async () => await file.Read(4096, ct);
 
-        await read.ShouldThrow<InvalidDataException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await file.Read(4096, ct));
     }
 
     [Fact]

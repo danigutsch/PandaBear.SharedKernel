@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the walk up from a test's output directory to the repository root.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class RepositoryRootTests
 {
     [Fact]
@@ -41,10 +42,8 @@ public sealed class RepositoryRootTests
         using var directory = new TemporaryDirectory();
         var marker = "Missing-" + Guid.NewGuid().ToString("N") + ".slnx";
 
-        Func<object?> locate = () => RepositoryRoot.Locate(marker, directory.Path);
-
         // Act
-        var exception = locate.ShouldThrow<DirectoryNotFoundException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<DirectoryNotFoundException>(() => RepositoryRoot.Locate(marker, directory.Path));
 
         // Assert
         exception.Message.ShouldBe($"{marker} was not found in {directory.Path} or any directory above it.");
@@ -79,11 +78,8 @@ public sealed class RepositoryRootTests
     [InlineData(" ")]
     public void Locate_rejects_a_blank_marker(string marker)
     {
-        // Arrange
-        Func<object?> locate = () => RepositoryRoot.Locate(marker);
-
         // Act
-        var exception = locate.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => RepositoryRoot.Locate(marker));
 
         // Assert
         exception.ParamName.ShouldBe("marker");

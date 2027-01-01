@@ -4,6 +4,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the polling address wait against routed pages in Chromium; the browser tests skip when the browser is not installed.</summary>
+[TestScope(TestScope.System)]
 public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IClassFixture<ChromiumPageFixture>
 {
     private static readonly Uri Origin = new("http://expect-path.test/");
@@ -87,10 +88,9 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
         _ = await page.GotoAsync(new Uri(Origin, "a").ToString());
 
         // Act
-        Func<Task> expect = async () => await page.ExpectPath(new Uri(Origin, "b"));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PlaywrightException>(async () => await page.ExpectPath(new Uri(Origin, "b")));
 
         // Assert
-        var exception = await expect.ShouldThrow<PlaywrightException>();
         exception.Message.ShouldContain(new Uri(Origin, "b").ToString(), StringComparison.Ordinal);
     }
 
