@@ -16,7 +16,8 @@ internal sealed class LockHolder : IDisposable
     /// <summary>Starts the process and returns once it holds the lock.</summary>
     public static async Task<LockHolder> Start(string file, CancellationToken ct)
     {
-        var holder = new LockHolder(Process.Start(new ProcessStartInfo(Flock, ["--exclusive", "--nonblock", file, UnixTools.Shell, "-c", "echo held; read line"])
+        // WHY: Without --no-fork the shell is a second process that also holds the lock, and a wait for the first one does not wait for it.
+        var holder = new LockHolder(Process.Start(new ProcessStartInfo(Flock, ["--exclusive", "--nonblock", "--no-fork", file, UnixTools.Shell, "-c", "echo held; read line"])
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
