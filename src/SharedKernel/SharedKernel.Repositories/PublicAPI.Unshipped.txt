@@ -1,5 +1,46 @@
 #nullable enable
+override SharedKernel.Repositories.RepositoryExtractionPlan.Equals(object? obj) -> bool
+override SharedKernel.Repositories.RepositoryExtractionPlan.GetHashCode() -> int
+override SharedKernel.Repositories.RepositoryExtractionPlan.ToString() -> string!
+override SharedKernel.Repositories.RepositoryProvenance.Equals(object? obj) -> bool
+override SharedKernel.Repositories.RepositoryProvenance.GetHashCode() -> int
+override SharedKernel.Repositories.RepositoryProvenance.ToString() -> string!
 SharedKernel.Repositories.PublicationGuard
+SharedKernel.Repositories.RepositoryExtraction
+SharedKernel.Repositories.RepositoryExtraction.Plan(string! root, System.Collections.Generic.IReadOnlyList<string!>! paths, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryExtractionPlan!>!
+SharedKernel.Repositories.RepositoryExtraction.RepositoryExtraction() -> void
+SharedKernel.Repositories.RepositoryExtraction.Run(string! root, string! cluster, string! sourceRepository, SharedKernel.Repositories.RepositoryExtractionPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryProvenance!>!
+SharedKernel.Repositories.RepositoryExtraction.Verify(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Repositories.RepositoryExtractionPlan
+SharedKernel.Repositories.RepositoryExtractionPlan.<Clone>$() -> SharedKernel.Repositories.RepositoryExtractionPlan!
+SharedKernel.Repositories.RepositoryExtractionPlan.Deconstruct(out string! SourceRevision, out System.Collections.Generic.IReadOnlyList<string!>! Paths, out System.Collections.Generic.IReadOnlyList<string!>! EarlierPaths, out System.Collections.Generic.IReadOnlyList<string!>! ReusedPaths) -> void
+SharedKernel.Repositories.RepositoryExtractionPlan.EarlierPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.RepositoryExtractionPlan.EarlierPaths.init -> void
+SharedKernel.Repositories.RepositoryExtractionPlan.Equals(SharedKernel.Repositories.RepositoryExtractionPlan? other) -> bool
+SharedKernel.Repositories.RepositoryExtractionPlan.Paths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.RepositoryExtractionPlan.Paths.init -> void
+SharedKernel.Repositories.RepositoryExtractionPlan.RepositoryExtractionPlan(string! SourceRevision, System.Collections.Generic.IReadOnlyList<string!>! Paths, System.Collections.Generic.IReadOnlyList<string!>! EarlierPaths, System.Collections.Generic.IReadOnlyList<string!>! ReusedPaths) -> void
+SharedKernel.Repositories.RepositoryExtractionPlan.ReusedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.RepositoryExtractionPlan.ReusedPaths.init -> void
+SharedKernel.Repositories.RepositoryExtractionPlan.SourceRevision.get -> string!
+SharedKernel.Repositories.RepositoryExtractionPlan.SourceRevision.init -> void
+SharedKernel.Repositories.RepositoryProvenance
+SharedKernel.Repositories.RepositoryProvenance.<Clone>$() -> SharedKernel.Repositories.RepositoryProvenance!
+SharedKernel.Repositories.RepositoryProvenance.Cluster.get -> string!
+SharedKernel.Repositories.RepositoryProvenance.Cluster.init -> void
+SharedKernel.Repositories.RepositoryProvenance.Deconstruct(out string! Cluster, out string! SourceRepository, out string! SourceRevision, out string! FilteredRevision, out string! PathsSha256, out string! FilterRepoVersion) -> void
+SharedKernel.Repositories.RepositoryProvenance.Equals(SharedKernel.Repositories.RepositoryProvenance? other) -> bool
+SharedKernel.Repositories.RepositoryProvenance.FilteredRevision.get -> string!
+SharedKernel.Repositories.RepositoryProvenance.FilteredRevision.init -> void
+SharedKernel.Repositories.RepositoryProvenance.FilterRepoVersion.get -> string!
+SharedKernel.Repositories.RepositoryProvenance.FilterRepoVersion.init -> void
+SharedKernel.Repositories.RepositoryProvenance.PathsSha256.get -> string!
+SharedKernel.Repositories.RepositoryProvenance.PathsSha256.init -> void
+SharedKernel.Repositories.RepositoryProvenance.RepositoryProvenance(string! Cluster, string! SourceRepository, string! SourceRevision, string! FilteredRevision, string! PathsSha256, string! FilterRepoVersion) -> void
+SharedKernel.Repositories.RepositoryProvenance.SourceRepository.get -> string!
+SharedKernel.Repositories.RepositoryProvenance.SourceRepository.init -> void
+SharedKernel.Repositories.RepositoryProvenance.SourceRevision.get -> string!
+SharedKernel.Repositories.RepositoryProvenance.SourceRevision.init -> void
 SharedKernel.Repositories.RoadmapQuery
 SharedKernel.Repositories.VerificationReport
 static SharedKernel.Repositories.PublicationGuard.Run(string! rootPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
@@ -381,6 +422,10 @@ SharedKernel.Repositories.VerificationIssue.Message.init -> void
 SharedKernel.Repositories.VerificationIssue.Path.get -> string!
 SharedKernel.Repositories.VerificationIssue.Path.init -> void
 SharedKernel.Repositories.VerificationIssue.VerificationIssue(string! Path, string! Message) -> void
+static SharedKernel.Repositories.RepositoryExtractionPlan.operator !=(SharedKernel.Repositories.RepositoryExtractionPlan? left, SharedKernel.Repositories.RepositoryExtractionPlan? right) -> bool
+static SharedKernel.Repositories.RepositoryExtractionPlan.operator ==(SharedKernel.Repositories.RepositoryExtractionPlan? left, SharedKernel.Repositories.RepositoryExtractionPlan? right) -> bool
+static SharedKernel.Repositories.RepositoryProvenance.operator !=(SharedKernel.Repositories.RepositoryProvenance? left, SharedKernel.Repositories.RepositoryProvenance? right) -> bool
+static SharedKernel.Repositories.RepositoryProvenance.operator ==(SharedKernel.Repositories.RepositoryProvenance? left, SharedKernel.Repositories.RepositoryProvenance? right) -> bool
 static SharedKernel.Repositories.RoadmapQuery.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static SharedKernel.Repositories.RoadmapQuery.Write(SharedKernel.Repositories.RoadmapProject! project, string! query, string? value, string? type, int limit, System.IO.TextWriter! output) -> void
 static SharedKernel.Repositories.TestTaxonomyVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!

@@ -81,6 +81,10 @@ internal sealed class ProjectClusterScenario : IDisposable
     public CommandRun Run(string command) =>
         DocumentationCommandLineRun.Invoke(_workspace.RootPath, [command, "--config", GeneratedDocumentationScenario.ConfigPath]);
 
+    /// <summary>Reads the directories of one cluster.</summary>
+    public ProjectClusterDirectories ReadDirectories(string cluster) =>
+        ProjectClusterDirectories.Read(_workspace.RootPath, GeneratedDocumentationScenario.ConfigPath, cluster);
+
     /// <summary>Reads the document that holds the generated cluster block.</summary>
     /// <returns>The current document text.</returns>
     public string ReadOverview() => _workspace.ReadArchitectureDoc("overview.md");

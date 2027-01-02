@@ -799,6 +799,40 @@ A missing source or placeholder value aborts a preview or
 write before Git initialization. License, security, and code owner files are written once at the repository root. Source paths and
 rendering values are used for the scaffold operation and remain outside the generated baseline configuration.
 
+### Extracting a repository from another one
+
+```sh
+git clone --no-local --no-tags --single-branch <source-repository> <directory>
+dotnet repo extract-cluster --root <directory> --cluster AI --repository owner/source --path LICENSE
+dotnet repo extract-cluster --root <directory> --cluster AI --repository owner/source --path LICENSE --force
+```
+
+`extract-cluster` reduces a fresh clone to the projects of one cluster and keeps their history. The cluster comes from the
+`project-clusters` block of `docs/architecture/generated-diagrams.json`, or of the file that `--config` names, which also draws the
+[cluster diagram](../../docs/architecture/README.md) and limits project references. A test project under `tests` follows the
+project with the longest name that its own name starts with. One that follows no project is named on standard error; keep
+it, and any other tracked file or directory, with `--path`. A directory ends with `/`.
+
+Without `--force` the command lists what it would keep, with every earlier name of a kept file. Review those names: the
+whole history of each is kept. An earlier name that another file also had, before or after, is left out and named on standard error, so that the
+other file does not come along. With `--force`, the command:
+
+1. refuses a clone that is shallow, has changes, or has another branch or a tag, and `git filter-repo` refuses one that is not fresh;
+2. follows renames through the history, so that a kept file also keeps the commits from before it moved;
+3. rewrites every branch and tag of the clone with `git filter-repo`, which also removes the `origin` remote;
+4. turns an issue reference such as `#N` in a commit message into `<owner/name>#N`, so that it does not point at an issue of the
+   new repository;
+5. writes `provenance/source.json` with the source repository, the source and filtered revisions, the SHA-256 hash of the path list and the version
+   of `git filter-repo`, and beside it `paths.txt` and `commit-map`.
+
+The source repository is only read, by your `git clone`. Before you push, look for commit messages that close an issue, such as
+`Closes <owner/name>#N`: the push closes that issue if it is open. Commit `provenance/` afterwards. `dotnet repo verify-extraction` then
+checks that the path list has its hash, that the commit map joins both revisions, and that the filtered revision is in the
+history of `HEAD`. Renaming, building and publishing the new repository are separate steps.
+
+Both `git` and [`git-filter-repo`](https://github.com/newren/git-filter-repo), which needs Python, must be on `PATH`; for
+example, `uv tool install git-filter-repo==2.47.0`.
+
 ### Forge templates and CI
 
 Use `--forge github` or `--forge forgejo` to add the managed pull request template and bug and feature forms.
