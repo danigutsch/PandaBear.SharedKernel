@@ -48,7 +48,7 @@ file supplies repository-specific inputs and generated block definitions. The ge
 | --- | --- | --- |
 | `mermaid-flowchart` | configured lines | Curated diagrams, trust boundaries, external dependencies. |
 | `project-references` | project tree plus project filter | Project and package dependency diagrams. |
-| `project-clusters` | project trees plus declared clusters | Cluster diagram and boundary rule for project references. |
+| `project-clusters` | project trees plus declared clusters | Cluster diagram, the projects of each cluster, and boundary rule for project references. |
 | `apphost-resources` | AppHost source path plus labels | Local Aspire runtime wiring diagrams. |
 | `endpoint-routes` | Minimal API source tree plus configured route prefixes | Endpoint inventory tables. |
 | `integration-events` | Integration-event source tree | Contract, mapping, registration, and handler tables. |
