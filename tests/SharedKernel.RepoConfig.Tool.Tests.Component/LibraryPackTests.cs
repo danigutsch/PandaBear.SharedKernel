@@ -16,9 +16,10 @@ public sealed class LibraryPackTests
     [
         "--name", "Example", "--language", "dotnet", "--sdk-version", "11.0.101", "--forge", "github",
         "--feature", "readme", "--feature", "gitignore", "--feature", "gitattributes", "--feature", "hooks",
-        "--feature", "git-config", "--feature", "global-json", "--feature", "nuget-config", "--feature", "build-props",
+        "--feature", "git-config", "--feature", "global-json", "--feature", "nuget-config",
         "--nuget-local-feed", ".local/sharedkernel-feed", "--nuget-local-package", "PandaBear.SharedKernel.*",
         "--pack", Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "packs", "library"),
+        "--pack-value", "authors=Example Authors", "--pack-value", "license=MIT", "--pack-value", "repositoryUrl=https://github.com/owner/name",
         "--pack-value", "scope=Libraries for examples.", "--pack-value", "packagePrefix=Example",
         "--pack-value", "sharedKernelVersion=1.2.3-alpha.4", "--pack-value", "sharedKernelRevision=" + Revision,
     ];
@@ -86,6 +87,25 @@ public sealed class LibraryPackTests
         creation.ExitCode.ShouldBe(0, creation.Error);
         references.Except(versions.Keys, StringComparer.Ordinal).ShouldBeEmpty();
         outdated.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Authors", "Example Authors")]
+    [InlineData("PackageLicenseExpression", "MIT")]
+    [InlineData("RepositoryUrl", "https://github.com/owner/name")]
+    [InlineData("ComputedSemVer", "0.1.0-alpha.0")]
+    public async Task Every_package_has_the_details_that_a_release_needs(string property, string expected)
+    {
+        // Arrange
+        using var workspace = new TemporaryRepoConfigWorkspace();
+
+        // Act
+        var creation = await Run(workspace, [.. Options, "--force"]);
+        var properties = XDocument.Parse(workspace.ReadFile("Directory.Build.props")).Descendants(property);
+
+        // Assert
+        creation.ExitCode.ShouldBe(0, creation.Error);
+        properties.ShouldHaveSingleItem().Value.ShouldBe(expected);
     }
 
     [Theory]

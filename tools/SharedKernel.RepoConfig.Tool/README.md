@@ -835,7 +835,7 @@ dotnet repo extract-cluster --root <directory> --cluster AI --repository owner/s
 `extract-cluster` reduces a fresh clone to the projects of one cluster and keeps their history. The cluster comes from the
 `project-clusters` block of `docs/architecture/generated-diagrams.json`, or of the file that `--config` names, which also draws the
 [cluster diagram](../../docs/architecture/README.md) and limits project references. A test project under `tests` follows the
-project with the longest name that its own name starts with. One that follows no project is named on standard error; keep
+project with the longest name that its own name starts with. The code metrics allowances of each project come along. One that follows no project is named on standard error; keep
 it, and any other tracked file or directory, with `--path`. A directory ends with `/`.
 
 Without `--force` the command lists what it would keep, with every earlier name of a kept file. Review those names: the
@@ -918,15 +918,17 @@ The pack `packs/library` of this repository starts a repository of .NET librarie
 ```sh
 dotnet repo new --root ./example --language dotnet --sdk-version 11.0.101 --forge github \
   --feature readme --feature gitignore --feature gitattributes --feature hooks --feature git-config \
-  --feature global-json --feature nuget-config --feature build-props \
+  --feature global-json --feature nuget-config \
   --nuget-local-feed .local/sharedkernel-feed --nuget-local-package 'PandaBear.SharedKernel.*' \
   --pack ./packs/library --pack-value scope="Libraries for examples." --pack-value packagePrefix=Example \
+  --pack-value authors="Example Authors" --pack-value license=MIT --pack-value repositoryUrl=https://github.com/owner/name \
   --pack-value sharedKernelVersion=<version> --pack-value sharedKernelRevision=<full-sha> --force
 ```
 
-- The features are listed because the pack brings its own `AGENTS.md`, with the scope of the repository, and its own `.editorconfig`, with the code style of SharedKernel.
+- The features are listed because the pack brings its own `AGENTS.md`, with the scope of the repository, `.editorconfig`, with the code style of SharedKernel,
+  and `Directory.Build.props`, with the version and the details of every package.
 - Every shared analyzer checks every project, and each finding is an error. Projects below `src` need documentation and public API files,
-  and projects below `tests` are xUnit test projects.
+  projects below `tests` are xUnit test projects whose name ends with their scope, such as `Example.Tests.Unit`, and projects below `tools` are .NET tools.
 - The workflows validate a change, check the title of a pull request, rerun checks and scan for secrets. They name the shared
   workflows by the commit that `sharedKernelRevision` gives, which has to be the `libraryRevision` of the candidate.
 - Afterwards, add a project to the solution and run

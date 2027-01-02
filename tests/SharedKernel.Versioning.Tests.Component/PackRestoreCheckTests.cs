@@ -51,6 +51,8 @@ public static class PackRestoreCheckTests
             "The packages restore, then the packages that the tool carries are audited before the tool installs.");
         started[2][1].ShouldBe(Path.Combine(packageDirectory, ".restore-check", "tool-audit", "0", "ToolAudit.csproj"));
         var configuration = await File.ReadAllTextAsync(Path.Combine(packageDirectory, ".restore-check", "tool-audit", "NuGet.config"), TestContext.Current.CancellationToken);
+        var restoreConfiguration = await File.ReadAllTextAsync(Path.Combine(packageDirectory, ".restore-check", "NuGet.config"), TestContext.Current.CancellationToken);
+        restoreConfiguration.ShouldContain("pattern=\"PandaBear.SharedKernel.Probe.Tool\"", StringComparison.Ordinal, "A tool of the candidate comes from its own feed.");
         configuration.ShouldContain("<auditSources>", StringComparison.Ordinal, "The tool audit has nuget.org as its audit source.");
     }
 }

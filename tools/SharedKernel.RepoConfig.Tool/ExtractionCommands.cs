@@ -9,6 +9,8 @@ namespace SharedKernel.RepoConfig.Tool;
 /// <summary>Builds the commands that extract the projects of one cluster into a repository and check its record.</summary>
 internal static class ExtractionCommands
 {
+    private const string AllowancesDirectory = ".config/code-metrics/allowances/";
+
     /// <summary>Creates <c>extract-cluster</c>.</summary>
     public static Command CreateExtract(RootOption root)
     {
@@ -43,7 +45,8 @@ internal static class ExtractionCommands
             var name = parseResult.GetRequiredValue(cluster);
             var owned = ProjectClusterDirectories.Read(directory, parseResult.GetRequiredValue(config), name);
             var extraction = new RepositoryExtraction();
-            var plan = await extraction.Plan(directory, [.. owned.Directories, .. parseResult.GetValue(path) ?? []], ct).ConfigureAwait(false);
+            var allowances = owned.Directories.Select(static project => AllowancesDirectory + project).Where(allowance => Directory.Exists(Path.Combine(directory, allowance)));
+            var plan = await extraction.Plan(directory, [.. owned.Directories, .. allowances, .. parseResult.GetValue(path) ?? []], ct).ConfigureAwait(false);
             await CommandExecution.WriteMessages(error, owned.UnplacedTests.Except(plan.Paths, StringComparer.Ordinal).Select(static test => $"{test} follows no project; name it with --path to keep it."), ct).ConfigureAwait(false);
             await CommandExecution.WriteMessages(error, plan.ReusedPaths.Select(static reused => $"{reused} is or was also the name of another file, so the history of the file that moved away from it starts at its move."), ct).ConfigureAwait(false);
             if (!parseResult.GetValue(force))

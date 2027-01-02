@@ -19,6 +19,18 @@
       "name": "sharedKernelRevision",
       "description": "the full commit SHA of the shared workflows",
       "kind": "commit"
+    },
+    {
+      "name": "authors",
+      "description": "the authors that every package names"
+    },
+    {
+      "name": "license",
+      "description": "the SPDX expression of the license of every package, such as MIT"
+    },
+    {
+      "name": "repositoryUrl",
+      "description": "the address of the repository, such as https://github.com/owner/name"
     }
   ],
   "files": [
@@ -39,6 +51,10 @@
       "path": "Directory.Packages.props"
     },
     {
+      "source": "build.props.template",
+      "path": "Directory.Build.props"
+    },
+    {
       "source": "build.targets.template",
       "path": "Directory.Build.targets"
     },
@@ -49,6 +65,14 @@
     {
       "source": "tests.props.template",
       "path": "tests/Directory.Build.props"
+    },
+    {
+      "source": "tests.targets.template",
+      "path": "tests/Directory.Build.targets"
+    },
+    {
+      "source": "tools.props.template",
+      "path": "tools/Directory.Build.props"
     },
     {
       "source": "testconfig.json",

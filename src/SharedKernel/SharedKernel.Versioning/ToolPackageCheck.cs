@@ -25,16 +25,14 @@ internal static class ToolPackageCheck
     /// <exception cref="InvalidOperationException">The audit of a tool package fails, a tool package does not install, or a command exits non-zero.</exception>
     public static async Task Run(
         string root,
-        string feed,
-        string version,
+        CandidateFeed feed,
         IReadOnlyList<string> packages,
-        Uri nuGetSource,
         ExternalCommands processes,
         TextWriter error,
         CancellationToken ct)
     {
         var tools = packages.Where(IsToolPackage)
-            .Select(package => (Id: LocalFeed.ReadPackageIds([package], version).Single(), Commands: ReadCommandNames(package)))
+            .Select(package => (Id: feed.ReadPackageIds(package).Single(), Commands: ReadCommandNames(package)))
             .OrderBy(static tool => tool.Id, StringComparer.Ordinal)
             .ToArray();
         if (tools.Length == 0)
@@ -52,14 +50,14 @@ internal static class ToolPackageCheck
 
             // WHY: The SDK pinned in global.json installs the tools, as it builds the samples.
             File.Copy(Path.Combine(root, "global.json"), Path.Combine(scratch, "global.json"));
-            await Audit(Path.Combine(scratch, "audit"), feed, version, packages, nuGetSource, processes, error, ct).ConfigureAwait(false);
-            await WriteNuGetConfig(configuration, feed, ct).ConfigureAwait(false);
+            await Audit(Path.Combine(scratch, "audit"), feed, packages, processes, error, ct).ConfigureAwait(false);
+            await WriteNuGetConfig(configuration, feed.Directory, ct).ConfigureAwait(false);
             foreach (var (id, commands) in tools)
             {
                 await RunStep(
                     processes,
                     "dotnet",
-                    ["tool", "install", "--tool-path", toolPath, id, "--version", version, "--configfile", configuration],
+                    ["tool", "install", "--tool-path", toolPath, id, "--version", feed.Version, "--configfile", configuration],
                     scratch,
                     $"Tool package {id} did not install",
                     error,
@@ -86,23 +84,21 @@ internal static class ToolPackageCheck
     /// the audit settings of a consumer project (<see cref="PackageConsumption.AddConsumerProperties" />): warnings as errors and
     /// every direct and transitive package audited at NuGet's default level. The NuGet configuration maps the SharedKernel
     /// packages to <paramref name="feed" /> and takes the other packages and the vulnerability data from
-    /// <paramref name="nuGetSource" />, its only audit source, so an advisory of any severity (NU1901 to NU1904) and an audit
+    /// its NuGet source, its only audit source, so an advisory of any severity (NU1901 to NU1904) and an audit
     /// that gets no vulnerability data (NU1900, NU1905) fail the restore. Restore output goes to <paramref name="error" />.
     /// </summary>
-    /// <exception cref="ArgumentException">A tool package lacks a valid dependency manifest, or a package does not have <paramref name="version" />.</exception>
+    /// <exception cref="ArgumentException">A tool package lacks a valid dependency manifest, or a package does not have the version of the feed.</exception>
     /// <exception cref="InvalidOperationException">A restore fails; the message names the tool package and the target framework.</exception>
     public static async Task Audit(
         string directory,
-        string feed,
-        string version,
+        CandidateFeed feed,
         IReadOnlyList<string> packages,
-        Uri nuGetSource,
         ExternalCommands processes,
         TextWriter error,
         CancellationToken ct)
     {
         var audits = packages.Where(IsToolPackage)
-            .Select(package => (Id: LocalFeed.ReadPackageIds([package], version).Single(), Frameworks: ReadCarriedPackages(package)))
+            .Select(package => (Id: feed.ReadPackageIds(package).Single(), Frameworks: ReadCarriedPackages(package)))
             .OrderBy(static tool => tool.Id, StringComparer.Ordinal)
             .SelectMany(static tool => tool.Frameworks
                 .Where(static framework => framework.Packages.Length > 0)
@@ -119,7 +115,7 @@ internal static class ToolPackageCheck
             await File.WriteAllTextAsync(Path.Combine(directory, name), "<Project />" + Environment.NewLine, ct).ConfigureAwait(false);
         }
 
-        await LocalFeed.WriteNuGetConfig(directory, feed, LocalFeed.ReadPackageIds([.. packages], version), nuGetSource).ConfigureAwait(false);
+        await feed.WriteNuGetConfig(directory, feed.ReadPackageIds([.. packages])).ConfigureAwait(false);
         for (var index = 0; index < audits.Length; index++)
         {
             var (id, framework, carried) = audits[index];

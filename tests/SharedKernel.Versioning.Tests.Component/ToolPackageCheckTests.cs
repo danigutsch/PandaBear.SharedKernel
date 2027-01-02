@@ -147,7 +147,7 @@ public static class ToolPackageCheckTests
         var executableSuffix = OperatingSystem.IsWindows() ? ".exe" : string.Empty;
 
         // Act
-        await ToolPackageCheck.Run(temporary.Root, temporary.PackageDirectory, "1.0.0", [library, tool], NuGetOrg, runner.Commands, error, TestContext.Current.CancellationToken);
+        await ToolPackageCheck.Run(temporary.Root, new CandidateFeed(temporary.PackageDirectory, "1.0.0", NuGetOrg, UpstreamPackages.None), [library, tool], runner.Commands, error, TestContext.Current.CancellationToken);
 
         // Assert
         runner.Processes.Count.ShouldBe(3, "The library package is not a tool; the tool carries no package to audit, installs once, and declares two commands.");
@@ -192,7 +192,7 @@ public static class ToolPackageCheckTests
 
         // Act
         var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ToolPackageCheck.Run(
-            temporary.Root, temporary.PackageDirectory, "1.0.0", [tool], NuGetOrg, runner.Commands, TextWriter.Null, TestContext.Current.CancellationToken));
+            temporary.Root, new CandidateFeed(temporary.PackageDirectory, "1.0.0", NuGetOrg, UpstreamPackages.None), [tool], runner.Commands, TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("Tool package PandaBear.SharedKernel.Probe.Tool did not install: Command failed (3): dotnet tool install", StringComparison.Ordinal);
@@ -216,7 +216,7 @@ public static class ToolPackageCheckTests
 
         // Act
         var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ToolPackageCheck.Run(
-            temporary.Root, temporary.PackageDirectory, "1.0.0", [tool], NuGetOrg, runner.Commands, TextWriter.Null, TestContext.Current.CancellationToken));
+            temporary.Root, new CandidateFeed(temporary.PackageDirectory, "1.0.0", NuGetOrg, UpstreamPackages.None), [tool], runner.Commands, TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith(
@@ -243,7 +243,7 @@ public static class ToolPackageCheckTests
         var runner = new RecordingProcessRunner();
 
         // Act
-        await ToolPackageCheck.Run(temporary.Root, temporary.PackageDirectory, "1.0.0", [tool], auditSource, runner.Commands, TextWriter.Null, TestContext.Current.CancellationToken);
+        await ToolPackageCheck.Run(temporary.Root, new CandidateFeed(temporary.PackageDirectory, "1.0.0", auditSource, UpstreamPackages.None), [tool], runner.Commands, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Assert
         runner.Processes.Select(static process => process.Arguments[0]).ShouldBe(
@@ -276,7 +276,7 @@ public static class ToolPackageCheckTests
 
         // Act
         var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ToolPackageCheck.Audit(
-            Path.Combine(temporary.Root, "audit"), temporary.PackageDirectory, "1.0.0", [tool], NuGetOrg, SystemCommands.Instance, TextWriter.Null, TestContext.Current.CancellationToken));
+            Path.Combine(temporary.Root, "audit"), new CandidateFeed(temporary.PackageDirectory, "1.0.0", NuGetOrg, UpstreamPackages.None), [tool], SystemCommands.Instance, TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith(
@@ -303,7 +303,7 @@ public static class ToolPackageCheckTests
 
         // Act
         var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ToolPackageCheck.Audit(
-            Path.Combine(temporary.Root, "audit"), temporary.PackageDirectory, "1.0.0", [library, tool], closed, SystemCommands.Instance, TextWriter.Null, TestContext.Current.CancellationToken));
+            Path.Combine(temporary.Root, "audit"), new CandidateFeed(temporary.PackageDirectory, "1.0.0", closed, UpstreamPackages.None), [library, tool], SystemCommands.Instance, TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith(
@@ -329,7 +329,7 @@ public static class ToolPackageCheckTests
 
         // Act
         await ToolPackageCheck.Audit(
-            Path.Combine(temporary.Root, "audit"), temporary.PackageDirectory, "1.0.0", [library, tool], NuGetOrg, SystemCommands.Instance, error, TestContext.Current.CancellationToken);
+            Path.Combine(temporary.Root, "audit"), new CandidateFeed(temporary.PackageDirectory, "1.0.0", NuGetOrg, UpstreamPackages.None), [library, tool], SystemCommands.Instance, error, TestContext.Current.CancellationToken);
 
         // Assert
         error.ToString().ShouldNotContain("NU19", StringComparison.Ordinal, "nuget.org answered and lists no advisory for the package.");

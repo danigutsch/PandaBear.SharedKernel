@@ -65,26 +65,43 @@ public sealed class CandidateManifest
 
         foreach (var (name, value) in hashes)
         {
-            if (name.Contains('/', StringComparison.Ordinal) || name.Contains('\\', StringComparison.Ordinal) || Path.GetFileName(name) != name || !name.EndsWith(".nupkg", StringComparison.Ordinal))
-            {
-                throw new ArgumentException($"Invalid candidate package filename: {name}.");
-            }
-
-            var packagePath = Path.Combine(Path.GetDirectoryName(path)!, name);
+            RequirePackageFileName(name);
             if (packageSourceDirectory is not null)
             {
-                File.Copy(Path.Combine(packageSourceDirectory, name), packagePath);
+                File.Copy(Path.Combine(packageSourceDirectory, name), Path.Combine(Path.GetDirectoryName(path)!, name));
             }
 
-            using var stream = File.OpenRead(packagePath);
-            var actual = Convert.ToHexStringLower(SHA256.HashData(stream));
-            if (!string.Equals(actual, value?.GetValue<string>(), StringComparison.Ordinal))
-            {
-                throw new ArgumentException($"Candidate package changed: {name}.");
-            }
+            VerifyPackage(Path.GetDirectoryName(path)!, name, value);
         }
 
         return new CandidateManifest(evidence);
+    }
+
+    /// <summary>Requires the package <paramref name="name"/> in <paramref name="directory"/> to have the SHA-256 <paramref name="hash"/>.</summary>
+    /// <exception cref="ArgumentException">The name is not a plain package file name, or the package is missing or changed.</exception>
+    internal static void VerifyPackage(string directory, string name, JsonNode? hash)
+    {
+        RequirePackageFileName(name);
+        var packagePath = Path.Combine(directory, name);
+        if (!File.Exists(packagePath))
+        {
+            throw new ArgumentException($"Candidate package is missing: {name}.");
+        }
+
+        using var stream = File.OpenRead(packagePath);
+        var actual = Convert.ToHexStringLower(SHA256.HashData(stream));
+        if (!string.Equals(actual, hash?.GetValue<string>(), StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"Candidate package changed: {name}.");
+        }
+    }
+
+    private static void RequirePackageFileName(string name)
+    {
+        if (name.Contains('/', StringComparison.Ordinal) || name.Contains('\\', StringComparison.Ordinal) || Path.GetFileName(name) != name || !name.EndsWith(".nupkg", StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"Invalid candidate package filename: {name}.");
+        }
     }
 
     /// <summary>

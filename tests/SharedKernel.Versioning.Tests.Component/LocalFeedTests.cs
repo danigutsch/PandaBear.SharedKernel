@@ -93,6 +93,23 @@ public static class LocalFeedTests
         packageIds.ShouldBe(["PandaBear.SharedKernel.Functional", "PandaBear.SharedKernel.Results"]);
     }
 
+    [Theory]
+    [InlineData("Directory.Build.props")]
+    [InlineData("Directory.Build.targets")]
+    [InlineData("Directory.Packages.props")]
+    public static async Task Restore_project_inherits_no_build_file_of_the_repository(string name)
+    {
+        // Arrange
+        using var temporaryDirectory = new TemporaryReleasePrepDirectory();
+        Directory.CreateDirectory(temporaryDirectory.OutputDirectory);
+
+        // Act
+        await LocalFeed.WriteRestoreProject(temporaryDirectory.OutputDirectory, ["PandaBear.SharedKernel.Results"], "1.2.3", ["net11.0"]);
+
+        // Assert
+        File.Exists(Path.Combine(temporaryDirectory.OutputDirectory, name)).ShouldBeTrue();
+    }
+
     [Fact]
     public static void Rejects_package_without_nuspec()
     {
