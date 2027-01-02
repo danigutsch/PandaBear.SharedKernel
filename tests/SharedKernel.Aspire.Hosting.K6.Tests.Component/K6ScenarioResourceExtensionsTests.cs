@@ -133,7 +133,7 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         var k6 = builder.AddK6Scenario("smoke", DirectoryPath, "scenarios/smoke.js", Path.Combine(DirectoryPath, "results"));
 
         // Assert
-        var arguments = await K6ResourceInspector.UnresolvedArguments(k6.Resource, TestContext.Current.CancellationToken);
+        var arguments = await AppHostModel.EvaluateArguments(k6.Resource, TestContext.Current.CancellationToken);
         arguments[0].ShouldBe("run");
         arguments.ShouldContain("/scripts/scenarios/smoke.js");
         arguments.ShouldNotContain("--vus");
@@ -150,7 +150,7 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         var k6 = builder.AddK6Scenario("smoke", DirectoryPath, "scenarios/smoke.js", Path.Combine(DirectoryPath, "results"));
 
         // Assert
-        var arguments = await K6ResourceInspector.UnresolvedArguments(k6.Resource, TestContext.Current.CancellationToken);
+        var arguments = await AppHostModel.EvaluateArguments(k6.Resource, TestContext.Current.CancellationToken);
         arguments.ShouldContain("--log-output=file=/results/k6.log");
         arguments.ShouldContain("--console-output=/results/k6-console.log");
         arguments.ShouldContain("/scripts/scenarios/smoke.js");
@@ -219,7 +219,7 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         k6.WithK6ClientCredentials(identity, "/realms/app/protocol/openid-connect/token", "k6-smoke", secret);
 
         // Assert
-        var environment = await K6ResourceInspector.UnresolvedEnvironment(k6.Resource);
+        var environment = await AppHostModel.EvaluateEnvironment(k6.Resource, new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), TestContext.Current.CancellationToken);
         environment["SK_K6_CLIENT_ID"].ShouldBe("k6-smoke");
         environment["SK_K6_CLIENT_SECRET"].ShouldBe(secret.Resource);
         var host = (EndpointReferenceExpression)environment["SK_K6_TOKEN_HOST"];
@@ -281,7 +281,7 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
 
         // Act
         k6.WithWebDashboard();
-        var environment = await K6ResourceInspector.UnresolvedEnvironment(k6.Resource);
+        var environment = await AppHostModel.EvaluateEnvironment(k6.Resource, new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), TestContext.Current.CancellationToken);
 
         // Assert
         var dashboard = k6.Resource.Annotations.OfType<EndpointAnnotation>().ShouldHaveSingleItem(endpoint => endpoint.Name == "dashboard");
@@ -301,7 +301,7 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
 
         // Act
         k6.WithWebDashboard();
-        var environment = await K6ResourceInspector.UnresolvedEnvironment(k6.Resource);
+        var environment = await AppHostModel.EvaluateEnvironment(k6.Resource, new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), TestContext.Current.CancellationToken);
 
         // Assert
         k6.Resource.Annotations.OfType<EndpointAnnotation>().ShouldNotContain(endpoint => endpoint.Name == "dashboard");

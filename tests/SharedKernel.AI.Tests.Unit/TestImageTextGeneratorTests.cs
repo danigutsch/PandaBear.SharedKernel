@@ -1,10 +1,6 @@
-using SharedKernel.AI;
-using SharedKernel.Testing.AI;
-
-namespace SharedKernel.Testing.Tests;
+namespace SharedKernel.AI.Tests.Unit;
 
 /// <summary>Verifies how the configured AI fake records and answers image text requests.</summary>
-[TestScope(TestScope.Unit)]
 public sealed class TestImageTextGeneratorTests
 {
     [Fact]

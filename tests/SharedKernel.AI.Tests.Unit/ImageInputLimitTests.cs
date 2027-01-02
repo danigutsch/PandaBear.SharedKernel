@@ -1,5 +1,4 @@
 using System.Net;
-using SharedKernel.Testing;
 
 namespace SharedKernel.AI.Tests.Unit;
 

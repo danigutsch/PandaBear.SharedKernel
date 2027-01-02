@@ -71,7 +71,7 @@ public sealed class SqliteResourceTests
         sqlite.WithDataBindMount(folder);
 
         // Act
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
 
         // Assert
         Directory.Exists(folder).ShouldBeTrue();
@@ -87,7 +87,7 @@ public sealed class SqliteResourceTests
         using var temp = new TemporaryDirectory();
         var builder = DistributedApplication.CreateBuilder([]);
         var sqlite = builder.AddSqlite("db").WithDataBindMount(temp.Path);
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(sqlite.Resource.DatabasePath, "x", TestContext.Current.CancellationToken);
 
         // Act
@@ -108,7 +108,7 @@ public sealed class SqliteResourceTests
         builder.AddSqlite("db").WithDataBindMount(folder);
 
         // Act
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
 
         // Assert
         Directory.Exists(folder).ShouldBeFalse();
@@ -316,9 +316,11 @@ public sealed class SqliteResourceTests
         // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
 
+        var blank = new string(' ', 1);
+
         // Act
         var nullBuilder = () => SqliteResourceExtensions.AddSqlite(null!, "db");
-        var blankName = () => builder.AddSqlite(" ");
+        var blankName = () => builder.AddSqlite(blank);
 
         // Assert
         nullBuilder.ShouldThrow<ArgumentNullException>();

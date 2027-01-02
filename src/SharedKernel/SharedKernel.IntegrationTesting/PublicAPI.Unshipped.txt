@@ -1,8 +1,22 @@
 #nullable enable
+[ASPIRECERTIFICATES001]SharedKernel.IntegrationTesting.HttpsCertificateModel
+[ASPIRECERTIFICATES001]SharedKernel.IntegrationTesting.TestDeveloperCertificates
+[ASPIRECERTIFICATES001]SharedKernel.IntegrationTesting.TestDeveloperCertificates.Certificates.get -> System.Collections.Immutable.ImmutableList<System.Security.Cryptography.X509Certificates.X509Certificate2!>!
+[ASPIRECERTIFICATES001]SharedKernel.IntegrationTesting.TestDeveloperCertificates.SupportsContainerTrust.get -> bool
+[ASPIRECERTIFICATES001]SharedKernel.IntegrationTesting.TestDeveloperCertificates.TestDeveloperCertificates(bool useForHttps) -> void
+[ASPIRECERTIFICATES001]SharedKernel.IntegrationTesting.TestDeveloperCertificates.TrustCertificate.get -> bool
+[ASPIRECERTIFICATES001]SharedKernel.IntegrationTesting.TestDeveloperCertificates.UseForHttps.get -> bool
+[ASPIRECERTIFICATES001]static SharedKernel.IntegrationTesting.HttpsCertificateModel.EvaluateEnvironment(Aspire.Hosting.ApplicationModel.IResource! resource, Aspire.Hosting.ApplicationModel.ParameterResource? password, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, object!>!>!
+SharedKernel.IntegrationTesting.AppHostRun
+SharedKernel.IntegrationTesting.AppHostRun.DisposeAsync() -> System.Threading.Tasks.ValueTask
+SharedKernel.IntegrationTesting.AppHostRun.Stop() -> void
 SharedKernel.IntegrationTesting.IntegrationTestTraitValues
 const SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory = "database-integration" -> string!
 SharedKernel.IntegrationTesting.AspireTestApplication
 SharedKernel.IntegrationTesting.ConcurrentAspireTestApplications
+static SharedKernel.IntegrationTesting.AppHostModel.EvaluateArguments(Aspire.Hosting.ApplicationModel.IResource! resource, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<object!>!>!
+static SharedKernel.IntegrationTesting.AppHostModel.EvaluateEnvironment(Aspire.Hosting.ApplicationModel.IResource! resource, Aspire.Hosting.DistributedApplicationExecutionContext! execution, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, object!>!>!
+static SharedKernel.IntegrationTesting.AppHostRun.Start(Aspire.Hosting.IDistributedApplicationBuilder! builder, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.IntegrationTesting.AppHostRun!>!
 static SharedKernel.IntegrationTesting.AspireTestApplication.CreateBuilder(params string![]! args) -> Aspire.Hosting.Testing.IDistributedApplicationTestingBuilder!
 SharedKernel.IntegrationTesting.AspireTestApplication.CreateHttpClient(string! resourceName) -> System.Net.Http.HttpClient!
 SharedKernel.IntegrationTesting.AspireTestApplication.DisposeAsync() -> System.Threading.Tasks.ValueTask

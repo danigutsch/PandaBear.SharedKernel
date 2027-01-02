@@ -1,7 +1,7 @@
 namespace SharedKernel.AI.Tests.Unit;
 
 /// <summary>Exercises the LiteLLM transport's deadline and cancellation behavior.</summary>
-[Trait(Testing.TestTraitNames.CapabilityName, TestTraits.ImageTextGenerationCapability)]
+[Trait(TestTraitNames.CapabilityName, TestTraits.ImageTextGenerationCapability)]
 public sealed class LiteLlmImageTextGeneratorTransportTests
 {
     private static readonly LiteLlmImageTextGeneratorOptions Options = new()

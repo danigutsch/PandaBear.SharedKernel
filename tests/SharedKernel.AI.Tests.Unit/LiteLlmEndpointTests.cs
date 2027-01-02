@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Configuration;
-using SharedKernel.Testing;
 
 namespace SharedKernel.AI.Tests.Unit;
 

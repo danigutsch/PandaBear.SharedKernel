@@ -77,7 +77,7 @@ public sealed class SqliteEphemeralTests
         var sqlite = builder.AddSqlite("db");
 
         // Act
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
         var existedAfterStart = Directory.Exists(sqlite.Resource.DataDirectory);
         var databaseCreated = File.Exists(sqlite.Resource.DatabasePath);
         Directory.CreateDirectory(Path.Combine(sqlite.Resource.DataDirectory, "media"));
@@ -101,7 +101,7 @@ public sealed class SqliteEphemeralTests
         var sqlite = builder.AddSqlite("db");
 
         // Act
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
         var mode = File.GetUnixFileMode(sqlite.Resource.DataDirectory);
         run.Stop();
 
@@ -119,7 +119,7 @@ public sealed class SqliteEphemeralTests
         var sqlite = builder.AddSqlite("db");
 
         // Act
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
         var existedAfterStart = Directory.Exists(sqlite.Resource.DataDirectory);
         run.Stop();
 
@@ -169,7 +169,7 @@ public sealed class SqliteEphemeralTests
         // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
         builder.AddSqlite("db");
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
 
         // Act
         var result = await HealthCheckRunner.Run(builder, "db-file");

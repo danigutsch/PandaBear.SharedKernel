@@ -307,12 +307,13 @@ public sealed class LibraryBoundaryTests
             "SharedKernel",
             "SharedKernel.IntegrationTesting",
             "AspireTestEndpointLease.cs");
-        var publicApiText = File.ReadAllText(Path.Combine(
+        var publicApiText = string.Join('\n', File.ReadLines(Path.Combine(
             repositoryRoot,
             "src",
             "SharedKernel",
             "SharedKernel.IntegrationTesting",
-            "PublicAPI.Unshipped.txt"));
+            "PublicAPI.Unshipped.txt"))
+            .Where(static line => line.Contains("IntegrationTesting.AspireTestApplication.", StringComparison.Ordinal)));
 
         // Act
         var usesTestingBuilder = testApplicationText.Contains(

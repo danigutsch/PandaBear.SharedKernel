@@ -1,1 +1,1 @@
-[assembly: Trait(SharedKernel.Testing.TestTraitNames.AreaName, SharedKernel.AI.Tests.Unit.TestTraits.AiComponent)]
+[assembly: Trait(TestTraitNames.AreaName, SharedKernel.AI.Tests.Unit.TestTraits.AiComponent)]

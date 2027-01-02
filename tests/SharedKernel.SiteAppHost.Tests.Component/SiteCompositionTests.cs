@@ -48,13 +48,7 @@ public sealed class SiteCompositionTests
 
         // Assert
         var forgejo = builder.Resources.OfType<ForgejoResource>().ShouldHaveSingleItem();
-        var variables = new Dictionary<string, object>();
-        var context = new EnvironmentCallbackContext(builder.ExecutionContext, forgejo, variables, TestContext.Current.CancellationToken);
-        foreach (var annotation in forgejo.Annotations.OfType<EnvironmentCallbackAnnotation>())
-        {
-            await annotation.Callback(context);
-        }
-
+        var variables = await AppHostModel.EvaluateEnvironment(forgejo, builder.ExecutionContext, TestContext.Current.CancellationToken);
         variables["FORGEJO__server__ROOT_URL"].ShouldBeOfType<EndpointReference>().EndpointName.ShouldBe("http");
     }
 
@@ -107,13 +101,7 @@ public sealed class SiteCompositionTests
             : [FormattableString.Invariant($"{address}:{port}:3000")];
         publishedForgejo.Restart.ShouldBe("unless-stopped");
         publishedForgejo.Ports.ToArray().ShouldBe(expectedPorts);
-        var variables = new Dictionary<string, object>();
-        var context = new EnvironmentCallbackContext(publish.ExecutionContext, publishedForgejoResource, variables, TestContext.Current.CancellationToken);
-        foreach (var annotation in publishedForgejoResource.Annotations.OfType<EnvironmentCallbackAnnotation>())
-        {
-            await annotation.Callback(context);
-        }
-
+        var variables = await AppHostModel.EvaluateEnvironment(publishedForgejoResource, publish.ExecutionContext, TestContext.Current.CancellationToken);
         variables["FORGEJO__server__ROOT_URL"].ShouldBe(lab == "alpha" ? "https://git.alpha.example/" : FormattableString.Invariant($"http://{address}:{port}/"));
         publishedForgejo.DependsOn[server.Name].Condition.ShouldBe("service_healthy");
         publishedForgejo.Volumes.Select(volume => volume.Source).ToArray().ShouldBe(mounts);

@@ -187,6 +187,12 @@
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Testing.AI": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.AI": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.Testing.Assertions": {
         "type": "Project",
         "dependencies": {

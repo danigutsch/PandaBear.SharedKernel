@@ -59,7 +59,7 @@ public sealed class ForgejoWebhookTests
         await using var run = ForgejoWebhookRun.Create(server, folder.Path, 7001, "/webhooks/1", "/webhooks/2");
 
         // Act
-        var variables = await ResourceVariables.Of(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), run.Repository.Forgejo);
+        var variables = await AppHostModel.EvaluateEnvironment(run.Repository.Forgejo, new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), TestContext.Current.CancellationToken);
         var allowed = await ((ReferenceExpression)variables[AllowedHosts]).GetValueAsync(
             new ValueProviderContext { Network = KnownNetworkIdentifiers.DefaultAspireContainerNetwork }, TestContext.Current.CancellationToken);
 
@@ -78,7 +78,7 @@ public sealed class ForgejoWebhookTests
 
         // Act
         forgejo.AddRepository("sample", folder.Path).WithWebhook(worker.GetEndpoint("https"), "/hook", builder.AddParameter("hook-secret", secret: true), "issues_only");
-        var variables = await ResourceVariables.Of(builder.ExecutionContext, forgejo.Resource);
+        var variables = await AppHostModel.EvaluateEnvironment(forgejo.Resource, builder.ExecutionContext, TestContext.Current.CancellationToken);
 
         // Assert
         variables.Keys.ShouldNotContain(AllowedHosts);

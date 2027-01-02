@@ -5,7 +5,7 @@ using System.Net.Http.Headers;
 namespace SharedKernel.AI.Tests.Unit;
 
 /// <summary>Tests the request shape and error handling of the LiteLLM image text generator against a stubbed HTTP handler.</summary>
-[Trait(Testing.TestTraitNames.CapabilityName, TestTraits.ImageTextGenerationCapability)]
+[Trait(TestTraitNames.CapabilityName, TestTraits.ImageTextGenerationCapability)]
 public sealed class LiteLlmImageTextGeneratorTests
 {
     [Theory]
