@@ -29,15 +29,17 @@ internal static class AgentUsageOtlp
     /// <summary>Posts the request and returns why it was not accepted, or <see langword="null"/> when the endpoint accepted it.</summary>
     /// <param name="openTransport">Creates the HTTP transport, or <see langword="null"/> for the direct non-redirecting one.</param>
     /// <param name="url">The OTLP metrics address.</param>
+    /// <param name="login">The header that signs in, or <see langword="null"/> for an address without a login.</param>
     /// <param name="body">The encoded request.</param>
     /// <param name="deadline">The deadline of the request.</param>
     /// <param name="ct">Cancels the request.</param>
-    public static async Task<string?> Send(Func<HttpMessageHandler>? openTransport, Uri url, byte[] body, TimeSpan deadline, CancellationToken ct)
+    public static async Task<string?> Send(Func<HttpMessageHandler>? openTransport, Uri url, AuthenticationHeaderValue? login, byte[] body, TimeSpan deadline, CancellationToken ct)
     {
         try
         {
             using var http = OperatorHttp.Client(openTransport ?? OperatorHttp.Handler);
             using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = new ByteArrayContent(body) { Headers = { ContentType = new MediaTypeHeaderValue("application/x-protobuf") } } };
+            request.Headers.Authorization = login;
             return await OperatorHttp.Send(http, request, deadline, static _ => null, static (response, _) => response.IsSuccessStatusCode ? null : FormattableString.Invariant($"the endpoint answered HTTP {(int)response.StatusCode}"), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
