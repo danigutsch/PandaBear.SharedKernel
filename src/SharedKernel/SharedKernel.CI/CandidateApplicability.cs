@@ -15,7 +15,7 @@ internal static class CandidateApplicability
         if (exclusion != BenchmarkSourceExclusion || !selection.BuildRequired || selection.FullValidation
             || !ProjectSelectionPlan.IsObjectId(selection.Revision) || selection.ComparisonBase is not { } baseRevision
             || changes is not { Length: > 0 } || !changes.All(IsExcludedSource)
-            || selection.Slices.Any(static slice => slice.Required)
+            || selection.Slices.Any(static slice => slice.Tests.Any(static test => test.SelectedBy is not [ProjectSelector.AlwaysSelected]))
             || !selection.BuildProjects.All(static project => project.StartsWith(BenchmarkDirectory, StringComparison.Ordinal)))
         {
             return true;

@@ -21,6 +21,7 @@ public static class BenchmarkPackageApplicabilityTests
     [InlineData("unavailable-base", true)]
     [InlineData("uncertain-graph", true)]
     [InlineData("selected-tests", true)]
+    [InlineData("always-selected-tests", false)]
     [InlineData("missing-worktree-file", true)]
     [InlineData("dirty-worktree", true)]
     [InlineData("unsupported-pattern", true)]
@@ -39,6 +40,12 @@ public static class BenchmarkPackageApplicabilityTests
         }
 
         if (change == "selected-tests")
+        {
+            repository.Configure("""[{ "name": "library", "projects": [] }]""",
+                testPaths: """[{ "paths": ["benchmarks/*"], "tests": ["tests/Core.Tests/Core.Tests.csproj"] }]""");
+        }
+
+        if (change == "always-selected-tests")
         {
             repository.Configure("""[{ "name": "library", "projects": [] }]""",
                 alwaysSelected: """["tests/Core.Tests/Core.Tests.csproj"]""");
@@ -92,7 +99,7 @@ public static class BenchmarkPackageApplicabilityTests
             outputs.ShouldContain(candidateRequired ? "candidate_required=true\n" : "candidate_required=false\n", StringComparison.Ordinal);
         }
 
-        if (!candidateRequired)
+        if (change == "edit")
         {
             var selection = Path.Combine(repository.Root, "TestResults", "selection");
             var selectedProjects = await SelectionTestFiles.Projects(selection, "affected.build", ct);
@@ -132,7 +139,6 @@ public static class BenchmarkPackageApplicabilityTests
         var candidate = WorkflowJobs.Read(workflow, "candidate");
         var linux = WorkflowJobs.Read(workflow, "linux-package-consumption");
         var windows = WorkflowJobs.Read(workflow, "windows-package-consumption");
-        var windowsContracts = WorkflowJobs.Read(workflow, "windows-contract-tests");
         var aggregate = WorkflowJobs.Read(workflow, "validation-summary");
 
         // Assert
@@ -141,8 +147,6 @@ public static class BenchmarkPackageApplicabilityTests
         WorkflowJobs.Read(workflow, "selection").ShouldContain("      candidate-excluded-source: " + Exclusion + "\n", StringComparison.Ordinal);
         candidate.ShouldContain("needs.selection.outputs.build_required == 'true'", StringComparison.Ordinal);
         candidate.ShouldContain("github.event_name != 'pull_request'", StringComparison.Ordinal);
-        candidate.ShouldContain("needs.selection.outputs.full_validation != 'false'", StringComparison.Ordinal);
-        candidate.ShouldContain("needs.selection.outputs.matrix != '[]'", StringComparison.Ordinal);
         candidate.ShouldContain("needs.selection.outputs.candidate_required != 'false'", StringComparison.Ordinal);
         candidate.ShouldContain("fetch-depth: 0", StringComparison.Ordinal);
         candidate.ShouldNotContain("sparse-checkout:", StringComparison.Ordinal);
@@ -150,20 +154,16 @@ public static class BenchmarkPackageApplicabilityTests
         linux.ShouldContain("consume-candidate --candidate-directory artifacts/candidate --aot", StringComparison.Ordinal);
         windows.ShouldContain("needs: candidate", StringComparison.Ordinal);
         windows.ShouldNotContain("dotnet test", StringComparison.Ordinal, "Tests that need no candidate do not wait for it.");
-        windowsContracts.ShouldContain("    needs: selection\n", StringComparison.Ordinal);
-        windowsContracts.ShouldContain("Validate Windows setup and workflow contracts", StringComparison.Ordinal);
-        windowsContracts.ShouldContain("needs.selection.outputs.candidate_required != 'false'", StringComparison.Ordinal);
         windows.ShouldContain("consume-candidate --candidate-directory artifacts/candidate --aot", StringComparison.Ordinal);
         aggregate.ShouldContain("    name: SharedKernel Validation\n", StringComparison.Ordinal);
         aggregate.ShouldContain("CANDIDATE_REQUIRED: ${{ needs.selection.outputs.candidate_required }}", StringComparison.Ordinal);
-        aggregate.ShouldContain("FULL_VALIDATION: ${{ needs.selection.outputs.full_validation }}", StringComparison.Ordinal);
         aggregate.ShouldContain("expected_package_result=success", StringComparison.Ordinal);
         aggregate.ShouldContain(
-            "[[ \"$EVENT_NAME\" == pull_request && \"$FULL_VALIDATION\" == false && \"$MATRIX\" == '[]' && \"$CANDIDATE_REQUIRED\" == false ]]",
+            "[[ \"$EVENT_NAME\" == pull_request && \"$CANDIDATE_REQUIRED\" == false ]]",
             StringComparison.Ordinal);
         aggregate.ShouldContain("expected_package_result=skipped", StringComparison.Ordinal);
         aggregate.ShouldContain(
-            "for result in \"$CANDIDATE_RESULT\" \"$TOOL_ASSETS_RESULT\" \"$LINUX_RESULT\" \"$WINDOWS_RESULT\" \"$WINDOWS_CONTRACT_RESULT\"; do\n"
+            "for result in \"$CANDIDATE_RESULT\" \"$TOOL_ASSETS_RESULT\" \"$LINUX_RESULT\" \"$WINDOWS_RESULT\"; do\n"
                 + "              test \"$result\" = \"$expected_package_result\" || exit 1\n",
             StringComparison.Ordinal);
     }

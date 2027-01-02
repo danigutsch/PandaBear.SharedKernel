@@ -467,12 +467,11 @@ flowchart TB
     candidate_tools[candidate-tools]
     linux_package_consumption[linux-package-consumption]
     windows_package_consumption[windows-package-consumption]
-    windows_contract_tests[windows-contract-tests]
-    contract_tests[contract-tests]
     repository_quality[repository-quality]
     published_candidate_consumption[published-candidate-consumption]
     published_candidate_comparison[published-candidate-comparison]
     validation_summary[SharedKernel Validation]
+    publish_prerelease[publish-prerelease]
     trigger --> selection
     selection --> validate
     selection --> source_build
@@ -482,11 +481,10 @@ flowchart TB
     selection --> candidate_tools
     candidate --> linux_package_consumption
     candidate --> windows_package_consumption
-    selection --> windows_contract_tests
-    selection --> contract_tests
     trigger --> repository_quality
     trigger --> published_candidate_consumption
     trigger --> published_candidate_comparison
     trigger --> validation_summary
+    trigger --> publish_prerelease
 ```
 <!-- generated:library-ci:end -->

@@ -88,8 +88,7 @@ jobs:
     # The condition of the candidate job.
     if: >-
       needs.selection.outputs.build_required == 'true' &&
-      (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false' ||
-      needs.selection.outputs.matrix != '[]' || needs.selection.outputs.candidate_required != 'false')
+      (github.event_name != 'pull_request' || needs.selection.outputs.candidate_required != 'false')
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -119,8 +118,7 @@ jobs:
       - backup-worker
     if: >-
       needs.selection.outputs.build_required == 'true' &&
-      (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false' ||
-      needs.selection.outputs.matrix != '[]' || needs.selection.outputs.candidate_required != 'false')
+      (github.event_name != 'pull_request' || needs.selection.outputs.candidate_required != 'false')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -182,8 +180,7 @@ jobs:
     # The condition of the candidate job: a release publishes these files beside that candidate's packages.
     if: >-
       needs.selection.outputs.build_required == 'true' &&
-      (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false' ||
-      needs.selection.outputs.matrix != '[]' || needs.selection.outputs.candidate_required != 'false')
+      (github.event_name != 'pull_request' || needs.selection.outputs.candidate_required != 'false')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -286,72 +283,6 @@ jobs:
           name: windows-package-evidence
           path: artifacts/candidate/**/candidate.json
           if-no-files-found: error
-
-  windows-contract-tests:
-    needs: selection
-    # The condition of the candidate job: these tests guard what a package candidate is built from.
-    if: >-
-      needs.selection.outputs.build_required == 'true' &&
-      (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false' ||
-      needs.selection.outputs.matrix != '[]' || needs.selection.outputs.candidate_required != 'false')
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup-dotnet-tool
-      - name: Validate Windows setup and workflow contracts
-        shell: pwsh
-        run: |
-          dotnet restore tests/SharedKernel.Testing.Tests --locked-mode
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet test --project tests/SharedKernel.Testing.Tests/SharedKernel.Testing.Tests.csproj -c Release --no-restore
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet restore tests/SharedKernel.Versioning.Tests.Component --locked-mode
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet test --project tests/SharedKernel.Versioning.Tests.Component/SharedKernel.Versioning.Tests.Component.csproj -c Release --no-restore
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet restore tests/SharedKernel.CI.Tool.Tests --locked-mode
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet test --project tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj -c Release --no-restore
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet restore tests/SharedKernel.K6.Tool.Tests.Component --locked-mode
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet test --project tests/SharedKernel.K6.Tool.Tests.Component/SharedKernel.K6.Tool.Tests.Component.csproj -c Release --no-restore
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet restore tests/SharedKernel.Inventory.Tool.Tests.Component --locked-mode
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet test --project tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj -c Release --no-restore
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet restore tests/SharedKernel.Aspire.Hosting.K6.Tests.Component --locked-mode
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet test --project tests/SharedKernel.Aspire.Hosting.K6.Tests.Component/SharedKernel.Aspire.Hosting.K6.Tests.Component.csproj -c Release --no-restore
-          exit $LASTEXITCODE
-
-  contract-tests:
-    needs: selection
-    if: needs.selection.outputs.build_required == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      # The hosted Ubuntu runner provides these to the unprivileged runner user; see docs/TEST_GUIDELINES.md.
-      REQUIRE_HOST_CAPABILITIES: unix-tools,symbolic-links,access-denial,shared-memory,powershell
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup-dotnet-tool
-      - name: Validate setup and workflow contracts
-        run: |
-          dotnet restore tests/SharedKernel.RepoConfig.Tool.Tests.Component --locked-mode
-          dotnet test --project tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj -c Release --no-restore
-          dotnet restore tests/SharedKernel.Repositories.Tests.Component --locked-mode
-          dotnet test --project tests/SharedKernel.Repositories.Tests.Component/SharedKernel.Repositories.Tests.Component.csproj -c Release --no-restore
-          dotnet restore tests/SharedKernel.CI.Tool.Tests --locked-mode
-          dotnet test --project tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj -c Release --no-restore
 
   repository-quality:
     runs-on: ubuntu-latest
@@ -563,7 +494,7 @@ jobs:
 
   validation-summary:
     name: SharedKernel Validation
-    needs: [selection, validate, contract-tests, windows-contract-tests, source-build, candidate, candidate-tools, linux-package-consumption, windows-package-consumption, repository-quality, published-candidate-consumption, published-candidate-comparison]
+    needs: [selection, validate, source-build, candidate, candidate-tools, linux-package-consumption, windows-package-consumption, repository-quality, published-candidate-consumption, published-candidate-comparison]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -577,10 +508,7 @@ jobs:
           SELECTION_RESULT: ${{ needs.selection.result }}
           QUALITY_RESULT: ${{ needs.repository-quality.result }}
           BUILD_REQUIRED: ${{ needs.selection.outputs.build_required }}
-          FULL_VALIDATION: ${{ needs.selection.outputs.full_validation }}
-          MATRIX: ${{ needs.selection.outputs.matrix }}
           VALIDATE_RESULT: ${{ needs.validate.result }}
-          CONTRACT_RESULT: ${{ needs.contract-tests.result }}
           EVENT_NAME: ${{ github.event_name }}
           SOURCE_BUILD_RESULT: ${{ needs.source-build.result }}
           CANDIDATE_REQUIRED: ${{ needs.selection.outputs.candidate_required }}
@@ -590,7 +518,6 @@ jobs:
           TOOL_ASSETS_VERSION: ${{ needs.candidate-tools.outputs.package_version }}
           LINUX_RESULT: ${{ needs.linux-package-consumption.result }}
           WINDOWS_RESULT: ${{ needs.windows-package-consumption.result }}
-          WINDOWS_CONTRACT_RESULT: ${{ needs.windows-contract-tests.result }}
         run: |
           if [[ -n "$PUBLISHED_BASELINE_VERSION" && -z "$PUBLISHED_CANDIDATE_VERSION" ]]; then
             echo "baseline_candidate_version requires candidate_version." >&2
@@ -612,13 +539,12 @@ jobs:
           if [[ "$BUILD_REQUIRED" == true ]]; then
             # The called workflow fails unless its tests, build, formatting and changed-code coverage have the result that the selection calls for.
             test "$VALIDATE_RESULT" = success || exit 1
-            test "$CONTRACT_RESULT" = success || exit 1
             test "$SOURCE_BUILD_RESULT" = success || exit 1
             expected_package_result=success
-            if [[ "$EVENT_NAME" == pull_request && "$FULL_VALIDATION" == false && "$MATRIX" == '[]' && "$CANDIDATE_REQUIRED" == false ]]; then
+            if [[ "$EVENT_NAME" == pull_request && "$CANDIDATE_REQUIRED" == false ]]; then
               expected_package_result=skipped
             fi
-            for result in "$CANDIDATE_RESULT" "$TOOL_ASSETS_RESULT" "$LINUX_RESULT" "$WINDOWS_RESULT" "$WINDOWS_CONTRACT_RESULT"; do
+            for result in "$CANDIDATE_RESULT" "$TOOL_ASSETS_RESULT" "$LINUX_RESULT" "$WINDOWS_RESULT"; do
               test "$result" = "$expected_package_result" || exit 1
             done
             if [[ "$expected_package_result" == success && ( -z "$CANDIDATE_VERSION" || "$TOOL_ASSETS_VERSION" != "$CANDIDATE_VERSION" ) ]]; then
@@ -630,3 +556,56 @@ jobs:
             echo "Missing selection evidence." >&2
             exit 1
           fi
+
+  publish-prerelease:
+    needs: [validation-summary, candidate]
+    # A skipped job counts as no failure of this condition, so both results are required by name: a documentation-only push has no candidate.
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'danigutsch/PandaBear.SharedKernel' &&
+      needs.validation-summary.result == 'success' && needs.candidate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The only job of this workflow that writes. It checks out and builds nothing, so no restored package runs with these permissions.
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-packages
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-tool-assets
+          path: tool-assets
+      - name: Verify the candidate and its tool files and pack the package archive
+        env:
+          PACKAGE_VERSION: ${{ needs.candidate.outputs.package_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$PWD/release/$PACKAGE_VERSION"
+          jq -e --arg revision "$GITHUB_SHA" --arg version "$PACKAGE_VERSION" '.libraryRevision == $revision and .packageVersion == $version and .libraryDirty == false' "$candidate/candidate.json"
+          jq -e --arg revision "$GITHUB_SHA" --arg version "$PACKAGE_VERSION" '.libraryRevision == $revision and .packageVersion == $version' tool-assets/tool-assets.json
+          (cd "$candidate" && sha256sum --check --strict --quiet symbols.sha256)
+          (cd tool-assets && jq -er '.archive | to_entries[] | "\(.value)  \(.key)"' tool-assets.json | sha256sum --check --strict)
+          mkdir ci-tool
+          tar -xf tool-assets/tool-assets-linux-x64.tar -C ci-tool ci
+          chmod u+x ci-tool/ci
+          # The command checks the SHA-256 of every package against candidate.json before it writes the archive.
+          ci-tool/ci pack-candidate-archive --candidate "$candidate"
+          mv tool-assets/tool-assets-linux-x64.tar tool-assets/tool-assets.json "$candidate/"
+          (cd "$candidate" && sha256sum -- *) > release.sha256
+      - name: Attest the build provenance of every release file
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: release.sha256
+      - name: Publish the prerelease once every file is uploaded
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_VERSION: ${{ needs.candidate.outputs.package_version }}
+        shell: bash
+        # gh uploads the files to a draft and publishes it last, so no consumer sees an incomplete release.
+        run: gh release create "v$PACKAGE_VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "$PACKAGE_VERSION" --generate-notes --notes "Prerelease only; nothing is published to a package registry." "release/$PACKAGE_VERSION"/*

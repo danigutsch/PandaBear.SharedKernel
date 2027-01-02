@@ -1,14 +1,14 @@
 ---
 name: prerelease
-description: Use when merging several SharedKernel pull requests in a row, taking the candidate of a main run, publishing a GitHub prerelease, writing its release notes, moving a consuming repository's pin to a new candidate, recording Linux and Windows consumption evidence with merge-evidence, or pruning prereleases.
+description: Use when merging several SharedKernel pull requests in a row, waiting for the GitHub prerelease of a main run, writing its release notes, moving a consuming repository's pin to a new candidate, recording Linux and Windows consumption evidence with merge-evidence, or pruning prereleases.
 license: See repository LICENSE.txt
 ---
 
 # Release a candidate and move consumers to it
 
 The release rules are in [Release policy](../../../docs/release-policy.md). This skill gives the order of the steps and the
-checks between them. Every step that publishes something (merging, creating a prerelease, pruning) needs the repository
-owner's go-ahead for that step: approval of one prerelease does not cover the next.
+checks between them. CI publishes a prerelease from every package-affecting push to `main`, so merging also publishes.
+Merging, editing release notes and pruning each need the repository owner's go-ahead for that step.
 
 ## 1. Pull requests
 
@@ -20,51 +20,31 @@ owner's go-ahead for that step: approval of one prerelease does not cover the ne
   for its CI again. Two PRs that are green on their own can still break `main` together, for example when one renames
   a type the other uses. An `--admin` merge skips both rules, so keep it for emergencies.
 
-## 2. Take the candidate
+## 2. Wait for the prerelease
 
 1. Wait for the `SharedKernel validation` run of the push to `main` to succeed. It builds the candidate
-   `<target>-alpha.<run>.<attempt>`. A push that only changes documentation skips packing and has no candidate.
-   The `candidate` job packs the packages and the `candidate-tools` job the prebuilt tool files; the run fails when
-   their versions differ. The version holds the run attempt, so when either job needs a rerun, rerun all jobs.
-2. Download it: `gh run download <run> -n candidate-packages -D <dir>`. The files are in `<dir>/<version>/`.
-   The artifact is kept for 14 days.
-3. Check `candidate.json` and `symbols.sha256`:
-   - `libraryRevision` is the merge commit;
-   - `libraryDirty` is `false`;
-   - every `.nupkg` matches its SHA-256 in `packageSha256`;
-   - every symbol package (`.snupkg`) matches its SHA-256 in `symbols.sha256`, which candidate creation writes:
-     run `sha256sum -c symbols.sha256` from `<dir>/<version>/`.
-   Stop on any mismatch.
+   `<target>-alpha.<run>.<attempt>`, consumes it on Linux and Windows, and its `publish-prerelease` job creates the
+   GitHub prerelease `v<version>`. A push that only changes documentation skips packing and publishes nothing.
+2. When the run failed, fix the cause or rerun all jobs, never only the failed ones: the version holds the run attempt,
+   and the `candidate` and `candidate-tools` jobs must have the same one.
+3. Never create or repair a prerelease by hand. [Automatic prereleases](../../../docs/release-policy.md#automatic-prereleases)
+   lists what the job checks and when GitHub refuses a release.
+4. To check a downloaded file, run `gh attestation verify <file> --repo danigutsch/PandaBear.SharedKernel
+   --signer-workflow danigutsch/PandaBear.SharedKernel/.github/workflows/ci.yml`.
 
-## 3. Publish the prerelease
+## 3. Write the release notes
 
-Publish only when a consumer needs the content. Write the notes first:
+The prerelease starts with the notes that GitHub generates from the merged pull requests. Improve them with
+`gh release edit v<version> --notes-file <notes.md>` when a consumer will move to this version. This changes a public
+page, so it needs the repository owner's go-ahead.
 
 - start with `Changes since <previous prerelease>:`;
 - one bullet per PR, with its number;
 - **breaking** changes, behaviour changes and new dependencies (transitive ones included) in bold;
 - end with `Prerelease only; nothing is published to a package registry.`
 
-Then pack the one archive of the packages, from this repository at any revision that has the command. It verifies
-every `.nupkg` against `packageSha256` again and writes `<dir>/<version>/candidate-packages.tar`. `stage-candidate`
-downloads that one asset first and falls back to the single packages, so a release without it still works:
-
-```bash
-dotnet run --project tools/SharedKernel.CI.Tool -c Release -- pack-candidate-archive --candidate <dir>/<version>
-```
-
-Download the prebuilt tool files of the same run, `gh run download <run> -n candidate-tool-assets -D <dir>/<version>`,
-and check that `libraryRevision` and `packageVersion` in `tool-assets.json` are the candidate's and that
-`sha256sum tool-assets-linux-x64.tar` gives the hash under `archive`. The archive holds the native `ci` that a
-consumer stages with, the native `inventory`, `repo`, and `secrets`, and the library `libe_sqlite3.so`.
-
-Then, from `<dir>/<version>`, with the other files unchanged:
-
-```bash
-gh release create v<version> --prerelease --target <libraryRevision> --title "<version>" \
-  --notes-file <notes.md> candidate.json symbols.sha256 candidate-packages.tar \
-  tool-assets-linux-x64.tar tool-assets.json *.nupkg *.snupkg
-```
+The release holds `tool-assets-linux-x64.tar` with the native `ci` that a consumer stages with, the native
+`inventory`, `repo`, and `secrets`, and the library `libe_sqlite3.so`. `tool-assets.json` has its hash under `archive`.
 
 ## 4. Move a consumer to it
 

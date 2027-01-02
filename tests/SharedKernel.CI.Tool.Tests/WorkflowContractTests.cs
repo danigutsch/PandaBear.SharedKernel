@@ -18,7 +18,6 @@ public sealed class WorkflowContractTests
 
         // Act
         var quality = WorkflowJobs.Read(caller, "repository-quality");
-        var contracts = WorkflowJobs.Read(caller, "contract-tests");
 
         // Assert
         foreach (var job in new[] { "build", "format" })
@@ -27,7 +26,6 @@ public sealed class WorkflowContractTests
         }
 
         WorkflowJobs.Read(reusable, "tests").ShouldContain("    if: inputs.build-required == 'true' && inputs.matrix != '[]'\n", StringComparison.Ordinal);
-        contracts.ShouldContain("    needs: selection\n    if: needs.selection.outputs.build_required == 'true'\n", StringComparison.Ordinal);
         quality.ShouldNotContain("needs:", StringComparison.Ordinal, "The documentation checks wait for no other job.");
         quality.ShouldNotContain("dotnet restore", StringComparison.Ordinal);
         quality.ShouldNotContain("dotnet test", StringComparison.Ordinal);
@@ -310,11 +308,9 @@ public sealed class WorkflowContractTests
         // Assert
         needs.ShouldContain("source-build");
         needs.ShouldContain("validate");
-        needs.ShouldContain("contract-tests");
         summary.ShouldContain("          SOURCE_BUILD_RESULT: ${{ needs.source-build.result }}\n", StringComparison.Ordinal);
         summary.ShouldContain(
             "            test \"$VALIDATE_RESULT\" = success || exit 1\n"
-                + "            test \"$CONTRACT_RESULT\" = success || exit 1\n"
                 + "            test \"$SOURCE_BUILD_RESULT\" = success || exit 1\n",
             StringComparison.Ordinal);
     }
@@ -744,6 +740,71 @@ public sealed class WorkflowContractTests
         summary.ShouldContain(
             "            if [[ \"$expected_package_result\" == success && ( -z \"$CANDIDATE_VERSION\" || \"$TOOL_ASSETS_VERSION\" != \"$CANDIDATE_VERSION\" ) ]]; then\n",
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_prerelease_is_published_only_from_a_validated_candidate_of_the_canonical_main_push()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var job = WorkflowJobs.Read(workflow, "publish-prerelease");
+        var condition = job[(job.IndexOf("    if: >-\n", StringComparison.Ordinal) + "    if: >-\n".Length)..job.IndexOf("    runs-on:", StringComparison.Ordinal)];
+        var predicates = condition.Split("&&", StringSplitOptions.TrimEntries).Order(StringComparer.Ordinal).ToArray();
+
+        // Assert
+        job.ShouldContain("    needs: [validation-summary, candidate]\n", StringComparison.Ordinal);
+        predicates.ShouldBe([
+            "!cancelled()",
+            "github.event_name == 'push'",
+            "github.ref == 'refs/heads/main'",
+            "github.repository == 'danigutsch/PandaBear.SharedKernel'",
+            "needs.candidate.result == 'success'",
+            "needs.validation-summary.result == 'success'"]);
+    }
+
+    [Fact]
+    public void Only_the_publishing_job_writes_and_it_builds_nothing()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var job = WorkflowJobs.Read(workflow, "publish-prerelease");
+
+        // Assert
+        job.ShouldContain("    permissions:\n      attestations: write\n      contents: write\n      id-token: write\n    steps:", StringComparison.Ordinal);
+        workflow.Replace(job.TrimEnd('\n'), string.Empty, StringComparison.Ordinal).ShouldNotContain(": write", StringComparison.Ordinal);
+        job.ShouldNotContain("actions/checkout@", StringComparison.Ordinal);
+        job.ShouldNotContain("dotnet ", StringComparison.Ordinal, "A restored package must not run with write permissions.");
+        job.Split("GH_TOKEN").Length.ShouldBe(2, "Only the publishing step receives a token.");
+    }
+
+    [Fact]
+    public void A_prerelease_is_verified_then_attested_then_published()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        string[] order =
+        [
+            ".libraryRevision == $revision and .packageVersion == $version and .libraryDirty == false",
+            "sha256sum --check --strict --quiet symbols.sha256",
+            "pack-candidate-archive --candidate",
+            "sha256sum -- *) > release.sha256",
+            "subject-checksums: release.sha256",
+            "gh release create",
+        ];
+
+        // Act
+        var job = WorkflowJobs.Read(workflow, "publish-prerelease");
+
+        // Assert
+        job.ShouldContainInOrder(order);
+        job.ShouldContain("--target \"$GITHUB_SHA\" --prerelease ", StringComparison.Ordinal);
     }
 
     [Fact]

@@ -38,7 +38,10 @@
       "LICENSE.txt",
       "AGENTS.md"
     ],
-    "alwaysSelected": [],
+    "alwaysSelected": [
+      "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj",
+      "tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj"
+    ],
     "requireCoveringTests": false,
     "testPaths": [
       {
@@ -156,11 +159,18 @@
     {
       "name": "windows",
       "runner": "windows-latest",
+      "shardSeconds": 300,
       "projects": [
+        "tests/SharedKernel.Aspire.Hosting.K6.Tests.Component/SharedKernel.Aspire.Hosting.K6.Tests.Component.csproj",
         "tests/SharedKernel.Backups.Restic.Tests.Unit/SharedKernel.Backups.Restic.Tests.Unit.csproj",
+        "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj",
         "tests/SharedKernel.GitHubApp.Tests.Unit/SharedKernel.GitHubApp.Tests.Unit.csproj",
         "tests/SharedKernel.GitHubApp.Tool.Tests.Component/SharedKernel.GitHubApp.Tool.Tests.Component.csproj",
+        "tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj",
+        "tests/SharedKernel.K6.Tool.Tests.Component/SharedKernel.K6.Tool.Tests.Component.csproj",
         "tests/SharedKernel.Repositories.Tests.Unit/SharedKernel.Repositories.Tests.Unit.csproj",
+        "tests/SharedKernel.Testing.Tests/SharedKernel.Testing.Tests.csproj",
+        "tests/SharedKernel.Versioning.Tests.Component/SharedKernel.Versioning.Tests.Component.csproj",
         "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
         "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj"
       ]
