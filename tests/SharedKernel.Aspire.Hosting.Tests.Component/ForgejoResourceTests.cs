@@ -80,11 +80,11 @@ public sealed class ForgejoResourceTests
     {
         // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
-        builder.Services.AddSingleton<IDeveloperCertificateService>(new FakeDeveloperCertificates(trusted));
+        builder.Services.AddSingleton<IDeveloperCertificateService>(new TestDeveloperCertificates(trusted));
         var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
 
         // Act
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
 
         // Assert
         var endpoint = forgejo.Resource.Annotations.OfType<EndpointAnnotation>().ShouldHaveSingleItem();
@@ -101,7 +101,7 @@ public sealed class ForgejoResourceTests
         var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
 
         // Act
-        var variables = await ResourceVariables.WithCertificate(forgejo.Resource, password: null);
+        var variables = await HttpsCertificateModel.EvaluateEnvironment(forgejo.Resource, password: null, TestContext.Current.CancellationToken);
 
         // Assert
         variables["FORGEJO__server__PROTOCOL"].ShouldBe("https");
@@ -118,7 +118,7 @@ public sealed class ForgejoResourceTests
         var password = builder.AddParameter("key-password", "example", secret: true);
 
         // Act
-        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ResourceVariables.WithCertificate(forgejo.Resource, password.Resource));
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await HttpsCertificateModel.EvaluateEnvironment(forgejo.Resource, password.Resource, TestContext.Current.CancellationToken));
 
         // Assert
         error.Message.ShouldContain("git", StringComparison.Ordinal);
@@ -134,7 +134,7 @@ public sealed class ForgejoResourceTests
         AllocatedEndpoints.Allocate(forgejo.Resource, "http", 4300);
 
         // Act
-        var variables = await ResourceVariables.Of(builder.ExecutionContext, forgejo.Resource);
+        var variables = await AppHostModel.EvaluateEnvironment(forgejo.Resource, builder.ExecutionContext, TestContext.Current.CancellationToken);
 
         // Assert
         variables["FORGEJO__server__PROTOCOL"].ShouldBe("http");
@@ -148,12 +148,12 @@ public sealed class ForgejoResourceTests
     {
         // Arrange
         var builder = DistributedApplication.CreateBuilder(["--operation", "publish"]);
-        builder.Services.AddSingleton<IDeveloperCertificateService>(new FakeDeveloperCertificates(useForHttps: true));
+        builder.Services.AddSingleton<IDeveloperCertificateService>(new TestDeveloperCertificates(useForHttps: true));
         var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
 
         // Act
-        await using var run = await AppHostRun.Start(builder);
-        var variables = await ResourceVariables.Of(builder.ExecutionContext, forgejo.Resource);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
+        var variables = await AppHostModel.EvaluateEnvironment(forgejo.Resource, builder.ExecutionContext, TestContext.Current.CancellationToken);
 
         // Assert
         variables.ContainsKey("FORGEJO__server__PROTOCOL").ShouldBeFalse();

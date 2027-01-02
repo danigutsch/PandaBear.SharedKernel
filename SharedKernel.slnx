@@ -160,6 +160,7 @@
   <Project Path="tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj" />
   <Project Path="tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Hosting.K6.Tests.Component/SharedKernel.Aspire.Hosting.K6.Tests.Component.csproj" />
+  <Project Path="tests/SharedKernel.Aspire.Hosting.LiteLlm.Tests.Component/SharedKernel.Aspire.Hosting.LiteLlm.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Hosting.Tests.Component/SharedKernel.Aspire.Hosting.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Hosting.Umami.Testing/SharedKernel.Aspire.Hosting.Umami.Testing.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj" />

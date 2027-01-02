@@ -4,7 +4,7 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace SharedKernel.Aspire.Hosting.Tests.Component;
+namespace SharedKernel.Aspire.Hosting.LiteLlm.Tests.Component;
 
 /// <summary>Tests the LiteLLM gateway: image, key, models, HTTPS, and that it contacts nobody but its models.</summary>
 public sealed class LiteLlmResourceTests
@@ -40,7 +40,7 @@ public sealed class LiteLlmResourceTests
         var gateway = builder.AddLiteLlm("gateway", key);
 
         // Act
-        var variables = await ResourceVariables.Of(builder.ExecutionContext, gateway.Resource);
+        var variables = await AppHostModel.EvaluateEnvironment(gateway.Resource, builder.ExecutionContext, TestContext.Current.CancellationToken);
 
         // Assert
         gateway.Resource.KeyExpression.Format.ShouldBe("sk-{0}");
@@ -80,7 +80,7 @@ public sealed class LiteLlmResourceTests
 
         // Act
         var (text, arguments) = await LiteLlmConfiguration.Read(gateway.Resource);
-        var variables = await ResourceVariables.Of(builder.ExecutionContext, gateway.Resource);
+        var variables = await AppHostModel.EvaluateEnvironment(gateway.Resource, builder.ExecutionContext, TestContext.Current.CancellationToken);
 
         // Assert
         arguments.ShouldBe(["--config", "/etc/litellm/config.json"]);
@@ -121,11 +121,11 @@ public sealed class LiteLlmResourceTests
     {
         // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
-        builder.Services.AddSingleton<IDeveloperCertificateService>(new FakeDeveloperCertificates(trusted));
+        builder.Services.AddSingleton<IDeveloperCertificateService>(new TestDeveloperCertificates(trusted));
         var gateway = builder.AddLiteLlm("gateway");
 
         // Act
-        await using var run = await AppHostRun.Start(builder);
+        await using var run = await AppHostRun.Start(builder, TestContext.Current.CancellationToken);
 
         // Assert
         gateway.Resource.Annotations.OfType<EndpointAnnotation>().ShouldHaveSingleItem().UriScheme.ShouldBe(scheme);
@@ -139,7 +139,7 @@ public sealed class LiteLlmResourceTests
         var gateway = builder.AddLiteLlm("gateway");
 
         // Act
-        var variables = await ResourceVariables.WithCertificate(gateway.Resource, password: null);
+        var variables = await HttpsCertificateModel.EvaluateEnvironment(gateway.Resource, password: null, TestContext.Current.CancellationToken);
 
         // Assert
         variables["SSL_CERTFILE_PATH"].ShouldBeOfType<ReferenceExpression>().Format.ShouldBe("/certs/example.crt");
@@ -155,7 +155,7 @@ public sealed class LiteLlmResourceTests
         var password = builder.AddParameter("key-password", "example", secret: true);
 
         // Act
-        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ResourceVariables.WithCertificate(gateway.Resource, password.Resource));
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await HttpsCertificateModel.EvaluateEnvironment(gateway.Resource, password.Resource, TestContext.Current.CancellationToken));
 
         // Assert
         error.Message.ShouldContain("gateway", StringComparison.Ordinal);

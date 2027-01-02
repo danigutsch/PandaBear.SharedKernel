@@ -204,7 +204,12 @@ AppHostModel.ConnectionResource(environment["ConnectionStrings__Default"]).Name.
 ```
 
 `EvaluateEnvironment` runs the environment callbacks as a publish would, so values stay model objects (a connection-string reference,
-an endpoint reference, a plain string) instead of addresses that exist only at run time.
+an endpoint reference, a plain string) instead of addresses that exist only at run time. Pass the builder's `ExecutionContext` to
+evaluate the variables of a run. `EvaluateArguments` does the same for the command line.
+
+`AppHostRun.Start` raises the before-start event without an orchestrator, for tests of what an integration changes at that moment.
+`TestDeveloperCertificates` decides whether the machine has a trusted certificate, and `HttpsCertificateModel` shows how a resource
+receives it. Both use an API that Aspire marks as experimental, so a caller has to accept `ASPIRECERTIFICATES001`.
 
 ## On-demand resources
 

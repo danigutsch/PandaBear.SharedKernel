@@ -1,7 +1,7 @@
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace SharedKernel.Aspire.Hosting.Tests.Component;
+namespace SharedKernel.Aspire.Hosting.LiteLlm.Tests.Component;
 
 /// <summary>Reads the configuration that a gateway would start with.</summary>
 internal static class LiteLlmConfiguration
@@ -15,6 +15,7 @@ internal static class LiteLlmConfiguration
         var file = items.ShouldHaveSingleItem().ShouldBeOfType<ContainerFile>();
         file.Name.ShouldBe("config.json");
         files.DestinationPath.ShouldBe("/etc/litellm");
-        return (file.Contents.ShouldNotBeNull(), await ResourceVariables.Arguments(resource));
+        var arguments = await AppHostModel.EvaluateArguments(resource, TestContext.Current.CancellationToken);
+        return (file.Contents.ShouldNotBeNull(), [.. arguments.OfType<string>()]);
     }
 }

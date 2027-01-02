@@ -19,14 +19,17 @@ public sealed class ForgejoSeedingTests
 
         // Act
         forgejo.WithAdministrator("owner", password);
-        var arguments = await ResourceVariables.Arguments(forgejo.Resource);
-        var variables = await ResourceVariables.Of(builder.ExecutionContext, forgejo.Resource);
+        var arguments = await AppHostModel.EvaluateArguments(forgejo.Resource, TestContext.Current.CancellationToken);
+        var variables = await AppHostModel.EvaluateEnvironment(forgejo.Resource, builder.ExecutionContext, TestContext.Current.CancellationToken);
 
         // Assert
-        arguments[..2].ShouldBe(["/bin/sh", "-c"]);
-        arguments[2].ShouldContain("forgejo admin user create --admin", StringComparison.Ordinal);
-        arguments[2].ShouldEndWith("exec forgejo web", StringComparison.Ordinal);
-        arguments[2].ShouldNotContain(ForgejoSeedingRun.Password, StringComparison.Ordinal);
+        arguments.Count.ShouldBe(3);
+        arguments[0].ShouldBe("/bin/sh");
+        arguments[1].ShouldBe("-c");
+        var script = arguments[2].ShouldBeOfType<string>();
+        script.ShouldContain("forgejo admin user create --admin", StringComparison.Ordinal);
+        script.ShouldEndWith("exec forgejo web", StringComparison.Ordinal);
+        script.ShouldNotContain(ForgejoSeedingRun.Password, StringComparison.Ordinal);
         variables["SHAREDKERNEL_ADMINISTRATOR_NAME"].ShouldBe("owner");
         variables["SHAREDKERNEL_ADMINISTRATOR_PASSWORD"].ShouldBeSameAs(password.Resource);
     }
@@ -39,7 +42,7 @@ public sealed class ForgejoSeedingTests
 
         // Act
         var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo")).WithAdministrator("owner");
-        var arguments = await ResourceVariables.Arguments(forgejo.Resource);
+        var arguments = await AppHostModel.EvaluateArguments(forgejo.Resource, TestContext.Current.CancellationToken);
 
         // Assert
         arguments.ShouldBeEmpty();

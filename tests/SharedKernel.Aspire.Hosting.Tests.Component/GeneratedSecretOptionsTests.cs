@@ -226,9 +226,11 @@ public sealed class GeneratedSecretOptionsTests
         // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
 
+        var blank = new string(' ', 1);
+
         // Act
         Action withoutBuilder = () => GeneratedSecretExtensions.AddGeneratedSecret(null!, "api-key", static _ => { });
-        Action withoutName = () => builder.AddGeneratedSecret(" ", static _ => { });
+        Action withoutName = () => builder.AddGeneratedSecret(blank, static _ => { });
         Action withoutOptions = () => builder.AddGeneratedSecret("api-key", null!);
 
         // Assert

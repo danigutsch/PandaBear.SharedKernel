@@ -46,18 +46,51 @@ public static class AppHostModel
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The environment variables by name.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="resource"/> is <see langword="null"/>.</exception>
-    public static async Task<IReadOnlyDictionary<string, object>> EvaluateEnvironment(IResource resource, CancellationToken ct)
+    public static async Task<IReadOnlyDictionary<string, object>> EvaluateEnvironment(IResource resource, CancellationToken ct) =>
+        await EvaluateEnvironment(resource, new DistributedApplicationExecutionContext(DistributedApplicationOperation.Publish), ct).ConfigureAwait(false);
+
+    /// <summary>Runs a resource's environment callbacks as a run or a publish would, so values stay model objects.</summary>
+    /// <param name="resource">The resource.</param>
+    /// <param name="execution">Whether the AppHost runs or publishes, such as the builder's own context.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>The environment variables by name.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="resource"/> or <paramref name="execution"/> is <see langword="null"/>.</exception>
+    public static async Task<IReadOnlyDictionary<string, object>> EvaluateEnvironment(
+        IResource resource, DistributedApplicationExecutionContext execution, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(resource);
+        ArgumentNullException.ThrowIfNull(execution);
 
         var variables = new Dictionary<string, object>(StringComparer.Ordinal);
-        var context = new EnvironmentCallbackContext(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Publish), resource, variables, ct);
+        var context = new EnvironmentCallbackContext(execution, resource, variables, ct);
         foreach (var callback in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
         {
             await callback.Callback(context).ConfigureAwait(false);
         }
 
         return variables;
+    }
+
+    /// <summary>
+    /// Runs a resource's argument callbacks without resolving the values: an argument that refers to an endpoint stays a model
+    /// object, because its address exists only once the application runs.
+    /// </summary>
+    /// <param name="resource">The resource.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>The arguments in order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="resource"/> is <see langword="null"/>.</exception>
+    public static async Task<IReadOnlyList<object>> EvaluateArguments(IResource resource, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(resource);
+
+        var arguments = new List<object>();
+        var context = new CommandLineArgsCallbackContext(arguments, resource, ct);
+        foreach (var callback in resource.Annotations.OfType<CommandLineArgsCallbackAnnotation>())
+        {
+            await callback.Callback(context).ConfigureAwait(false);
+        }
+
+        return arguments;
     }
 
     /// <summary>Gets whether a resource has an HTTP health check (<c>WithHttpHealthCheck</c>), optionally for one path.</summary>
@@ -82,7 +115,7 @@ public static class AppHostModel
                 : annotation.Key.Contains("_" + path + "_", StringComparison.Ordinal)));
     }
 
-    /// <summary>Gets the resource that a connection-string value of <see cref="EvaluateEnvironment"/> refers to.</summary>
+    /// <summary>Gets the resource that a connection-string value of <see cref="EvaluateEnvironment(IResource, CancellationToken)"/> refers to.</summary>
     /// <param name="value">The variable value.</param>
     /// <returns>The resource.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
