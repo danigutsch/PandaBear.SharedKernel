@@ -119,9 +119,9 @@ public sealed class PostgreSqlChangeListener : BackgroundService
                 {
                     await connection.Open(Publish, stoppingToken).ConfigureAwait(false);
                     failures = 0;
-                    hub.PublishCatchUp();
                     telemetry.CatchUps.Add(1);
                     ChangeListenerLog.Connected(logger, channels.Length);
+                    hub.PublishCatchUp();
 
                     while (true)
                     {
