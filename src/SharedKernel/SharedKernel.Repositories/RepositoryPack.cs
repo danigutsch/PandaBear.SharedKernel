@@ -41,6 +41,20 @@ internal sealed record RepositoryPack(string Directory, RepositoryPackManifest M
         return packs;
     }
 
+    /// <summary>Renders the files of every pack with the forge and the values of <paramref name="sources"/>.</summary>
+    /// <exception cref="InvalidOperationException">A template is missing, too large, a link, not UTF-8, or names an unknown value.</exception>
+    public static async Task<IReadOnlyList<(string Path, string Content)>> RenderAll(
+        IReadOnlyList<RepositoryPack> packs, string repositoryName, RepositoryPolicySources? sources, CancellationToken ct)
+    {
+        List<(string Path, string Content)> files = [];
+        foreach (var pack in packs)
+        {
+            files.AddRange(await pack.Render(repositoryName, sources?.Forge, sources?.PackValues ?? new Dictionary<string, string>(), ct).ConfigureAwait(false));
+        }
+
+        return files;
+    }
+
     /// <summary>Renders the files for a repository.</summary>
     /// <param name="repositoryName">The value of <c>@@repositoryName@@</c>.</param>
     /// <param name="forge">The forge of the repository, or <see langword="null"/> to leave out the files that need one.</param>

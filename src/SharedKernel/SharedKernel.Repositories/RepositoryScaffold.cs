@@ -205,16 +205,10 @@ public static class RepositoryScaffold
             seedFiles = seedFiles.Append((".devcontainer/devcontainer.json", devcontainerConfiguration));
         }
 
-        foreach (var (seedPath, content) in seedFiles)
+        if (AddSeeds(root, entries, seedFiles) is { } seedConflict)
         {
-            var fullPath = RepositoryPath.Parse(seedPath).ResolveUnder(root);
-            if (FindConflict(entries, seedPath, fullPath) is { } conflict)
-            {
-                await error.WriteLineAsync($"conflict: {conflict}".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
-            }
-
-            entries.Add(new BaselineEntry(seedPath, fullPath, BaselineStatus.Missing, content, null, false));
+            await error.WriteLineAsync($"conflict: {seedConflict}".AsMemory(), ct).ConfigureAwait(false);
+            return 1;
         }
 
         var configuration = NewRepositoryCatalog.Serialize(baseline, [.. packs.SelectMany(static pack => pack.Manifest.Labels)]);
@@ -260,6 +254,23 @@ public static class RepositoryScaffold
         return 0;
     }
 
+    /// <summary>Adds the write-once files to the plan, or returns why one cannot be written.</summary>
+    private static string? AddSeeds(string root, List<BaselineEntry> entries, IEnumerable<(string Path, string Content)> seedFiles)
+    {
+        foreach (var (path, content) in seedFiles)
+        {
+            var fullPath = RepositoryPath.Parse(path).ResolveUnder(root);
+            if (FindConflict(entries, path, fullPath) is { } conflict)
+            {
+                return conflict;
+            }
+
+            entries.Add(new BaselineEntry(path, fullPath, BaselineStatus.Missing, content, null, false));
+        }
+
+        return null;
+    }
+
     /// <summary>Returns why a write-once file cannot be written, or <see langword="null"/>.</summary>
     private static string? FindConflict(List<BaselineEntry> entries, string path, string fullPath)
     {
@@ -288,12 +299,6 @@ public static class RepositoryScaffold
         IReadOnlyList<RepositoryPack> packs, IEnumerable<(string Path, string Content)> policyFiles, CancellationToken ct)
     {
         var rendered = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, ct).ConfigureAwait(false);
-        List<(string Path, string Content)> files = [.. rendered, .. policyFiles];
-        foreach (var pack in packs)
-        {
-            files.AddRange(await pack.Render(repositoryName, sources?.Forge, sources?.PackValues ?? new Dictionary<string, string>(), ct).ConfigureAwait(false));
-        }
-
-        return files;
+        return [.. rendered, .. policyFiles, .. await RepositoryPack.RenderAll(packs, repositoryName, sources, ct).ConfigureAwait(false)];
     }
 }

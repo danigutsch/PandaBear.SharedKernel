@@ -4,9 +4,8 @@
   "lockExemptProjects": [
     "src/SharedKernel/SharedKernel.AI.Agents.Mcp/SharedKernel.AI.Agents.Mcp.csproj",
     "src/SharedKernel/SharedKernel.AI.Agents/SharedKernel.AI.Agents.csproj",
-    "src/SharedKernel/SharedKernel.AI.Repositories/SharedKernel.AI.Repositories.csproj",
-    "src/SharedKernel/SharedKernel.Markdown/SharedKernel.Markdown.csproj",
     "src/SharedKernel/SharedKernel.AI.Models/SharedKernel.AI.Models.csproj",
+    "src/SharedKernel/SharedKernel.AI.Repositories/SharedKernel.AI.Repositories.csproj",
     "src/SharedKernel/SharedKernel.AI/SharedKernel.AI.csproj",
     "src/SharedKernel/SharedKernel.Android/SharedKernel.Android.csproj",
     "src/SharedKernel/SharedKernel.ApiVersioning.AspNetCore/SharedKernel.ApiVersioning.AspNetCore.csproj",
@@ -114,6 +113,7 @@
     "src/SharedKernel/SharedKernel.LoadTesting/SharedKernel.LoadTesting.csproj",
     "src/SharedKernel/SharedKernel.MalwareScanning.ClamAv/SharedKernel.MalwareScanning.ClamAv.csproj",
     "src/SharedKernel/SharedKernel.MalwareScanning/SharedKernel.MalwareScanning.csproj",
+    "src/SharedKernel/SharedKernel.Markdown/SharedKernel.Markdown.csproj",
     "src/SharedKernel/SharedKernel.Mediator.Abstractions/SharedKernel.Mediator.Abstractions.csproj",
     "src/SharedKernel/SharedKernel.Mediator.Analyzers/SharedKernel.Mediator.Analyzers.csproj",
     "src/SharedKernel/SharedKernel.Mediator.CodeFixes/SharedKernel.Mediator.CodeFixes.csproj",
