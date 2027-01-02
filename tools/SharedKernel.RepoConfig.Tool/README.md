@@ -53,6 +53,8 @@ dotnet repo github reconcile --force
 dotnet repo github link-subissue --repository owner/repository --parent 10 --child 20
 dotnet repo github link-subissue --repository owner/repository --parent 10 --child 20 --force
 dotnet repo github verify-environment-protection --repository owner/repository --environment production
+dotnet repo github sync-settings --repository owner/repository
+dotnet repo github sync-settings --repository owner/repository --force
 dotnet repo github sync-labels --repository owner/repository --forge github
 dotnet repo github sync-labels --repository owner/repository --forge github --force
 dotnet repo github sync-labels --repository owner/repository --forge https://codeberg.org --force
@@ -95,6 +97,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `github import` | Imports the reconciled issue snapshot into roadmap items. |
 | `github link-subissue` | Previews or creates a native GitHub parent/subissue link between existing issues in the same repository. |
 | `github verify-environment-protection` | Reads the exact environment and verifies that it requires a reviewer and disables administrator bypass. |
+| `github sync-settings` | Sets how a GitHub repository merges and what its default branch requires; see [Branch protection](#branch-protection). |
 | `github sync-labels` | Creates the configured labels that are missing and updates those that differ, on the forge that `--forge` names: `github` or the address of a Forgejo instance; see [Repository labels](#repository-labels). |
 | `baseline verify` | Fails when a managed baseline file is missing, outdated, edited by hand, or unmanaged; see [Repository baseline](#repository-baseline). |
 | `baseline apply` | Creates and updates the managed baseline files; previews unless `--force` is given. |
@@ -638,6 +641,27 @@ its ID, so an update goes to the ID that the listing read for the label. Colors 
 API documents, and compared without the `#`. The limits, redirects, timeouts, and error reporting are those of GitHub.
 The other `github` commands work only with GitHub and have no `--forge` option.
 
+### Branch protection
+
+`github sync-settings --repository owner/name` reads the `branchProtection` section:
+
+- `requiredChecks` is a nonempty array of check names as GitHub shows them: `<caller job name> / <called job name>` for a reusable workflow. Only a
+  result that GitHub Actions reports counts.
+- `requiredApprovals` is the number of approving reviews, from 0 to 10, and 0 when absent.
+
+```json
+{ "version": 1, "branchProtection": { "requiredChecks": ["Validate / Require every selected job"], "requiredApprovals": 1 } }
+```
+
+The command sets the repository to squash merges only, with the title and text of the pull request, and to delete merged branches. It creates or updates
+the active ruleset `default` for the default branch: no deletion, no forced push, signed commits, a pull request with the approvals, resolved
+threads and a new review after a push, and the required checks on a branch that is up to date. Other rules of that ruleset, its bypass
+actors and other rulesets stay as they are. The required checks
+and the number of approvals become the configured ones, also when the ruleset asked for more. A ruleset `default` that covers anything but the default branch is refused. Without `--force` the command prints what it would change and writes nothing.
+
+It reads `GH_TOKEN`, then `GITHUB_TOKEN`, which needs the Administration permission of the repository to write. A preview with a token that cannot see
+the merge settings reports them as different. Requests have the limits of `github sync-labels`. There is no such command for Forgejo.
+
 ## Repository baseline
 
 `baseline verify` and `baseline apply` read the `baseline` section and keep a set of repository files at the
@@ -880,6 +904,7 @@ tool. Its `repo-pack.json` has these properties:
 | `language` | Optional. The `--language` that the repository must have. |
 | `values` | Optional. What the caller gives with `--pack-value`: a `name` in ASCII letters, a `description`, and a `kind`, which is `text` (default), `image` for a container image pinned by digest, or `commit` for a full commit SHA. |
 | `files` | The files to write once: `source` in the pack, `path` in the repository, in which `@@repositoryName@@` stands for the name, and optionally `forge`, which is `github` or `forgejo`. |
+| `requiredChecks` | Optional. The checks that a change needs on GitHub, for the `branchProtection` section of `.config/sharedkernel-repo.json`. |
 | `labels` | Optional. Issue labels for `.config/sharedkernel-repo.json`, as [repository labels](#repository-labels) describes them. |
 
 A template can use `@@repositoryName@@` and `@@name@@` for each of its values. A value cannot have quotes, backslashes or control
@@ -907,7 +932,8 @@ dotnet repo new --root ./example --language dotnet --sdk-version 11.0.101 --forg
 - Afterwards, add a project to the solution and run
   [`dotnet ci adopt-candidate`](../SharedKernel.CI.Tool/README.md#adopt-candidate) with the same version. It writes the pin, the local feed and the lock files that the workflows need.
 - The pack configures no `links`, `analyzerPolicy`, `targetFrameworks` or `references` section in `.config/sharedkernel-repo.json`, so those checks
-  need settings of your own. It creates no repository on GitHub, no ruleset and no labels.
+  need settings of your own. Create the repository on GitHub yourself, for example with `gh repo create`.
+- After the first push, `dotnet repo github sync-settings --repository owner/name` makes the checks of the workflows a condition of every merge.
 
 ### Work by coding agents
 

@@ -97,10 +97,14 @@ internal static class NewRepositoryCatalog
             hooks.Count == 0 ? null : new BaselineHooksConfiguration(hooks));
     }
 
-    /// <summary>Writes the consumer configuration of the new repository, with the labels of the packs.</summary>
-    public static string Serialize(BaselineConfiguration baseline, IReadOnlyList<RepositoryLabel> labels)
+    /// <summary>Writes the consumer configuration of the new repository, with the labels and the required checks of the packs.</summary>
+    public static string Serialize(BaselineConfiguration baseline, IReadOnlyList<RepositoryPack> packs, ForgeKind? forge)
     {
-        return JsonSerializer.Serialize(new ConsumerConfiguration(1, Labels: labels.Count == 0 ? null : labels, Baseline: baseline), ConsumerConfigurationJsonContext.Default.ConsumerConfiguration)
+        RepositoryLabel[] labels = [.. packs.SelectMany(static pack => pack.Manifest.Labels)];
+        string[] requiredChecks = forge == ForgeKind.GitHub
+            ? [.. packs.SelectMany(static pack => pack.Manifest.RequiredChecks).Distinct(StringComparer.Ordinal)]
+            : [];
+        return JsonSerializer.Serialize(new ConsumerConfiguration(1, Labels: labels.Length == 0 ? null : labels, Baseline: baseline, BranchProtection: requiredChecks.Length == 0 ? null : new BranchProtection(requiredChecks)), ConsumerConfigurationJsonContext.Default.ConsumerConfiguration)
             .Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
     }
 

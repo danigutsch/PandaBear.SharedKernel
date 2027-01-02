@@ -120,6 +120,11 @@ public static class ConsumerConfigurationFile
             LockAndLabelValidation.Validate(labels);
         }
 
+        if (configuration.BranchProtection?.FindError() is { } protectionError)
+        {
+            throw Invalid(protectionError);
+        }
+
         if (configuration.Baseline?.FindError() is { } baselineError)
         {
             throw Invalid(baselineError);

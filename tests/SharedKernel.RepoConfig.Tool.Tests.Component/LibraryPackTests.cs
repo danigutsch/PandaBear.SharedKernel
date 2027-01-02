@@ -38,6 +38,8 @@ public sealed class LibraryPackTests
         creation.ExitCode.ShouldBe(0, creation.Error);
         verification.ExitCode.ShouldBe(0, verification.Error);
         configuration.Solution.ShouldBe("Example.slnx");
+        var protection = await BranchProtection.Read(workspace.RootPath, TestContext.Current.CancellationToken);
+        protection.RequiredChecks.ShouldBe(["PR Metadata / Validate squash header", "Validate / Require every selected job", "Secret scan / Secret scan"]);
         workspace.FileExists("Example.slnx").ShouldBeTrue();
         workspace.ReadFile("AGENTS.md").ShouldContain("Libraries for examples.", StringComparison.Ordinal);
     }

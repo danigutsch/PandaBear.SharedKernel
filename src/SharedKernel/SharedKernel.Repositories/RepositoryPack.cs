@@ -107,6 +107,11 @@ internal sealed record RepositoryPack(string Directory, RepositoryPackManifest M
         }
 
         Require(manifest.Values.DistinctBy(static value => value.Name).Count() == manifest.Values.Count, "$.values: a name is repeated.");
+        if (manifest.RequiredChecks.Count > 0 && new BranchProtection(manifest.RequiredChecks).FindError() is { } problem)
+        {
+            throw new InvalidOperationException($"{ManifestName}: {problem.Replace("$.branchProtection", "$", StringComparison.Ordinal)}");
+        }
+
         if (manifest.Labels.Count > 0)
         {
             LockAndLabelValidation.Validate(manifest.Labels);

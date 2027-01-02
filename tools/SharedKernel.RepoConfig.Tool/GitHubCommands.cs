@@ -46,6 +46,7 @@ internal static class GitHubCommands
         return new Command("github", "Preview or write GitHub projection, reconciliation, import, issue links, and labels.")
         {
             sync, reconcile, import, CreateLinkSubissueCommand(environment), CreateSyncLabelsCommand(environment, root),
+            CreateSyncSettingsCommand(environment, root),
             CreateVerifyEnvironmentProtectionCommand(environment)
         };
     }
@@ -94,6 +95,19 @@ internal static class GitHubCommands
                 environment.HttpClient,
                 output,
                 ct)).ConfigureAwait(false));
+        return command;
+    }
+
+    private static Command CreateSyncSettingsCommand(RepoConfigCommandLine environment, RootOption root)
+    {
+        RepositoryOption repository = new("GitHub repository whose settings are synchronized, as owner/name.") { Required = true };
+        Option<bool> force = new("--force") { Description = "Write the settings instead of previewing them. Keeps rules and bypass actors that are not configured." };
+        Command command = new("sync-settings", "Set how a GitHub repository merges and what its default branch requires, from the consumer configuration. Previews unless --force is given.")
+        {
+            repository, force, root
+        };
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, _, ct) => await SyncSettings(
+            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(repository), parseResult.GetValue(force), environment.HttpClient, output, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -160,6 +174,14 @@ internal static class GitHubCommands
             ? await intake.Apply(ct).ConfigureAwait(false)
             : await intake.Preview(ct).ConfigureAwait(false);
         await CommandExecution.WriteMessages(output, messages, ct).ConfigureAwait(false);
+        return 0;
+    }
+
+    /// <summary>Previews, or with <paramref name="force"/> writes, the merge settings and the branch ruleset of a GitHub repository.</summary>
+    private static async Task<int> SyncSettings(string rootPath, string repository, bool force, HttpClient? httpClient, TextWriter output, CancellationToken ct)
+    {
+        using var connection = GitHubConnections.FromEnvironment(httpClient, RepoConfigCommandLine.UserAgent, "settings sync");
+        await GitHubSettingsSync.Run(rootPath, repository, connection, force, output, ct).ConfigureAwait(false);
         return 0;
     }
 
