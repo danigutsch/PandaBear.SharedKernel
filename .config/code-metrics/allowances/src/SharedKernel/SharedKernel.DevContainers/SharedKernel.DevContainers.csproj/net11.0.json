@@ -12,5 +12,8 @@
   {"symbol": "SharedKernel.DevContainers.IsolatedPodmanCgroupBudget.Observe(System.Action, System.Func<string[], System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.DevContainers.PodmanCommandResult>>, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 19},
   {"symbol": "SharedKernel.DevContainers.IsolatedPodmanCgroupBudget.Resolve(SharedKernel.DevContainers.PodmanDnsHost, string, string?, System.Func<string, string?>, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 22},
   {"symbol": "SharedKernel.DevContainers.IsolatedPodmanCgroupBudget", "metric": "coupling", "actual": 45},
-  {"symbol": "SharedKernel.DevContainers.PodmanDnsPreflight", "metric": "coupling", "actual": 63}
+  {"symbol": "SharedKernel.DevContainers.PodmanDnsPreflight", "metric": "coupling", "actual": 63},
+  {"symbol": "SharedKernel.DevContainers.LinuxResourceBudgetSampler.ReadCgroupHeadroom(System.Func<string, string?>)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.DevContainers.ResourceBudgetGuard.Run(SharedKernel.DevContainers.ResourceBudgetLimits, System.Func<SharedKernel.DevContainers.ResourceBudgetGuard.Sample>, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task>, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.DevContainers.ResourceBudgetGuard.ChildResult>>, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 22},
+  {"symbol": "SharedKernel.DevContainers.ResourceBudgetProcess.Capture(SharedKernel.DevContainers.ResourceBudgetProcess.ProcessIdentity?, SharedKernel.DevContainers.ResourceBudgetProcess.ProcReader, bool)", "metric": "cognitiveComplexity", "actual": 31}
 ]

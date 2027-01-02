@@ -1,4 +1,4 @@
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
+using static SharedKernel.DevContainers.ResourceBudgetGuard;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 
@@ -20,7 +20,7 @@ public sealed class ResourceBudgetPodmanCompositionTests
         var good = new Sample(100, true, 100, 100, "ext4", 0, 0m);
         var high = good with { MemoryPressurePercent = 10m };
         Queue<Sample> samples = new([good, high, high]);
-        var limits = new Limits(50, 50) { MaximumMemoryPressurePercent = 5m, ConsecutivePressureSamples = 2 };
+        var limits = new ResourceBudgetLimits(50, 50) { MaximumMemoryPressurePercent = 5m, ConsecutivePressureSamples = 2 };
 
         // Act
         var report = await fixture.TripBudget(limits, samples.Dequeue, cooperate, ct);

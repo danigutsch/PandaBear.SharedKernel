@@ -1,4 +1,4 @@
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
+using static SharedKernel.DevContainers.ResourceBudgetGuard;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 
@@ -23,7 +23,7 @@ public sealed class ResourceBudgetGuardTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var sample = new Sample(host, cgroupMeasured, headroom, scratch, filesystem, ShmemBytes: 5, MemoryPressurePercent: null);
-        var limits = new Limits(50, 50, cgroupFloor) { RejectMemoryBackedScratch = rejectTmpfs };
+        var limits = new ResourceBudgetLimits(50, 50, cgroupFloor) { RejectMemoryBackedScratch = rejectTmpfs };
         var started = false;
 
         // Act
@@ -54,7 +54,7 @@ public sealed class ResourceBudgetGuardTests
         var waited = false;
 
         // Act
-        var report = await Run(new Limits(50, 50, cgroupFloor), () => sample, _ =>
+        var report = await Run(new ResourceBudgetLimits(50, 50, cgroupFloor), () => sample, _ =>
         {
             waited = true;
             return Task.CompletedTask;
@@ -78,7 +78,7 @@ public sealed class ResourceBudgetGuardTests
         using var child = new ResourceBudgetTestChild();
 
         // Act
-        var report = await Run(new Limits(50, 50), samples.Dequeue, static _ => Task.CompletedTask, child.Run, ct);
+        var report = await Run(new ResourceBudgetLimits(50, 50), samples.Dequeue, static _ => Task.CompletedTask, child.Run, ct);
 
         // Assert
         report.Reason.ShouldBe(StopReason.ScratchSpaceFloor);
@@ -100,7 +100,7 @@ public sealed class ResourceBudgetGuardTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var sample = new Sample(100, true, null, 100, "ext4", 9, pressure);
-        var limits = new Limits(50, 50) { MaximumMemoryPressurePercent = 2m, ConsecutivePressureSamples = consecutiveSamples };
+        var limits = new ResourceBudgetLimits(50, 50) { MaximumMemoryPressurePercent = 2m, ConsecutivePressureSamples = consecutiveSamples };
         var started = false;
 
         // Act
@@ -127,7 +127,7 @@ public sealed class ResourceBudgetGuardTests
         var high = good with { MemoryPressurePercent = 5m };
         var atLimit = good with { MemoryPressurePercent = 2m };
         Queue<Sample> samples = new([good, high, atLimit, high, high]);
-        var limits = new Limits(50, 50) { MaximumMemoryPressurePercent = 2m, ConsecutivePressureSamples = 2 };
+        var limits = new ResourceBudgetLimits(50, 50) { MaximumMemoryPressurePercent = 2m, ConsecutivePressureSamples = 2 };
         using var child = new ResourceBudgetTestChild();
 
         // Act
@@ -150,7 +150,7 @@ public sealed class ResourceBudgetGuardTests
         using var child = new ResourceBudgetTestChild();
 
         // Act
-        var report = await Run(new Limits(50, 50) { MaximumMemoryPressurePercent = 2m },
+        var report = await Run(new ResourceBudgetLimits(50, 50) { MaximumMemoryPressurePercent = 2m },
             samples.Dequeue, static _ => Task.CompletedTask, child.Run, ct);
 
         // Assert
@@ -169,7 +169,7 @@ public sealed class ResourceBudgetGuardTests
         var good = new Sample(100, true, null, 100, "ext4", 9, null);
 
         // Act
-        var report = await Run(new Limits(50, 50), () => good, async _ => await cancellation.CancelAsync(), child.Run, cancellation.Token);
+        var report = await Run(new ResourceBudgetLimits(50, 50), () => good, async _ => await cancellation.CancelAsync(), child.Run, cancellation.Token);
 
         // Assert
         report.Reason.ShouldBe(StopReason.Cancelled);
@@ -187,7 +187,7 @@ public sealed class ResourceBudgetGuardTests
         var launched = false;
 
         // Act
-        var report = await Run(new Limits(50, 50, 25), () => good, static _ => Task.CompletedTask, _ =>
+        var report = await Run(new ResourceBudgetLimits(50, 50, 25), () => good, static _ => Task.CompletedTask, _ =>
         {
             launched = true;
             return Task.FromResult(new ChildResult(0));
@@ -206,7 +206,7 @@ public sealed class ResourceBudgetGuardTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var good = new Sample(100, true, 75, 100, "ext4", 9, 0m);
-        var limits = new Limits(50, 50) { RejectMemoryBackedScratch = true };
+        var limits = new ResourceBudgetLimits(50, 50) { RejectMemoryBackedScratch = true };
 
         // Act
         var report = await Run(limits, () => good, static _ => Task.CompletedTask,

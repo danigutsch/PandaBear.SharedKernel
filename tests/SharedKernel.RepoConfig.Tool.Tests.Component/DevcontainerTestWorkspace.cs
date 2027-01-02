@@ -99,7 +99,7 @@ internal sealed class DevcontainerTestWorkspace : IDisposable
             ["verify-devcontainer", .. arguments],
             output,
             error,
-            new RepoConfigToolEnvironment(RootPath) { DevcontainerHost = host ?? Host() },
+            new RepoConfigCommandLine(RootPath) { DevcontainerHost = host ?? Host() },
             cancellationToken ?? TestContext.Current.CancellationToken);
         return (exitCode, output.ToString(), error.ToString());
     }

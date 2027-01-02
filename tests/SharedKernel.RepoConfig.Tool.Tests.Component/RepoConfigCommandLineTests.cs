@@ -169,7 +169,7 @@ public sealed class RepoConfigCommandLineTests
     public void Command_lines_parse_to_their_command(string commandLine, string expectedCommand)
     {
         // Arrange
-        var rootCommand = RepoConfigCommandLine.Create(new RepoConfigToolEnvironment(Path.GetTempPath()));
+        var rootCommand = new RepoConfigCommandLine(Path.GetTempPath()).Create();
         var args = DocumentedCommandLines.Arguments(commandLine);
 
         // Act
@@ -373,7 +373,7 @@ public sealed class RepoConfigCommandLineTests
         var commandLines = DocumentedCommandLines.Find(DocumentedCommandLines.ReadToolReadme())
             .Concat(DocumentedCommandLines.Find(RoadmapTemplates.RoadmapReadme))
             .ToArray();
-        var rootCommand = RepoConfigCommandLine.Create(new RepoConfigToolEnvironment(Path.GetTempPath()));
+        var rootCommand = new RepoConfigCommandLine(Path.GetTempPath()).Create();
 
         // Act
         var parseErrors = commandLines

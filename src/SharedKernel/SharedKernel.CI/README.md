@@ -63,6 +63,10 @@ var plan = await new TestSelector(machine).Select(
   `GITHUB_TOKEN`, `FORGEJO_TOKEN`, `GH_ENTERPRISE_TOKEN`, or `GITHUB_ENTERPRISE_TOKEN`); `PandaBear.SharedKernel.Processes`
   removes them, and a service variable cannot be named after one.
 
+### Files of a GitHub Actions run
+
+`GitHubWorkflowRun` reads the required variables of the run and appends to the files that `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` name.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.CI`. C# namespace: `SharedKernel.CI`. Assembly/project identity: `SharedKernel.CI`.

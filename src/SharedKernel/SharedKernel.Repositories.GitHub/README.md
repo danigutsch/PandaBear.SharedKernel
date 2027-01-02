@@ -65,6 +65,11 @@ await RepositoryLabelSync.Run(rootPath, store, force: false, Console.Out, cancel
 - `GitHubRoadmapReconcileIssue`, `GitHubRoadmapReconcileRelation`, and `GitHubIssueSnapshotDigest` are the issue
   snapshot that the reconciliation manifest records, with its digest.
 
+### Connections from the environment
+
+`GitHubConnections` creates a connection with the token in `GH_TOKEN` or `GITHUB_TOKEN`, and clients for reads that need no token. Their
+handlers refuse redirects, so a token never reaches another host.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Repositories.GitHub`. C# namespace: `SharedKernel.Repositories.GitHub`. Assembly/project identity: `SharedKernel.Repositories.GitHub`.

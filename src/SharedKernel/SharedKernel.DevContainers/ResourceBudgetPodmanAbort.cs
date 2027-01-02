@@ -1,17 +1,11 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 
-namespace SharedKernel.RepoConfig.Tool;
+namespace SharedKernel.DevContainers;
 
 /// <summary>Coordinates a bounded abort with isolated Podman commands in a trusted child process tree.</summary>
 internal sealed class ResourceBudgetPodmanAbort : IDisposable
 {
-    /// <summary>Names the outer command option that enables cooperative teardown.</summary>
-    public const string OptionName = "--cooperative-podman-cleanup";
-
-    /// <summary>Allows the outer CLI to finish cooperative teardown on caller cancellation.</summary>
-    public static readonly TimeSpan ProcessTerminationTimeout = TimeSpan.FromMinutes(3);
-
     private const string EnvironmentVariable = "SHAREDKERNEL_REPO_BUDGET_ABORT";
     private const string ControlPrefix = "sharedkernel-budget-abort-";
     private const string ParticipantPrefix = "podman-";

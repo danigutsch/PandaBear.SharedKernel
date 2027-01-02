@@ -11,7 +11,7 @@ namespace SharedKernel.RepoConfig.Tool;
 internal static class ClosingIssueCommandLine
 {
     /// <summary>Creates <c>verify-closing-issue</c>.</summary>
-    public static Command Create(RepoConfigToolEnvironment environment)
+    public static Command Create(RepoConfigCommandLine environment)
     {
         var forge = new ForgeOption("Address of the Forgejo instance, such as https://codeberg.org, that hosts --repository. Its token comes from FORGEJO_TOKEN and is sent only to --repository.", ForgeKind.Forgejo)
         {
@@ -46,7 +46,7 @@ internal static class ClosingIssueCommandLine
         {
             forge, repository, pullRequest, head, linkedLabel, allowNoReference
         };
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await Run(
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) => await Run(
             environment.ForgejoHandler,
             parseResult.GetRequiredValue(forge).Server,
             parseResult.GetRequiredValue(repository),

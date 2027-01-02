@@ -106,7 +106,7 @@ internal sealed class ClosingIssueScenario : IDisposable
         }));
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new RepoConfigToolEnvironment(Path.GetTempPath()) { ForgejoHandler = Forge };
+        var environment = new RepoConfigCommandLine(Path.GetTempPath()) { ForgejoHandler = Forge };
         var exitCode = await RepoConfigToolRunner.Run(args, output, error, environment, TestContext.Current.CancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }

@@ -1,22 +1,8 @@
-namespace SharedKernel.RepoConfig.Tool;
+namespace SharedKernel.DevContainers;
 
 /// <summary>Applies caller limits before and during one owned command.</summary>
 internal static class ResourceBudgetGuard
 {
-    /// <summary>Independent caller floors and optional Linux pressure policy.</summary>
-    /// <param name="MinimumHostMemoryBytes">Minimum host MemAvailable.</param>
-    /// <param name="MinimumScratchBytes">Minimum free bytes in the selected filesystem.</param>
-    /// <param name="MinimumCgroupHeadroomBytes">Optional remaining headroom required under a visible finite memory cap.</param>
-    internal sealed record Limits(long MinimumHostMemoryBytes, long MinimumScratchBytes, long? MinimumCgroupHeadroomBytes = null)
-    {
-        /// <summary>Gets the optional maximum Linux memory pressure average.</summary>
-        public decimal? MaximumMemoryPressurePercent { get; init; }
-        /// <summary>Gets the number of consecutive samples above the maximum needed to stop.</summary>
-        public int ConsecutivePressureSamples { get; init; } = 2;
-        /// <summary>Gets whether tmpfs and ramfs are forbidden for scratch.</summary>
-        public bool RejectMemoryBackedScratch { get; init; }
-    }
-
     /// <summary>Measurements captured at one sample.</summary>
     /// <param name="HostAvailableBytes">Host MemAvailable, when measured.</param>
     /// <param name="CgroupMeasured">Whether the visible cgroup hierarchy was measured successfully.</param>
@@ -81,7 +67,7 @@ internal static class ResourceBudgetGuard
 
     /// <summary>Samples resources, awaits the command or the next interval, and joins the child after any stop.</summary>
     public static async Task<Report> Run(
-        Limits limits, Func<Sample> measure, Func<CancellationToken, Task> waitForSample,
+        ResourceBudgetLimits limits, Func<Sample> measure, Func<CancellationToken, Task> waitForSample,
         Func<CancellationToken, Task<ChildResult>> start, CancellationToken ct)
     {
         var initial = measure();
@@ -156,7 +142,7 @@ internal static class ResourceBudgetGuard
         return new Report(reason, child.Started, child.ExitCode, initial, latest, sampleCount, child.Cleanup);
     }
 
-    private static StopReason Check(Sample sample, Limits limits)
+    private static StopReason Check(Sample sample, ResourceBudgetLimits limits)
     {
         if (sample.HostAvailableBytes is null || sample.ScratchAvailableBytes is null
             || (limits.MinimumCgroupHeadroomBytes.HasValue && (!sample.CgroupMeasured || sample.CgroupHeadroomBytes is null))
@@ -185,6 +171,6 @@ internal static class ResourceBudgetGuard
             ? StopReason.ScratchFilesystem : StopReason.None;
     }
 
-    private static bool AbovePressureLimit(Sample sample, Limits limits) =>
+    private static bool AbovePressureLimit(Sample sample, ResourceBudgetLimits limits) =>
         limits.MaximumMemoryPressurePercent is { } maximum && sample.MemoryPressurePercent > maximum;
 }

@@ -1,110 +1,147 @@
 using System.CommandLine;
-using System.Diagnostics;
-using System.Text.Json;
-using SharedKernel.Processes;
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
+using SharedKernel.DevContainers;
 
 namespace SharedKernel.RepoConfig.Tool;
 
-/// <summary>Exposes the opt-in Linux command budget and its bounded evidence.</summary>
-internal static class ResourceBudgetCommandLine
+/// <summary>The <c>run-with-budget</c> command.</summary>
+internal sealed class ResourceBudgetCommandLine
 {
     /// <summary>The Linux subcommand that needs time to verify owned process shutdown after a signal.</summary>
     public const string Name = "run-with-budget";
 
+    /// <summary>Names the option that lets nested isolated Podman commands clean up.</summary>
+    public const string CleanupOptionName = "--cooperative-podman-cleanup";
+
     private const long BytesPerMiB = 1024 * 1024;
     private const int MaxDelaySeconds = 4_294_967;
-    private const int GuardExitCode = 125;
-    private const int CancelledExitCode = 130;
 
-    /// <summary>Creates the Linux budget subcommand.</summary>
-    public static Command Create()
+    private readonly Option<string> _workingDirectory = new("--working-directory")
     {
-        var workingDirectory = new Option<string>("--working-directory")
-        {
-            Description = "Existing absolute working directory for the trusted command.",
-            Required = true,
-        };
-        var scratch = new Option<string>("--scratch")
-        {
-            Description = "Existing absolute scratch directory to measure and set as child TMPDIR.",
-            Required = true,
-        };
-        var report = new Option<string>("--report")
-        {
-            Description = "New absolute file path for the bounded JSON report.",
-            Required = true,
-        };
-        var hostMemory = new Option<long>("--minimum-host-memory-mib")
-        {
-            Description = "Minimum Linux host MemAvailable in MiB.",
-            Required = true,
-        };
-        var cgroup = new Option<long>("--minimum-cgroup-headroom-mib")
-        {
-            Description = "Optional minimum remaining headroom in MiB under a finite inherited cgroup-v2 cap.",
-        };
-        var scratchSpace = new Option<long>("--minimum-scratch-mib")
-        {
-            Description = "Minimum available space in the scratch filesystem in MiB.",
-            Required = true,
-        };
-        var interval = new Option<int>("--sample-seconds")
-        {
-            Description = "Seconds between samples while the command is running.",
-            Required = true,
-        };
-        var pressure = ResourceBudgetInputs.MemoryPressure();
-        var streak = new Option<int>("--pressure-samples")
-        {
-            Description = "Consecutive samples above the pressure maximum needed to stop. Defaults to 2.",
-            DefaultValueFactory = static _ => 2,
-        };
-        var rejectMemoryFilesystem = new Option<bool>("--reject-memory-filesystem")
-        {
-            Description = "Reject tmpfs and ramfs for scratch and require a recognized filesystem type.",
-        };
-        var cooperativePodmanCleanup = new Option<bool>(ResourceBudgetPodmanAbort.OptionName)
-        {
-            Description = "Allow nested run-isolated-podman commands to retire their verified private engines before forced shutdown.",
-        };
-        var child = ResourceBudgetInputs.ChildCommand();
-        Command command = new(Name, "Run one trusted Linux command within caller-supplied resource floors.")
-        {
-            workingDirectory, scratch, report, hostMemory, cgroup, scratchSpace,
-            interval, pressure, streak, rejectMemoryFilesystem, cooperativePodmanCleanup, child,
-        };
-        ValidateMiB(hostMemory);
-        ValidateMiB(cgroup);
-        ValidateMiB(scratchSpace);
-        interval.Validators.Add(result =>
+        Description = "Existing absolute working directory for the trusted command.",
+        Required = true,
+    };
+
+    private readonly Option<string> _scratch = new("--scratch")
+    {
+        Description = "Existing absolute scratch directory to measure and set as child TMPDIR.",
+        Required = true,
+    };
+
+    private readonly Option<string> _report = new("--report")
+    {
+        Description = "New absolute file path for the bounded JSON report.",
+        Required = true,
+    };
+
+    private readonly Option<long> _hostMemory = new("--minimum-host-memory-mib")
+    {
+        Description = "Minimum Linux host MemAvailable in MiB.",
+        Required = true,
+    };
+
+    private readonly Option<long> _cgroup = new("--minimum-cgroup-headroom-mib")
+    {
+        Description = "Optional minimum remaining headroom in MiB under a finite inherited cgroup-v2 cap.",
+    };
+
+    private readonly Option<long> _scratchSpace = new("--minimum-scratch-mib")
+    {
+        Description = "Minimum available space in the scratch filesystem in MiB.",
+        Required = true,
+    };
+
+    private readonly Option<int> _interval = new("--sample-seconds")
+    {
+        Description = "Seconds between samples while the command is running.",
+        Required = true,
+    };
+
+    private readonly Option<decimal> _pressure = ResourceBudgetInputs.MemoryPressure();
+
+    private readonly Option<int> _streak = new("--pressure-samples")
+    {
+        Description = "Consecutive samples above the pressure maximum needed to stop. Defaults to 2.",
+        DefaultValueFactory = static _ => 2,
+    };
+
+    private readonly Option<bool> _rejectMemoryFilesystem = new("--reject-memory-filesystem")
+    {
+        Description = "Reject tmpfs and ramfs for scratch and require a recognized filesystem type.",
+    };
+
+    private readonly Option<bool> _cooperativePodmanCleanup = new(CleanupOptionName)
+    {
+        Description = "Allow nested run-isolated-podman commands to retire their verified private engines before forced shutdown.",
+    };
+
+    private readonly Argument<string[]> _child = ResourceBudgetInputs.ChildCommand();
+
+    private ResourceBudgetCommandLine()
+    {
+        ValidateMiB(_hostMemory);
+        ValidateMiB(_cgroup);
+        ValidateMiB(_scratchSpace);
+        _interval.Validators.Add(result =>
         {
             if (result.GetValueOrDefault<int>() is <= 0 or > MaxDelaySeconds)
             {
                 result.AddError("--sample-seconds must be between 1 and 4294967.");
             }
         });
-        streak.Validators.Add(result =>
+        _streak.Validators.Add(result =>
         {
             if (result.GetValueOrDefault<int>() < 2)
             {
                 result.AddError("--pressure-samples must be at least 2.");
             }
         });
-        command.SetAction(async (parse, ct) => await RepoConfigToolApplication.Guard(parse.InvocationConfiguration.Error, async () =>
+    }
+
+    /// <summary>Creates the Linux budget subcommand.</summary>
+    public static Command Create()
+    {
+        ResourceBudgetCommandLine inputs = new();
+        Command command = new(Name, "Run one trusted Linux command within caller-supplied resource floors.")
         {
-            var limits = new Limits(parse.GetRequiredValue(hostMemory) * BytesPerMiB, parse.GetRequiredValue(scratchSpace) * BytesPerMiB,
-                parse.GetResult(cgroup) is null ? null : parse.GetValue(cgroup) * BytesPerMiB)
-            {
-                MaximumMemoryPressurePercent = parse.GetResult(pressure) is null ? null : parse.GetValue(pressure),
-                ConsecutivePressureSamples = parse.GetValue(streak),
-                RejectMemoryBackedScratch = parse.GetValue(rejectMemoryFilesystem),
-            };
-            return await Run(parse.GetRequiredValue(workingDirectory), parse.GetRequiredValue(scratch), parse.GetRequiredValue(report),
-                limits, TimeSpan.FromSeconds(parse.GetRequiredValue(interval)), parse.GetValue(cooperativePodmanCleanup),
-                parse.GetRequiredValue(child), ct).ConfigureAwait(false);
-        }, ct).ConfigureAwait(false));
+            inputs._workingDirectory,
+            inputs._scratch,
+            inputs._report,
+            inputs._hostMemory,
+            inputs._cgroup,
+            inputs._scratchSpace,
+            inputs._interval,
+            inputs._pressure,
+            inputs._streak,
+            inputs._rejectMemoryFilesystem,
+            inputs._cooperativePodmanCleanup,
+            inputs._child,
+        };
+        CommandExecution.SetGuardedAction(command, async (parseResult, _, _, ct) =>
+            await ResourceBudgetRun.Run(inputs.Options(parseResult), ct).ConfigureAwait(false));
         return command;
+    }
+
+    private ResourceBudgetOptions Options(ParseResult parseResult)
+    {
+        var limits = new ResourceBudgetLimits(
+            parseResult.GetRequiredValue(_hostMemory) * BytesPerMiB,
+            parseResult.GetRequiredValue(_scratchSpace) * BytesPerMiB,
+            parseResult.GetResult(_cgroup) is null ? null : parseResult.GetValue(_cgroup) * BytesPerMiB)
+        {
+            MaximumMemoryPressurePercent = parseResult.GetResult(_pressure) is null ? null : parseResult.GetValue(_pressure),
+            ConsecutivePressureSamples = parseResult.GetValue(_streak),
+            RejectMemoryBackedScratch = parseResult.GetValue(_rejectMemoryFilesystem),
+        };
+        return new ResourceBudgetOptions(
+            parseResult.GetRequiredValue(_workingDirectory),
+            parseResult.GetRequiredValue(_scratch),
+            parseResult.GetRequiredValue(_report),
+            limits,
+            TimeSpan.FromSeconds(parseResult.GetRequiredValue(_interval)),
+            parseResult.GetRequiredValue(_child))
+        {
+            CooperativePodmanCleanup = parseResult.GetValue(_cooperativePodmanCleanup),
+        };
     }
 
     private static void ValidateMiB(Option<long> option) =>
@@ -115,129 +152,4 @@ internal static class ResourceBudgetCommandLine
                 result.AddError($"{option.Name} requires a positive whole MiB value that fits in a byte count.");
             }
         });
-
-    private static async Task<int> Run(
-        string workingDirectory, string scratch, string reportPath, Limits limits, TimeSpan interval,
-        bool cooperativePodmanCleanup, string[] arguments, CancellationToken ct)
-    {
-        if (!OperatingSystem.IsLinux())
-        {
-            throw new InvalidOperationException("run-with-budget requires Linux.");
-        }
-
-        RequireDirectory(workingDirectory, "--working-directory");
-        RequireDirectory(scratch, "--scratch");
-        if (!Path.IsPathFullyQualified(reportPath))
-        {
-            throw new ArgumentException("--report requires a new absolute file path.", nameof(reportPath));
-        }
-
-        using var reportStream = new FileStream(reportPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-        var result = await ResourceBudgetGuard.Run(limits, () => LinuxResourceBudgetSampler.Measure(scratch),
-            async ct => await Task.Delay(interval, TimeProvider.System, ct).ConfigureAwait(false), async ct => await Start(workingDirectory, scratch, cooperativePodmanCleanup, arguments, ct).ConfigureAwait(false),
-            ct).ConfigureAwait(false);
-        WriteReport(reportStream, result, limits, interval);
-        return result.Reason switch
-        {
-            StopReason.None => result.ExitCode.GetValueOrDefault(),
-            StopReason.Cancelled => CancelledExitCode,
-            _ => GuardExitCode,
-        };
-    }
-
-    private static async Task<ChildResult> Start(
-        string workingDirectory, string scratch, bool cooperativePodmanCleanup, string[] arguments, CancellationToken ct)
-    {
-        string executable;
-        try
-        {
-            executable = PathExecutableResolver.Default.Resolve(arguments[0]);
-        }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
-        {
-            return new ChildResult(null, Started: false);
-        }
-
-        var startInfo = new ProcessStartInfo(executable) { WorkingDirectory = workingDirectory, UseShellExecute = false };
-        startInfo.Environment["TMPDIR"] = scratch;
-        foreach (var argument in arguments.Skip(1))
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        return await ResourceBudgetProcess.Run(startInfo, cooperativePodmanCleanup, ct).ConfigureAwait(false);
-    }
-
-    private static void RequireDirectory(string path, string option)
-    {
-        if (!Path.IsPathFullyQualified(path) || !Directory.Exists(path))
-        {
-            throw new ArgumentException($"{option} requires an existing absolute directory.", nameof(path));
-        }
-    }
-
-    private static void WriteReport(Stream stream, Report report, Limits limits, TimeSpan interval)
-    {
-        using var json = new Utf8JsonWriter(stream);
-        json.WriteStartObject();
-        json.WriteNumber("schemaVersion", 1);
-        json.WriteString("reason", report.Reason.ToString());
-        json.WriteBoolean("childStarted", report.Started);
-        WriteNumber(json, "childExitCode", report.ExitCode);
-        json.WriteNumber("sampleCount", report.SampleCount);
-        json.WriteStartObject("limits");
-        json.WriteNumber("minimumHostMemoryBytes", limits.MinimumHostMemoryBytes);
-        WriteNumber(json, "minimumCgroupHeadroomBytes", limits.MinimumCgroupHeadroomBytes);
-        json.WriteNumber("minimumScratchBytes", limits.MinimumScratchBytes);
-        json.WriteNumber("sampleSeconds", (long)interval.TotalSeconds);
-        json.WriteBoolean("rejectMemoryFilesystem", limits.RejectMemoryBackedScratch);
-        WriteNumber(json, "maximumMemoryPressurePercent", limits.MaximumMemoryPressurePercent);
-        json.WriteNumber("pressureSamples", limits.ConsecutivePressureSamples);
-        json.WriteEndObject();
-        WriteSample(json, "initial", report.InitialSample);
-        WriteSample(json, "latest", report.LastSample);
-        if (report.Cleanup is { } cleanup)
-        {
-            json.WriteStartObject("cleanup");
-            json.WriteBoolean("observationComplete", cleanup.ObservationComplete);
-            json.WriteNumber("observedProcesses", cleanup.ObservedProcesses);
-            json.WriteNumber("remainingObservedProcesses", cleanup.RemainingObservedProcesses);
-            if (cleanup.PodmanTeardown is { } teardown)
-            {
-                json.WriteString("isolatedPodmanTeardown", teardown.ToString());
-            }
-            json.WriteEndObject();
-        }
-        else
-        {
-            json.WriteNull("cleanup");
-        }
-
-        json.WriteEndObject();
-    }
-
-    private static void WriteSample(Utf8JsonWriter json, string field, Sample sample)
-    {
-        json.WriteStartObject(field);
-        WriteNumber(json, "hostAvailableBytes", sample.HostAvailableBytes);
-        WriteNumber(json, "hostShmemBytes", sample.ShmemBytes);
-        json.WriteBoolean("cgroupMeasured", sample.CgroupMeasured);
-        WriteNumber(json, "cgroupHeadroomBytes", sample.CgroupHeadroomBytes);
-        WriteNumber(json, "scratchAvailableBytes", sample.ScratchAvailableBytes);
-        json.WriteString("scratchFilesystem", sample.ScratchFilesystem);
-        WriteNumber(json, "memoryPressurePercent", sample.MemoryPressurePercent);
-        json.WriteEndObject();
-    }
-
-    private static void WriteNumber(Utf8JsonWriter json, string field, decimal? value)
-    {
-        if (value is { } number)
-        {
-            json.WriteNumber(field, number);
-        }
-        else
-        {
-            json.WriteNull(field);
-        }
-    }
 }

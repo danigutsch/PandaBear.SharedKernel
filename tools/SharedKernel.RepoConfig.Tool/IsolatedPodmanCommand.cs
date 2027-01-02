@@ -63,9 +63,9 @@ internal sealed class IsolatedPodmanCommand
         Description = "Trusted test executable and arguments. Put '--' before the executable to forward its options.",
     };
 
-    private readonly RepoConfigToolEnvironment _environment;
+    private readonly RepoConfigCommandLine _environment;
 
-    private IsolatedPodmanCommand(RepoConfigToolEnvironment environment)
+    private IsolatedPodmanCommand(RepoConfigCommandLine environment)
     {
         _environment = environment;
         _networkHelper.AcceptOnlyFromAmong("pasta", "slirp4netns");
@@ -94,7 +94,7 @@ internal sealed class IsolatedPodmanCommand
     }
 
     /// <summary>Creates the command.</summary>
-    public static Command Create(RepoConfigToolEnvironment environment)
+    public static Command Create(RepoConfigCommandLine environment)
     {
         var options = new IsolatedPodmanCommand(environment);
         Command command = new(Name, "Run a test command with its own local rootless Podman engine.")
@@ -103,7 +103,7 @@ internal sealed class IsolatedPodmanCommand
             options._maxLogBytes, options._child,
         };
         command.Validators.Add(options.RequireBothLogOptions);
-        RepoConfigCommandLine.SetGuardedAction(command, options.Run);
+        CommandExecution.SetGuardedAction(command, options.Run);
         return command;
     }
 
@@ -130,7 +130,7 @@ internal sealed class IsolatedPodmanCommand
         using var stderr = PodmanFileLogRunner.OpenLog(Path.Combine(logPath, "stderr.log"));
         return await RunWith(new PodmanFileLogRunner(duration, stdout, stderr, parseResult.GetRequiredValue(_maxLogBytes))).ConfigureAwait(false);
 
-        async Task<int> RunWith(IProcessRunner runner) => await ResourceBudgetPodmanAbort.RunParticipant(
+        async Task<int> RunWith(IProcessRunner runner) => await ResourceBudgetRun.Participate(
             async (ct, reportTeardown) => await IsolatedPodman.Run(
                 _environment.PodmanHost ?? PodmanDnsHost.Current(),
                 parseResult.GetRequiredValue(_imageStore),

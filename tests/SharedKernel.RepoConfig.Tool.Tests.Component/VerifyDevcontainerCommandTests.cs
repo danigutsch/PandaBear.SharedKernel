@@ -319,7 +319,7 @@ public sealed class VerifyDevcontainerCommandTests
     public void Command_lines_parse_to_verify_devcontainer(string commandLine)
     {
         // Arrange
-        var rootCommand = RepoConfigCommandLine.Create(new RepoConfigToolEnvironment(Path.GetTempPath()));
+        var rootCommand = new RepoConfigCommandLine(Path.GetTempPath()).Create();
 
         // Act
         var parseResult = rootCommand.Parse(DocumentedCommandLines.Arguments(commandLine));
@@ -337,7 +337,7 @@ public sealed class VerifyDevcontainerCommandTests
     public void Blank_option_values_are_parse_errors(string option, string value)
     {
         // Arrange
-        var rootCommand = RepoConfigCommandLine.Create(new RepoConfigToolEnvironment(Path.GetTempPath()));
+        var rootCommand = new RepoConfigCommandLine(Path.GetTempPath()).Create();
 
         // Act
         var parseResult = rootCommand.Parse(["verify-devcontainer", option, value]);

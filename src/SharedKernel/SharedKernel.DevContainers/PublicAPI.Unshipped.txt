@@ -16,6 +16,12 @@ override SharedKernel.DevContainers.PodmanCommandResult.ToString() -> string!
 override SharedKernel.DevContainers.PodmanDnsHost.Equals(object? obj) -> bool
 override SharedKernel.DevContainers.PodmanDnsHost.GetHashCode() -> int
 override SharedKernel.DevContainers.PodmanDnsHost.ToString() -> string!
+override SharedKernel.DevContainers.ResourceBudgetLimits.Equals(object? obj) -> bool
+override SharedKernel.DevContainers.ResourceBudgetLimits.GetHashCode() -> int
+override SharedKernel.DevContainers.ResourceBudgetLimits.ToString() -> string!
+override SharedKernel.DevContainers.ResourceBudgetOptions.Equals(object? obj) -> bool
+override SharedKernel.DevContainers.ResourceBudgetOptions.GetHashCode() -> int
+override SharedKernel.DevContainers.ResourceBudgetOptions.ToString() -> string!
 SharedKernel.DevContainers.DevcontainerCliPins
 SharedKernel.DevContainers.DevcontainerCliPins.<Clone>$() -> SharedKernel.DevContainers.DevcontainerCliPins!
 SharedKernel.DevContainers.DevcontainerCliPins.CliArchive.get -> System.Uri!
@@ -92,6 +98,46 @@ SharedKernel.DevContainers.PodmanDnsHost.RunProcess.init -> void
 SharedKernel.DevContainers.PodmanDnsHost.StatExecutable.get -> string?
 SharedKernel.DevContainers.PodmanDnsHost.StatExecutable.init -> void
 SharedKernel.DevContainers.PodmanDnsPreflight
+SharedKernel.DevContainers.PodmanFileLogRunner
+SharedKernel.DevContainers.PodmanFileLogRunner.PodmanFileLogRunner(System.TimeSpan timeout, System.IO.Stream! output, System.IO.Stream! error, long maxBytes) -> void
+SharedKernel.DevContainers.PodmanFileLogRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.DevContainers.ResourceBudgetLimits
+SharedKernel.DevContainers.ResourceBudgetLimits.<Clone>$() -> SharedKernel.DevContainers.ResourceBudgetLimits!
+SharedKernel.DevContainers.ResourceBudgetLimits.ConsecutivePressureSamples.get -> int
+SharedKernel.DevContainers.ResourceBudgetLimits.ConsecutivePressureSamples.init -> void
+SharedKernel.DevContainers.ResourceBudgetLimits.Deconstruct(out long MinimumHostMemoryBytes, out long MinimumScratchBytes, out long? MinimumCgroupHeadroomBytes) -> void
+SharedKernel.DevContainers.ResourceBudgetLimits.Equals(SharedKernel.DevContainers.ResourceBudgetLimits? other) -> bool
+SharedKernel.DevContainers.ResourceBudgetLimits.MaximumMemoryPressurePercent.get -> decimal?
+SharedKernel.DevContainers.ResourceBudgetLimits.MaximumMemoryPressurePercent.init -> void
+SharedKernel.DevContainers.ResourceBudgetLimits.MinimumCgroupHeadroomBytes.get -> long?
+SharedKernel.DevContainers.ResourceBudgetLimits.MinimumCgroupHeadroomBytes.init -> void
+SharedKernel.DevContainers.ResourceBudgetLimits.MinimumHostMemoryBytes.get -> long
+SharedKernel.DevContainers.ResourceBudgetLimits.MinimumHostMemoryBytes.init -> void
+SharedKernel.DevContainers.ResourceBudgetLimits.MinimumScratchBytes.get -> long
+SharedKernel.DevContainers.ResourceBudgetLimits.MinimumScratchBytes.init -> void
+SharedKernel.DevContainers.ResourceBudgetLimits.RejectMemoryBackedScratch.get -> bool
+SharedKernel.DevContainers.ResourceBudgetLimits.RejectMemoryBackedScratch.init -> void
+SharedKernel.DevContainers.ResourceBudgetLimits.ResourceBudgetLimits(long MinimumHostMemoryBytes, long MinimumScratchBytes, long? MinimumCgroupHeadroomBytes = null) -> void
+SharedKernel.DevContainers.ResourceBudgetOptions
+SharedKernel.DevContainers.ResourceBudgetOptions.<Clone>$() -> SharedKernel.DevContainers.ResourceBudgetOptions!
+SharedKernel.DevContainers.ResourceBudgetOptions.Command.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.DevContainers.ResourceBudgetOptions.Command.init -> void
+SharedKernel.DevContainers.ResourceBudgetOptions.CooperativePodmanCleanup.get -> bool
+SharedKernel.DevContainers.ResourceBudgetOptions.CooperativePodmanCleanup.init -> void
+SharedKernel.DevContainers.ResourceBudgetOptions.Deconstruct(out string! WorkingDirectory, out string! ScratchDirectory, out string! ReportPath, out SharedKernel.DevContainers.ResourceBudgetLimits! Limits, out System.TimeSpan SampleInterval, out System.Collections.Generic.IReadOnlyList<string!>! Command) -> void
+SharedKernel.DevContainers.ResourceBudgetOptions.Equals(SharedKernel.DevContainers.ResourceBudgetOptions? other) -> bool
+SharedKernel.DevContainers.ResourceBudgetOptions.Limits.get -> SharedKernel.DevContainers.ResourceBudgetLimits!
+SharedKernel.DevContainers.ResourceBudgetOptions.Limits.init -> void
+SharedKernel.DevContainers.ResourceBudgetOptions.ReportPath.get -> string!
+SharedKernel.DevContainers.ResourceBudgetOptions.ReportPath.init -> void
+SharedKernel.DevContainers.ResourceBudgetOptions.ResourceBudgetOptions(string! WorkingDirectory, string! ScratchDirectory, string! ReportPath, SharedKernel.DevContainers.ResourceBudgetLimits! Limits, System.TimeSpan SampleInterval, System.Collections.Generic.IReadOnlyList<string!>! Command) -> void
+SharedKernel.DevContainers.ResourceBudgetOptions.SampleInterval.get -> System.TimeSpan
+SharedKernel.DevContainers.ResourceBudgetOptions.SampleInterval.init -> void
+SharedKernel.DevContainers.ResourceBudgetOptions.ScratchDirectory.get -> string!
+SharedKernel.DevContainers.ResourceBudgetOptions.ScratchDirectory.init -> void
+SharedKernel.DevContainers.ResourceBudgetOptions.WorkingDirectory.get -> string!
+SharedKernel.DevContainers.ResourceBudgetOptions.WorkingDirectory.init -> void
+SharedKernel.DevContainers.ResourceBudgetRun
 static SharedKernel.DevContainers.DevcontainerCliPins.Default.get -> SharedKernel.DevContainers.DevcontainerCliPins!
 static SharedKernel.DevContainers.DevcontainerCliPins.operator !=(SharedKernel.DevContainers.DevcontainerCliPins? left, SharedKernel.DevContainers.DevcontainerCliPins? right) -> bool
 static SharedKernel.DevContainers.DevcontainerCliPins.operator ==(SharedKernel.DevContainers.DevcontainerCliPins? left, SharedKernel.DevContainers.DevcontainerCliPins? right) -> bool
@@ -115,3 +161,12 @@ static SharedKernel.DevContainers.PodmanDnsPreflight.RunProcess(System.Diagnosti
 SharedKernel.DevContainers.DevcontainerImageConfiguration
 static SharedKernel.DevContainers.DevcontainerImageConfiguration.IsDigestPinned(string? image) -> bool
 static SharedKernel.DevContainers.DevcontainerImageConfiguration.TryCreate(string! name, string? image, out string? configuration) -> bool
+static SharedKernel.DevContainers.PodmanFileLogRunner.OpenLog(string! path) -> System.IO.FileStream!
+static SharedKernel.DevContainers.PodmanFileLogRunner.ResolveDirectory(string! directory) -> string!
+static SharedKernel.DevContainers.ResourceBudgetLimits.operator !=(SharedKernel.DevContainers.ResourceBudgetLimits? left, SharedKernel.DevContainers.ResourceBudgetLimits? right) -> bool
+static SharedKernel.DevContainers.ResourceBudgetLimits.operator ==(SharedKernel.DevContainers.ResourceBudgetLimits? left, SharedKernel.DevContainers.ResourceBudgetLimits? right) -> bool
+static SharedKernel.DevContainers.ResourceBudgetOptions.operator !=(SharedKernel.DevContainers.ResourceBudgetOptions? left, SharedKernel.DevContainers.ResourceBudgetOptions? right) -> bool
+static SharedKernel.DevContainers.ResourceBudgetOptions.operator ==(SharedKernel.DevContainers.ResourceBudgetOptions? left, SharedKernel.DevContainers.ResourceBudgetOptions? right) -> bool
+static SharedKernel.DevContainers.ResourceBudgetRun.CooperativeCleanupTimeout.get -> System.TimeSpan
+static SharedKernel.DevContainers.ResourceBudgetRun.Participate(System.Func<System.Threading.CancellationToken, System.Action<bool>?, System.Threading.Tasks.Task<int>!>! run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.DevContainers.ResourceBudgetRun.Run(SharedKernel.DevContainers.ResourceBudgetOptions! options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!

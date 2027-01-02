@@ -168,7 +168,7 @@ public sealed class SigningCommandTests
     public void Public_data_is_read_without_a_token()
     {
         // Act
-        using var client = GitHubConnections.CreateAnonymousClient();
+        using var client = GitHubConnections.CreateAnonymousClient(RepoConfigCommandLine.UserAgent);
 
         // Assert
         client.DefaultRequestHeaders.Authorization.ShouldBeNull();

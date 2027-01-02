@@ -1,5 +1,5 @@
 using static SharedKernel.RepoConfig.Tool.Tests.Component.ResourceBudgetProcStatFixture;
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetProcess;
+using static SharedKernel.DevContainers.ResourceBudgetProcess;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 

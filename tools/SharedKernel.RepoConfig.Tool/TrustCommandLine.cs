@@ -9,7 +9,7 @@ namespace SharedKernel.RepoConfig.Tool;
 internal static class TrustCommandLine
 {
     /// <summary>Creates <c>verify-closing-issue</c>.</summary>
-    public static Command CreateClosingIssueCommand(RepoConfigToolEnvironment environment) => ClosingIssueCommandLine.Create(environment);
+    public static Command CreateClosingIssueCommand(RepoConfigCommandLine environment) => ClosingIssueCommandLine.Create(environment);
 
     /// <summary>Creates <c>verify-commit-signatures</c>.</summary>
     public static Command CreateCommitSignatureCommand(RootOption root)
@@ -27,7 +27,7 @@ internal static class TrustCommandLine
             HelpName = "ref",
         };
         Command command = new("verify-commit-signatures", "Verify the SSH signatures of a change against the protected base.") { baseRef, headRef, root };
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, _, ct) => await CommitSignatureVerifier.Run(
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, _, ct) => await CommitSignatureVerifier.Run(
             root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(baseRef), parseResult.GetRequiredValue(headRef), output, ct).ConfigureAwait(false));
         return command;
     }
@@ -36,7 +36,7 @@ internal static class TrustCommandLine
     public static Command CreatePublicationGuardCommand(RootOption root)
     {
         Command command = new("verify-publication", "Check a staged publication policy, paths and content.") { root };
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) =>
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) =>
             await PublicationGuard.Run(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
@@ -85,7 +85,7 @@ internal static class TrustCommandLine
                 result.AddError("Specify exactly one of --lost-before and --compromised.");
             }
         });
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await RetiredSignerVerifier.Run(
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) => await RetiredSignerVerifier.Run(
             parseResult.GetRequiredValue(signers),
             parseResult.GetRequiredValue(publicKey),
             parseResult.GetValue(lostBefore),
@@ -119,7 +119,7 @@ internal static class TrustCommandLine
         {
             file, pattern, principalGlob
         };
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await SignerLabelVerifier.Run(
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) => await SignerLabelVerifier.Run(
             parseResult.GetRequiredValue(file),
             parseResult.GetRequiredValue(pattern),
             parseResult.GetValue(principalGlob),
