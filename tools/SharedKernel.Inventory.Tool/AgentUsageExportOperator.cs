@@ -99,7 +99,13 @@ internal sealed class AgentUsageExportOperator(Func<HttpMessageHandler>? openTra
             return await Fail(io, "REJECTED: the totals file cannot be written; nothing was exported.", ct).ConfigureAwait(false);
         }
 
-        if (await AgentUsageOtlp.Send(openTransport, site.OtlpUrl, AgentUsageOtlp.Request(totals, now), deadline, ct).ConfigureAwait(false) is { } failure)
+        var (header, refused) = MetricsLogin.SignIn(site.Login);
+        if (refused is not null)
+        {
+            return await Fail(io, refused, ct).ConfigureAwait(false);
+        }
+
+        if (await AgentUsageOtlp.Send(openTransport, site.OtlpUrl, header, AgentUsageOtlp.Request(totals, now), deadline, ct).ConfigureAwait(false) is { } failure)
         {
             return await Fail(io, $"UNPROVEN: the usage is recorded but was not exported ({failure}).", ct).ConfigureAwait(false);
         }

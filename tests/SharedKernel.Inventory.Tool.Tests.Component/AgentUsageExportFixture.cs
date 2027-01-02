@@ -26,6 +26,9 @@ internal sealed class AgentUsageExportFixture : IDisposable
     /// <summary>Gets every request the endpoint received: its method, address, content type and body.</summary>
     public List<(HttpMethod Method, Uri Address, string? ContentType, byte[] Body)> Requests { get; } = [];
 
+    /// <summary>Gets the <c>Authorization</c> header of every request.</summary>
+    public List<string?> Logins { get; } = [];
+
     /// <summary>Gets or sets whether the endpoint fails with a transport error.</summary>
     public bool Fault { get; set; }
 
@@ -72,6 +75,7 @@ internal sealed class AgentUsageExportFixture : IDisposable
 
     private async Task<HttpResponseMessage> Handle(HttpRequestMessage request, CancellationToken ct)
     {
+        Logins.Add(request.Headers.Authorization?.ToString());
         Requests.Add((request.Method, request.RequestUri!, request.Content?.Headers.ContentType?.ToString(), request.Content is null ? [] : await request.Content.ReadAsByteArrayAsync(ct)));
         return Fault ? throw new HttpRequestException("private endpoint address") : new HttpResponseMessage(Status);
     }

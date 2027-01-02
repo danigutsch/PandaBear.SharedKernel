@@ -23,6 +23,9 @@ internal sealed class AgentUsageFixture : IDisposable
     /// <summary>Gets every query expression the store received.</summary>
     public List<string> Queries { get; } = [];
 
+    /// <summary>Gets the <c>Authorization</c> header of every request.</summary>
+    public List<string?> Logins { get; } = [];
+
     /// <summary>Gets or sets whether the store fails with a transport error.</summary>
     public bool Fault { get; set; }
 
@@ -59,6 +62,7 @@ internal sealed class AgentUsageFixture : IDisposable
 
     private Task<HttpResponseMessage> Handle(HttpRequestMessage request, CancellationToken ct)
     {
+        Logins.Add(request.Headers.Authorization?.ToString());
         var query = request.RequestUri!.Query.TrimStart('?').Split('&').First(static part => part.StartsWith("query=", StringComparison.Ordinal));
         var expression = Uri.UnescapeDataString(query["query=".Length..]);
         Queries.Add(expression);
