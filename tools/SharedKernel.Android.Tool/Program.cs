@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.Android.Tool;
+using SharedKernel.CommandLine;
 
 var configuration = new InvocationConfiguration
 {
@@ -10,5 +11,5 @@ var configuration = new InvocationConfiguration
 return await new PhoneCommandLine()
     .Create(Environment.CurrentDirectory)
     .Parse(args)
-    .InvokeAsync(configuration)
+    .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);
