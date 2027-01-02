@@ -61,6 +61,30 @@ internal static partial class PackagingConventionTestFiles
         }
     }
 
+    /// <summary>Returns a message for each project that the packed project at <paramref name="projectPath"/> names as a package dependency although it is never packed. A consumer could not restore such a package. A reference with private assets or without output is no package dependency.</summary>
+    public static IEnumerable<string> GetUnpackedDependencyViolations(string projectPath)
+    {
+        var document = XDocument.Load(projectPath);
+        if (IsNeverPacked(document))
+        {
+            return [];
+        }
+
+        var projectDirectory = Path.GetDirectoryName(projectPath) ?? throw new InvalidOperationException("Project path has no directory.");
+        return document.Descendants("ProjectReference")
+            .Where(static reference => !HasMetadata(reference, "PrivateAssets", "all") && !HasMetadata(reference, "ReferenceOutputAssembly", "false"))
+            .Select(static reference => ((string?)reference.Attribute("Include"))?.Replace('\\', Path.DirectorySeparatorChar))
+            .OfType<string>()
+            .Where(include => IsNeverPacked(XDocument.Load(Path.Combine(projectDirectory, include))))
+            .Select(include => $"{projectPath}: depends on {Path.GetFileNameWithoutExtension(include)}, which is never packed.");
+    }
+
+    private static bool IsNeverPacked(XDocument project) =>
+        string.Equals(GetProperty(project, "IsPackable"), "false", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasMetadata(XElement item, string name, string value) =>
+        string.Equals((string?)item.Attribute(name) ?? (string?)item.Element(name), value, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Loads the project file at <paramref name="projectPath"/> and returns the trimmed text of its first <paramref name="propertyName"/> element, or an empty string when none exists.</summary>
     public static string GetProperty(string projectPath, string propertyName)
     {
