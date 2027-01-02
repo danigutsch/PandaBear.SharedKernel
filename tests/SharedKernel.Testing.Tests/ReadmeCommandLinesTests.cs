@@ -61,6 +61,18 @@ public sealed class ReadmeCommandLinesTests
     }
 
     [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void Find_joins_a_command_that_continues_on_the_next_lines(string newLine)
+    {
+        // Act
+        var commandLines = ReadmeCommandLines.Find($"dotnet tool init \\{newLine}  --root . \\{newLine}  --force{newLine}dotnet tool verify", "dotnet tool");
+
+        // Assert
+        commandLines.ShouldBe(["init --root . --force", "verify"]);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData(" ")]
     public void Find_rejects_a_blank_invocation(string invocation)

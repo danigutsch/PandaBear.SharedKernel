@@ -1,0 +1,13 @@
+title = "@@repositoryName@@ source secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local build, candidate and worktree outputs; source and tests remain scanned"
+paths = [
+  '''(^|/)\.git/''',
+  '''(^|/)\.worktrees/''',
+  '''(^|/)\.local/''',
+  '''(^|/)(bin|obj|artifacts|TestResults)/'''
+]

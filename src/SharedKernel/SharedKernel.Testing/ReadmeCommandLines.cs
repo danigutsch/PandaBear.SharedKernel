@@ -8,7 +8,8 @@ public static partial class ReadmeCommandLines
     /// <summary>
     /// Returns the arguments of every trimmed line and every inline code span of <paramref name="markdown"/> that starts with
     /// <paramref name="invocation"/> and a space, in document order: the text after the invocation without a trailing
-    /// <c># comment</c>. Leading <c>NAME=value</c> environment assignments are skipped. A word that only begins with the
+    /// <c># comment</c>. Leading <c>NAME=value</c> environment assignments are skipped, and a
+    /// line that ends with a backslash continues on the next one. A word that only begins with the
     /// invocation, such as <c>dotnet repository</c> for <c>dotnet repo</c>, and the invocation without arguments do not match.
     /// </summary>
     /// <param name="markdown">The Markdown text.</param>
@@ -23,7 +24,7 @@ public static partial class ReadmeCommandLines
         var prefix = invocation + " ";
         return
         [
-            .. markdown
+            .. LineContinuation().Replace(markdown, " ")
                 .Split('\n')
                 .Select(static line => line.Trim())
                 .SelectMany(static line => InlineCode().Matches(line).Select(static match => match.Groups["code"].Value).Prepend(line))
@@ -32,6 +33,9 @@ public static partial class ReadmeCommandLines
                 .Select(text => TrailingComment().Replace(text[prefix.Length..], string.Empty)),
         ];
     }
+
+    [GeneratedRegex(@"[ \t]*\\\r?\n[ \t]*", RegexOptions.CultureInvariant)]
+    private static partial Regex LineContinuation();
 
     [GeneratedRegex("`(?<code>[^`]+)`", RegexOptions.CultureInvariant)]
     private static partial Regex InlineCode();

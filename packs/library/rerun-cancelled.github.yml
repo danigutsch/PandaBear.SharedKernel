@@ -1,0 +1,17 @@
+name: Rerun cancelled duplicates
+on:
+  workflow_run:
+    workflows: [PR Metadata, CI]
+    types: [completed]
+permissions: {}
+jobs:
+  rerun:
+    name: Rerun cancelled duplicate
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/rerun-cancelled-reusable.yml@@@sharedKernelRevision@@
+    with:
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: @@sharedKernelRevision@@

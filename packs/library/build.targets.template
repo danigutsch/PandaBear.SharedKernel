@@ -1,0 +1,29 @@
+<Project>
+  <!-- Every project is checked by every shared analyzer. Each rule is a warning by default, and warnings are errors. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(IsRoslynComponent)' != 'true'">
+    <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Aspire.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Blazor.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Domain.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.GovernedLiterals.Build" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.IO.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Mediator.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Results.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Style.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Style.CodeFixes" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Testing.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="PandaBear.SharedKernel.Testing.CodeFixes" PrivateAssets="all" />
+    <!-- Some rules only check packed tools or domain projects, so the compiler has to see what a project is. -->
+    <CompilerVisibleProperty Include="PackAsTool;SharedKernelDomainProject" />
+  </ItemGroup>
+
+  <!-- SKSTYLE020 and the code metrics gate share one limit and one list of allowances. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <CodeMetricsAllowances Include="$(MSBuildThisFileDirectory).config/code-metrics/allowances/$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectFullPath)'))/$(TargetFramework).json" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory).config/code-metrics/targets.json" SharedKernelCodeMetrics="targets" />
+    <AdditionalFiles Include="@(CodeMetricsAllowances->Exists())" SharedKernelCodeMetrics="allowances" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SharedKernelCodeMetrics" />
+  </ItemGroup>
+</Project>

@@ -90,6 +90,45 @@ public sealed class PackCommandTests
         creation.ExitCode.ShouldBe(expected, creation.Error);
     }
 
+    [Theory]
+    [InlineData("main", 1)]
+    [InlineData("0123456789ABCDEF0123456789abcdef01234567", 1)]
+    [InlineData("0123456789abcdef0123456789abcdef01234567", 0)]
+    public async Task A_commit_has_to_be_a_full_sha(string commit, int expected)
+    {
+        // Arrange
+        using var pack = new TemporaryRepoConfigWorkspace();
+        using var workspace = new TemporaryRepoConfigWorkspace();
+        pack.WriteFile("repo-pack.json", Manifest.Replace("the repository\" }", "the repository\", \"kind\": \"commit\" }", StringComparison.Ordinal));
+        pack.WriteFile("owners.txt", "@@team@@\n");
+
+        // Act
+        var creation = await Run(workspace, "--feature", "readme", "--pack", pack.RootPath, "--pack-value", "team=" + commit, "--force");
+
+        // Assert
+        creation.ExitCode.ShouldBe(expected, creation.Error);
+        workspace.FileExists("docs/owners.txt").ShouldBe(expected == 0);
+    }
+
+    [Theory]
+    [InlineData("example", "@@repositoryName@@.slnx", 0)]
+    [InlineData(".git", "@@repositoryName@@/config", 1)]
+    public async Task The_name_of_the_repository_in_a_path_keeps_the_path_safe(string name, string path, int expected)
+    {
+        // Arrange
+        using var pack = new TemporaryRepoConfigWorkspace();
+        using var workspace = new TemporaryRepoConfigWorkspace();
+        pack.WriteFile("repo-pack.json", Manifest.Replace("docs/owners.txt", path, StringComparison.Ordinal));
+        pack.WriteFile("owners.txt", "@@team@@\n");
+
+        // Act
+        var creation = await Run(workspace, "--name", name, "--feature", "readme", "--pack", pack.RootPath, "--pack-value", "team=Blue", "--force");
+
+        // Assert
+        creation.ExitCode.ShouldBe(expected, creation.Error);
+        workspace.FileExists("example.slnx").ShouldBe(expected == 0);
+    }
+
     [Fact]
     public async Task A_value_without_its_pack_is_refused()
     {
@@ -141,7 +180,7 @@ public sealed class PackCommandTests
     [InlineData("docs/owners.txt\"", "docs/owners.txt\", \"forge\": \"other\"", "forge must be github or forgejo")]
     [InlineData("owners.txt\", \"path", "missing.txt\", \"path", "does not exist")]
     [InlineData("\"name\": \"team\"", "\"name\": \"repositoryName\"", "repositoryName is taken")]
-    [InlineData("the repository\" }", "the repository\", \"kind\": \"number\" }", "kind must be text or image")]
+    [InlineData("the repository\" }", "the repository\", \"kind\": \"number\" }", "kind must be text, image or commit")]
     [InlineData("the repository\" }", "the repository\" }, { \"name\": \"team\", \"description\": \"again\" }", "a name is repeated")]
     public async Task A_pack_that_does_not_fit_is_refused(string valid, string changed, string expected)
     {

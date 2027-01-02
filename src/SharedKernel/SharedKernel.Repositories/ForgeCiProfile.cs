@@ -180,5 +180,6 @@ internal static class ForgeCiProfile
     private static InvalidOperationException InvalidAction(string field) =>
         new($"CI policy {field} must be an absolute HTTPS action URL pinned to a full 40-character lowercase commit SHA.");
 
-    private static bool IsFullCommitSha(ReadOnlySpan<char> value) => value.Length == 40 && !value.ContainsAnyExcept(LowercaseHex);
+    /// <summary>Returns whether the value is a full commit SHA in lowercase.</summary>
+    public static bool IsFullCommitSha(ReadOnlySpan<char> value) => value.Length == 40 && !value.ContainsAnyExcept(LowercaseHex);
 }

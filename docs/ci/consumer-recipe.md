@@ -12,6 +12,9 @@ Use the pinned candidate whenever one fits: only it gives a locked restore, the 
 workflows, and packages that a reviewer can check against a hash. Move from the development feed to a candidate as soon
 as one holds the changes.
 
+A new repository of libraries gets these files from the
+[library pack](../../tools/SharedKernel.RepoConfig.Tool/README.md#a-library-repository).
+
 ## Files both ways need
 
 - `global.json` pins the SDK version and roll-forward policy that SharedKernel's `global.json` pins at the revision in

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "pandabear.sharedkernel.ci.tool": {
+      "version": "@@sharedKernelVersion@@",
+      "commands": [
+        "ci"
+      ]
+    },
+    "pandabear.sharedkernel.repoconfig.tool": {
+      "version": "@@sharedKernelVersion@@",
+      "commands": [
+        "repo"
+      ]
+    }
+  }
+}
