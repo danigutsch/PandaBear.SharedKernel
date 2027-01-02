@@ -193,6 +193,8 @@
     "src/SharedKernel/SharedKernel.Vault.Bitwarden/SharedKernel.Vault.Bitwarden.csproj",
     "src/SharedKernel/SharedKernel.Vault.Import/SharedKernel.Vault.Import.csproj",
     "src/SharedKernel/SharedKernel.Vault.Keeper/SharedKernel.Vault.Keeper.csproj",
+    "src/SharedKernel/SharedKernel.Vault.Review/SharedKernel.Vault.Review.csproj",
+    "src/SharedKernel/SharedKernel.Vault.Workflows/SharedKernel.Vault.Workflows.csproj",
     "src/SharedKernel/SharedKernel.Vault/SharedKernel.Vault.csproj",
     "src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj",
     "src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj",
@@ -307,8 +309,8 @@
       { "path": "tests/SharedKernel.RepoConfig.Tool.Tests.Component/VerifyAnalyzerPolicyCommandTests.cs", "reason": "The tests hide rules in source text on purpose." }
     ],
     "exceptions": [
-      { "rule": "SKCLI001", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
-      { "rule": "SKCLI002", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." }
+      { "rule": "SKCLI001", "path": ".editorconfig", "reason": "Only SharedKernel.Inventory.Tool is excepted: its logic moves into libraries together with the infrastructure projects." },
+      { "rule": "SKCLI002", "path": ".editorconfig", "reason": "Only SharedKernel.Inventory.Tool is excepted: its logic moves into libraries together with the infrastructure projects." }
     ],
     "allowedGeneratedSections": ["**/Migrations/*.cs"]
   }

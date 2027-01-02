@@ -36,7 +36,7 @@ internal sealed class TestPrompts(string newPassword, string? filePassword = nul
     public Action? OnFilePassword { get; init; }
 
     /// <summary>Creates the command environment that records prompts, runs the configured hooks, and uses a clock fixed at <see cref="PipelineInputs.Now"/>.</summary>
-    public VaultCommandEnvironment Environment() => new(
+    public VaultEnvironment Environment() => new(
         prompt =>
         {
             filePasswordPrompts.Add(prompt);

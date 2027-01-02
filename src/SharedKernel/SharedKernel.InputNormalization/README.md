@@ -13,7 +13,8 @@ when the text should read as it would display, such as a name in a report: line 
 other control, format, or default-ignorable character, and each lone surrogate, becomes U+FFFD, so the text can neither break
 the line, carry a terminal escape sequence, nor reorder the text around it with a bidirectional mark. Joiners and tag
 characters stay where they shape an emoji, a Persian word, or an Indic conjunct. `PrintableText.TableCell` also escapes `|` for
-a Markdown table cell. Normalization does not replace domain validation, authorization, or storage access checks.
+a Markdown table cell. `PrintableTextWriter` does the same for everything written through it and keeps the line breaks, for
+text that a library such as a command-line parser writes. Normalization does not replace domain validation, authorization, or storage access checks.
 
 `Sanitize`, `SanitizeNotes` and `NormalizeKey` throw `ArgumentException` when the text is not well-formed UTF-16, such as a lone
 surrogate from a truncated or hostile form field, because Unicode normalization refuses it. For untrusted input use `TrySanitize`,

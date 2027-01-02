@@ -14,24 +14,6 @@
         "resolved": "3.0.1",
         "contentHash": "lkqtQZGPFAeKvizrKh+j8VXebU3eKAPLx/Va1mgWuljZ5960DzoaqSoX6rSLxANFAboA0J2Le0Y0We1gXh1Lyw=="
       },
-      "Terminal.Gui": {
-        "type": "Direct",
-        "requested": "[2.6.0, 2.6.0]",
-        "resolved": "2.6.0",
-        "contentHash": "+A+0zeO8s2QSa9gJAtti9VyEYNky0xqSaG480nl3s8Y/FkK70Le52F00rk0UemPRp6cimMd/a+Um8RCzjGfv+g==",
-        "dependencies": {
-          "ColorHelper": "1.8.1",
-          "JetBrains.Annotations": "2026.2.0",
-          "Markdig": "1.4.2",
-          "Microsoft.Extensions.Configuration": "11.0.0",
-          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
-          "Microsoft.Extensions.Configuration.Json": "11.0.0",
-          "System.IO.Abstractions": "23.0.1",
-          "TextMateSharp": "2.0.5",
-          "TextMateSharp.Grammars": "2.0.5",
-          "Wcwidth": "5.0.2"
-        }
-      },
       "ColorHelper": {
         "type": "Transitive",
         "resolved": "1.8.1",
@@ -224,6 +206,29 @@
           "PandaBear.SharedKernel.Vault": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Vault.Review": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Terminal.Gui": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Import": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Workflows": "[0.1.0-alpha.0, )",
+          "Terminal.Gui": "[2.6.0, 2.6.0]"
+        }
+      },
+      "PandaBear.SharedKernel.Vault.Workflows": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Bitwarden": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Import": "[0.1.0-alpha.0, )"
+        }
+      },
       "JetBrains.Annotations": {
         "type": "CentralTransitive",
         "requested": "[2026.2.0, )",
@@ -237,6 +242,24 @@
         "contentHash": "T+OAGwzYYXftahpOxO7J4xA5K6urxwGnWQf3M+Jpi+76Azv/0T3M5SuN+h7/QvXuiqNw3ZEZ5QqVLI5ygDAylw==",
         "dependencies": {
           "Konscious.Security.Cryptography.Blake2": "1.1.1"
+        }
+      },
+      "Terminal.Gui": {
+        "type": "CentralTransitive",
+        "requested": "[2.6.0, 2.6.0]",
+        "resolved": "2.6.0",
+        "contentHash": "+A+0zeO8s2QSa9gJAtti9VyEYNky0xqSaG480nl3s8Y/FkK70Le52F00rk0UemPRp6cimMd/a+Um8RCzjGfv+g==",
+        "dependencies": {
+          "ColorHelper": "1.8.1",
+          "JetBrains.Annotations": "2026.2.0",
+          "Markdig": "1.4.2",
+          "Microsoft.Extensions.Configuration": "11.0.0",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
+          "Microsoft.Extensions.Configuration.Json": "11.0.0",
+          "System.IO.Abstractions": "23.0.1",
+          "TextMateSharp": "2.0.5",
+          "TextMateSharp.Grammars": "2.0.5",
+          "Wcwidth": "5.0.2"
         }
       }
     }

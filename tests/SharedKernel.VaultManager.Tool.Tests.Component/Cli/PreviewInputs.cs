@@ -32,7 +32,7 @@ internal static class PreviewInputs
 
     /// <summary>Writes the vault, makes its catalog, shares the notes in the decisions file, and makes the catalog again.</summary>
     /// <returns>The vault, catalog, and decisions files.</returns>
-    public static async Task<(string Vault, string Catalog, string Decisions)> SharedCatalog(string directory, VaultCommandEnvironment environment, CancellationToken ct)
+    public static async Task<(string Vault, string Catalog, string Decisions)> SharedCatalog(string directory, VaultEnvironment environment, CancellationToken ct)
     {
         JsonObject login = BitwardenLogin("bw-github", "GitHub", "alice", Password, "https://github.com/login");
         login["notes"] = NotesText;

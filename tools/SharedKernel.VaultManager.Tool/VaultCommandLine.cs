@@ -1,5 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
+using SharedKernel.InputNormalization;
+using SharedKernel.Vault.Workflows;
 using SharedKernel.VaultManager.Tool.Cli;
 
 namespace SharedKernel.VaultManager.Tool;
@@ -14,7 +16,7 @@ internal static class VaultCommandLine
     /// <param name="environment">Password prompts, terminal state, and clock of the commands.</param>
     /// <returns>The root command.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="environment"/> is <see langword="null"/>.</exception>
-    public static RootCommand Create(VaultCommandEnvironment environment)
+    public static RootCommand Create(VaultEnvironment environment)
     {
         ArgumentNullException.ThrowIfNull(environment);
 
