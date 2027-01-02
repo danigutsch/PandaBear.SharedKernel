@@ -1,0 +1,1 @@
+[assembly: TestScope(TestScope.Unit)]

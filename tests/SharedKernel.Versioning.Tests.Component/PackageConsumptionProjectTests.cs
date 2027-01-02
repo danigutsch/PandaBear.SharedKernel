@@ -32,4 +32,27 @@ public static class PackageConsumptionProjectTests
             project.ShouldNotContain("NuGetAuditLevel", StringComparison.Ordinal, $"{sample} keeps NuGet's default level, low, so advisories of every severity fail the consumer.");
         }
     }
+
+    [Fact]
+    public static async Task Only_a_sample_that_declares_native_support_is_published_natively()
+    {
+        // Arrange
+        using var temporary = new TemporaryReleasePrepDirectory();
+        temporary.WriteCandidate();
+        await temporary.WriteConsumptionSamples("Consumed sample", TestContext.Current.CancellationToken);
+        var native = Path.Combine(temporary.Root, "samples", "Mediator", "Mediator.Sample", "Mediator.Sample.csproj");
+        var project = await File.ReadAllTextAsync(native, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(native, project.Replace("<OutputType>", "<IsAotCompatible>true</IsAotCompatible><OutputType>", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        var runner = new RecordingProcessRunner();
+        var options = new PackageConsumptionOptions(temporary.Root, temporary.PackageDirectory, "1.0.0", NativeAot: true) { Frameworks = [TestTargetFramework.Moniker] };
+        await using var output = new InvariantStringWriter();
+
+        // Act
+        await PackageConsumption.Run(runner.Commands, options, output, TextWriter.Null, TestContext.Current.CancellationToken);
+
+        // Assert
+        using var evidence = new EvidenceWorkspaces(new CommandRun(0, output.ToString(), string.Empty));
+        var published = runner.Processes.Where(static process => process.Arguments is ["publish", ..]).ToArray();
+        published.ShouldHaveSingleItem().Arguments[1].ShouldEndWith("Mediator.Sample.csproj", StringComparison.Ordinal);
+    }
 }

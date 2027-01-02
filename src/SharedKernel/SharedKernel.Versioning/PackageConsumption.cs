@@ -10,7 +10,7 @@ internal static class PackageConsumption
 
     /// <summary>
     /// Audits the packages that the tool packages in the feed of <paramref name="options" /> carry, installs the tools and runs their commands
-    /// with <c>--help</c>, then restores, builds, and runs each sample whose project sets <c>ConsumeFromCandidate</c> to <c>true</c> against the packages, writing child process output to <paramref name="error" />.
+    /// with <c>--help</c>, then restores, builds, and runs each sample whose project sets <c>ConsumeFromCandidate</c> to <c>true</c> against the packages, with NativeAOT too when the options ask for it and the project sets <c>IsAotCompatible</c> to <c>true</c>, writing child process output to <paramref name="error" />.
     /// </summary>
     /// <remarks>
     /// The samples are consumed once per framework in <see cref="PackageConsumptionOptions.Frameworks"/>, each in its own workspace and
@@ -79,6 +79,10 @@ internal static class PackageConsumption
             new XElement("TreatWarningsAsErrors", "true"), new XElement("NuGetAudit", "true"),
             new XElement("NuGetAuditMode", "all")));
 
+    // WHY: A test project finds its tests by reflection, so only a sample that declares the support is published with NativeAOT.
+    private static bool IsAotCompatible(XDocument project) =>
+        string.Equals(project.Descendants("IsAotCompatible").LastOrDefault()?.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+
     private static async Task ConsumeSamples(
         ExternalCommands processes, string root, string feed, string version, bool aot, string framework, string scratch,
         string[] packageIds, XDocument central, TextWriter error, CancellationToken ct)
@@ -145,7 +149,7 @@ internal static class PackageConsumption
                 await error.WriteAsync(commandOutput.AsMemory(), CancellationToken.None).ConfigureAwait(false);
             }
 
-            if (aot)
+            if (aot && IsAotCompatible(project))
             {
                 var rid = OperatingSystem.IsWindows() ? "win-x64" : "linux-x64";
                 var native = Path.Combine(target, "native");
