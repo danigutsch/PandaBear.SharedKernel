@@ -67,8 +67,9 @@ internal sealed class RestoreProxy : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync().ConfigureAwait(false);
-        _listener.Stop();
+        // WHY: Accepting on a stopped listener throws InvalidOperationException, so the cancelled loop ends before the listener stops.
         await _accepting.ConfigureAwait(false);
+        _listener.Stop();
         Task[] open;
         lock (_lock)
         {
