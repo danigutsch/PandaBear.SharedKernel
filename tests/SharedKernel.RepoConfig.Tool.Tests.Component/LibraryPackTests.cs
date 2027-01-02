@@ -91,6 +91,8 @@ public sealed class LibraryPackTests
 
     [Theory]
     [InlineData("Authors", "Example Authors")]
+    [InlineData("Company", "Example Authors")]
+    [InlineData("Copyright", "Copyright (c) Example Authors")]
     [InlineData("PackageLicenseExpression", "MIT")]
     [InlineData("RepositoryUrl", "https://github.com/owner/name")]
     [InlineData("ComputedSemVer", "0.1.0-alpha.0")]

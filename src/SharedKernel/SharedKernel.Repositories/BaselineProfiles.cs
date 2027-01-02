@@ -67,6 +67,7 @@ internal static class BaselineProfiles
         [Bb]in/
         [Oo]bj/
         TestResults/
+        artifacts/
         *.user
         *.suo
         *.nupkg
