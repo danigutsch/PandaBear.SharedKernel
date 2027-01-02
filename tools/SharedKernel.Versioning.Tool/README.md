@@ -198,6 +198,11 @@ version core of `ComputedSemVer` in `Directory.Build.props`. It stays short beca
 version and file path together exceed its path limit (NU5123), and the longest package ids already use most of it. `--baseline-version` requires `PandaBear.SharedKernel.*` mapped only
 to an existing local feed in `NuGet.Config`.
 
+A repository can build on the SharedKernel packages of another repository. Each pin, `.config/*-candidate.json`, names the exact version and
+hash of those packages, and the local feed that `NuGet.Config` maps `PandaBear.SharedKernel.*` to holds them. A package of the candidate may
+then depend on a pinned package at exactly its pinned version; every other SharedKernel dependency must have the version of the candidate. A
+package that the candidate has itself never comes from a pin. `compare-candidates` does not read pins and needs one version throughout.
+
 Use `--record-symbols` when the candidate needs Source Link verification across every packed symbol archive.
 Creation requires a nonempty symbol set and writes the archive names and SHA-256 hashes to `symbols.sha256`
 beside the manifest. Pass that file to `verify-candidate-source-link` to check the original scope if any archives

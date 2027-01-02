@@ -18,7 +18,7 @@ public sealed class ExtractionCommandTests
         // Assert
         result.ExitCode.ShouldBe(0, result.StandardError);
         result.StandardOutput.ShouldContain("would keep the following; --force rewrites the clone:", StringComparison.Ordinal);
-        result.StandardOutput.ShouldEndWith(LinkTestRepository.Lines("  LICENSE", "  tests/App.Tests/", "  tools/App/"), StringComparison.Ordinal);
+        result.StandardOutput.ShouldEndWith(LinkTestRepository.Lines("  .config/code-metrics/allowances/tools/App/", "  LICENSE", "  tests/App.Tests/", "  tools/App/"), StringComparison.Ordinal);
         result.StandardError.ShouldBe(LinkTestRepository.Lines("tests/Host/ follows no project; name it with --path to keep it."));
         File.Exists(Path.Combine(repository.RootPath, "src", "Library", "Library.csproj")).ShouldBeTrue();
     }

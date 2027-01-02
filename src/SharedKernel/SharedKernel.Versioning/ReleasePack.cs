@@ -45,15 +45,17 @@ internal static class ReleasePack
 
         if (verifyRestore)
         {
-            await VerifyLocalFeed(commands, packageDirectory, options.Version, RepositoryFrameworks.Read(options.RepoRoot), ct).ConfigureAwait(false);
+            var feed = new CandidateFeed(packageDirectory, options.Version, NuGetSourceUrl, UpstreamPackages.Read(options.RepoRoot));
+            await VerifyLocalFeed(commands, feed, RepositoryFrameworks.Read(options.RepoRoot), ct).ConfigureAwait(false);
         }
 
         await output.WriteLineAsync(("SharedKernel packages: " + packageDirectory).AsMemory(), CancellationToken.None).ConfigureAwait(false);
         return packageDirectory;
     }
 
-    private static async Task VerifyLocalFeed(ExternalCommands commands, string packageDirectory, string version, IReadOnlyList<string> frameworks, CancellationToken ct)
+    private static async Task VerifyLocalFeed(ExternalCommands commands, CandidateFeed feed, IReadOnlyList<string> frameworks, CancellationToken ct)
     {
+        var (packageDirectory, version, _, _) = feed;
         var packages = Directory.GetFiles(packageDirectory, "PandaBear.SharedKernel.*.nupkg")
             .Where(path => !path.EndsWith(".symbols.nupkg", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
@@ -63,9 +65,9 @@ internal static class ReleasePack
             throw new ArgumentException($"No SharedKernel packages found in {packageDirectory}");
         }
 
-        _ = LocalFeed.ReadPackageIds(packages, version);
+        var allIds = feed.ReadPackageIds(packages);
         var tools = packages.Where(ToolPackageCheck.IsToolPackage).ToArray();
-        var packageIds = LocalFeed.ReadPackageIds(packages.Except(tools).ToArray(), version);
+        var packageIds = feed.ReadPackageIds([.. packages.Except(tools)]);
         var restoreDirectory = Path.Combine(packageDirectory, ".restore-check");
         if (Directory.Exists(restoreDirectory))
         {
@@ -74,7 +76,7 @@ internal static class ReleasePack
 
         Directory.CreateDirectory(restoreDirectory);
         await LocalFeed.WriteRestoreProject(restoreDirectory, packageIds, version, frameworks).ConfigureAwait(false);
-        await LocalFeed.WriteNuGetConfig(restoreDirectory, packageDirectory, packageIds, NuGetSourceUrl).ConfigureAwait(false);
+        await feed.WriteNuGetConfig(restoreDirectory, allIds).ConfigureAwait(false);
         var packageCache = Path.Combine(restoreDirectory, "packages");
         await commands.Run(
             "dotnet",
@@ -91,11 +93,11 @@ internal static class ReleasePack
             null,
             ct).ConfigureAwait(false);
 
-        await ToolPackageCheck.Audit(Path.Combine(restoreDirectory, "tool-audit"), packageDirectory, version, packages, NuGetSourceUrl, commands, TextWriter.Null, ct)
+        await ToolPackageCheck.Audit(Path.Combine(restoreDirectory, "tool-audit"), feed, packages, commands, TextWriter.Null, ct)
             .ConfigureAwait(false);
         foreach (var tool in tools)
         {
-            var id = LocalFeed.ReadPackageIds([tool], version).Single();
+            var id = feed.ReadPackageIds(tool).Single();
             await commands.Run("dotnet", ["tool", "install", id, "--version", version,
                 "--tool-path", Path.Combine(restoreDirectory, "tools", id), "--configfile",
                 Path.Combine(restoreDirectory, "NuGet.config"), "--no-cache"], restoreDirectory, ct).ConfigureAwait(false);

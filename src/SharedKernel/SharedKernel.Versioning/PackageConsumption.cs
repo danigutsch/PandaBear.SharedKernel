@@ -27,8 +27,9 @@ internal static class PackageConsumption
             throw new ArgumentException("Candidate feed contains no packages.");
         }
 
-        var packageIds = LocalFeed.ReadPackageIds(packages, version);
-        await ToolPackageCheck.Run(root, feed, version, packages, NuGetSource, processes, error, ct).ConfigureAwait(false);
+        var candidate = new CandidateFeed(feed, version, NuGetSource, UpstreamPackages.Read(root));
+        var packageIds = candidate.ReadPackageIds(packages);
+        await ToolPackageCheck.Run(root, candidate, packages, processes, error, ct).ConfigureAwait(false);
         var central = XDocument.Load(Path.Combine(root, "Directory.Packages.props"));
         var scratch = Path.Combine(Path.GetTempPath(), "sharedkernel-package-check-" + Guid.NewGuid().ToString("N"));
         try
@@ -39,7 +40,7 @@ internal static class PackageConsumption
                 try
                 {
                     await ConsumeSamples(
-                        processes, root, feed, version, aot, framework, Path.Combine(scratch, framework), packageIds, central, error, ct).ConfigureAwait(false);
+                        processes, root, candidate, aot, framework, Path.Combine(scratch, framework), packageIds, central, error, ct).ConfigureAwait(false);
                 }
                 catch (Exception exception) when (!ct.IsCancellationRequested && exception is InvalidOperationException or IOException)
                 {
@@ -84,7 +85,7 @@ internal static class PackageConsumption
         string.Equals(project.Descendants("IsAotCompatible").LastOrDefault()?.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
     private static async Task ConsumeSamples(
-        ExternalCommands processes, string root, string feed, string version, bool aot, string framework, string scratch,
+        ExternalCommands processes, string root, CandidateFeed feed, bool aot, string framework, string scratch,
         string[] packageIds, XDocument central, TextWriter error, CancellationToken ct)
     {
         var samples = ProjectProperties.FindProjects(root, "samples")
@@ -118,13 +119,13 @@ internal static class PackageConsumption
                 var id = Path.GetFileNameWithoutExtension(((string)reference.Attribute("Include")!).Replace('\\', '/'));
                 id = "PandaBear." + id;
                 reference.ReplaceWith(new XElement("PackageReference", new XAttribute("Include", id)));
-                versions[id] = "[" + version + "]";
+                versions[id] = "[" + feed.Version + "]";
             }
 
             foreach (var reference in project.Descendants("PackageReference"))
             {
                 var id = (string)reference.Attribute("Include")!;
-                versions.TryAdd(id, external.GetValueOrDefault(id) ?? "[" + version + "]");
+                versions.TryAdd(id, external.GetValueOrDefault(id) ?? "[" + feed.Version + "]");
             }
 
             project.Save(projectPath);
@@ -134,7 +135,7 @@ internal static class PackageConsumption
             new XDocument(new XElement("Project", new XElement("PropertyGroup", new XElement("ManagePackageVersionsCentrally", "true")),
                 new XElement("ItemGroup", versions.Select(pair => new XElement("PackageVersion", new XAttribute("Include", pair.Key), new XAttribute("Version", pair.Value))))))
                 .Save(Path.Combine(target, "Directory.Packages.props"));
-            await LocalFeed.WriteNuGetConfig(target, feed, packageIds, NuGetSource).ConfigureAwait(false);
+            await feed.WriteNuGetConfig(target, packageIds).ConfigureAwait(false);
             var config = Path.Combine(target, "NuGet.config");
             var cache = Path.Combine(scratch, "packages-" + Path.GetFileName(source));
             string[][] commands = [

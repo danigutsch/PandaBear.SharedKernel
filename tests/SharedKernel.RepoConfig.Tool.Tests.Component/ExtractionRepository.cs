@@ -16,6 +16,8 @@ internal static class ExtractionRepository
             }
 
             repository.WriteText("LICENSE", "License\n");
+            repository.WriteText(".config/code-metrics/allowances/tools/App/App.csproj/net11.0.json", "[]\n");
+            repository.WriteText(".config/code-metrics/allowances/src/Library/Library.csproj/net11.0.json", "[]\n");
             repository.WriteText(
                 "docs/architecture/generated-diagrams.json",
                 """

@@ -15,18 +15,23 @@ public static class LocalFeed
     /// <param name="version">Expected package version.</param>
     /// <returns>Sorted package IDs.</returns>
     /// <exception cref="ArgumentException">Thrown when package metadata is missing or invalid.</exception>
-    public static string[] ReadPackageIds(string[] packages, string version) =>
-        ReadPackagePaths(packages, version).Keys.Order(StringComparer.Ordinal).ToArray();
+    public static string[] ReadPackageIds(string[] packages, string version) => ReadPackageIds(packages, version, UpstreamPackages.None);
+
+    /// <summary>Reads the sorted package IDs, and accepts another version of a dependency that is not one of the packages when <paramref name="upstream"/> provides exactly that version.</summary>
+    /// <exception cref="ArgumentException">Package metadata is missing or invalid.</exception>
+    internal static string[] ReadPackageIds(string[] packages, string version, UpstreamPackages upstream) =>
+        [.. ReadPackagePaths(packages, version, upstream: upstream).Keys.Order(StringComparer.Ordinal)];
 
     /// <summary>Maps validated package identifiers to their original archive paths.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="packages"/> is null.</exception>
     /// <exception cref="ArgumentException">The package metadata or version is invalid.</exception>
-    internal static Dictionary<string, string> ReadPackagePaths(string[] packages, string version, bool requireCoordinatedDependencies = true)
+    internal static Dictionary<string, string> ReadPackagePaths(string[] packages, string version, bool requireCoordinatedDependencies = true, UpstreamPackages? upstream = null)
     {
         ArgumentNullException.ThrowIfNull(packages);
         ArgumentException.ThrowIfNullOrWhiteSpace(version);
 
         var packagePaths = new Dictionary<string, string>(StringComparer.Ordinal);
+        List<(string Package, string Id, string Version)> dependencies = [];
         foreach (var package in packages)
         {
             using var archive = ZipFile.OpenRead(package);
@@ -38,26 +43,33 @@ public static class LocalFeed
                 throw new ArgumentException($"{package}: expected version {version}, found {packageVersion}");
             }
 
-            if (requireCoordinatedDependencies)
-            {
-                foreach (var dependency in document.Descendants().Where(element => element.Name.LocalName == "dependency"))
-                {
-                    var dependencyId = dependency.Attribute("id")?.Value ?? string.Empty;
-                    var dependencyVersion = dependency.Attribute("version")?.Value ?? string.Empty;
-                    if (dependencyId.StartsWith("PandaBear.SharedKernel.", StringComparison.Ordinal) && dependencyVersion != version)
-                    {
-                        throw new ArgumentException($"{package}: expected {dependencyId} dependency version {version}, found {dependencyVersion}");
-                    }
-                }
-            }
-
+            dependencies.AddRange(document.Descendants()
+                .Where(static element => element.Name.LocalName == "dependency")
+                .Select(element => (package, element.Attribute("id")?.Value ?? string.Empty, element.Attribute("version")?.Value ?? string.Empty)));
             if (!packagePaths.TryAdd(packageId, package))
             {
                 throw new ArgumentException("duplicate packages: " + packageId);
             }
         }
 
+        if (requireCoordinatedDependencies)
+        {
+            RequireCoordinatedDependencies(dependencies, packagePaths, version, upstream ?? UpstreamPackages.None);
+        }
+
         return packagePaths;
+    }
+
+    private static void RequireCoordinatedDependencies(
+        List<(string Package, string Id, string Version)> dependencies, Dictionary<string, string> packages, string version, UpstreamPackages upstream)
+    {
+        foreach (var (package, id, found) in dependencies)
+        {
+            if (id.StartsWith(UpstreamPackages.PackagePrefix, StringComparison.Ordinal) && found != version && (packages.ContainsKey(id) || !upstream.Provides(id, found)))
+            {
+                throw new ArgumentException($"{package}: expected {id} dependency version {version}, found {found}");
+            }
+        }
     }
 
     /// <summary>Reads the single nuspec entry in a package archive.</summary>
@@ -125,8 +137,10 @@ public static class LocalFeed
             throw new ArgumentException("The restore project needs at least one target framework, and none may be blank.", nameof(frameworks));
         }
 
-        await File.WriteAllTextAsync(Path.Combine(restoreDirectory, "Directory.Build.props"), "<Project />" + Environment.NewLine).ConfigureAwait(false);
-        await File.WriteAllTextAsync(Path.Combine(restoreDirectory, "Directory.Packages.props"), "<Project />" + Environment.NewLine).ConfigureAwait(false);
+        foreach (var name in new[] { "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props" })
+        {
+            await File.WriteAllTextAsync(Path.Combine(restoreDirectory, name), "<Project />" + Environment.NewLine).ConfigureAwait(false);
+        }
 
         var references = string.Join(
             Environment.NewLine,
@@ -160,7 +174,13 @@ public static class LocalFeed
     /// <returns>A task that completes when the configuration file is written.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="restoreDirectory"/> or <paramref name="packageDirectory"/> is <see langword="null"/>, empty, or white-space, or <paramref name="nugetSourceUrl"/> is not absolute.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="packageIds"/> or <paramref name="nugetSourceUrl"/> is <see langword="null"/>.</exception>
-    public static async Task WriteNuGetConfig(string restoreDirectory, string packageDirectory, string[] packageIds, Uri nugetSourceUrl)
+    public static async Task WriteNuGetConfig(string restoreDirectory, string packageDirectory, string[] packageIds, Uri nugetSourceUrl) =>
+        await WriteNuGetConfig(restoreDirectory, packageDirectory, packageIds, nugetSourceUrl, UpstreamPackages.None).ConfigureAwait(false);
+
+    /// <summary>Writes the configuration, and maps each package of <paramref name="upstream"/> only to a verified copy of it below the restore directory.</summary>
+    /// <exception cref="ArgumentException">A directory is blank, or <paramref name="nugetSourceUrl"/> is not absolute.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="packageIds"/> or <paramref name="nugetSourceUrl"/> is <see langword="null"/>.</exception>
+    internal static async Task WriteNuGetConfig(string restoreDirectory, string packageDirectory, string[] packageIds, Uri nugetSourceUrl, UpstreamPackages upstream)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(restoreDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(packageDirectory);
@@ -194,6 +214,17 @@ public static class LocalFeed
                 new XElement("packageSource",
                     new XAttribute("key", "nuget.org"),
                     new XElement("package", new XAttribute("pattern", "*")))));
+
+        // WHY: NuGet prefers the mapping of an exact ID over a pattern, so an upstream package comes only from the upstream feed.
+        string[] upstreamIds = [.. upstream.PackageIds.Except(packageIds, StringComparer.OrdinalIgnoreCase)];
+        if (upstreamIds.Length > 0)
+        {
+            var upstreamDirectory = Path.Combine(Path.GetFullPath(restoreDirectory), "upstream");
+            upstream.CopyTo(upstreamDirectory, upstreamIds);
+            configuration.Element("packageSources")!.Add(new XElement("add", new XAttribute("key", "sharedkernel-upstream"), new XAttribute("value", upstreamDirectory)));
+            configuration.Element("packageSourceMapping")!.Add(new XElement("packageSource", new XAttribute("key", "sharedkernel-upstream"),
+                upstreamIds.Select(static packageId => new XElement("package", new XAttribute("pattern", packageId)))));
+        }
 
         var document = new XDocument(new XDeclaration("1.0", "utf-8", null), configuration);
         await File.WriteAllTextAsync(Path.Combine(restoreDirectory, "NuGet.config"), document + Environment.NewLine).ConfigureAwait(false);
