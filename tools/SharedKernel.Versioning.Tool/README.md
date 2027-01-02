@@ -150,8 +150,8 @@ dotnet release pack --version 0.2.0-alpha.1
 dotnet release prepare-release --version 0.2.0 --package-dir artifacts/packages/local/0.2.0 < changes.txt
 ```
 
-`pack` packs the `src/SharedKernel` projects, the consumer-support test projects, and the packaged
-tools into `<output-root>/<version>`, which defaults to `artifacts/packages/local/<version>`. It refuses an existing
+`pack` packs the `src/SharedKernel` projects and every project below `tests` and
+`tools` that names a `PackageId` and sets neither `IsPackable` nor `PackInCandidate` to `false`, into `<output-root>/<version>`, which defaults to `artifacts/packages/local/<version>`. It refuses an existing
 version and, unless `--skip-restore-check` is set, restores the packages and installs the tools from that folder. That
 restore treats warnings as errors and audits like the sample projects of `consume-candidate`, and the packages that the
 tools carry are audited as `consume-candidate` does before the tools install (see [Candidates](#candidates)).
@@ -214,7 +214,8 @@ and the framework. It then installs each tool package into a scratch tool path, 
 whose only source is that directory, and runs each command that the package's `tools/<tfm>/any/DotnetToolSettings.xml`
 declares with `--help` from an empty scratch directory. It deletes the scratch directory afterwards. The check fails
 when a package does not install or a command exits with a non-zero code, and the error names the package and any
-failing command. It then restores, builds, and runs the samples against the packages with isolated caches, and records
+failing command. It then restores, builds, and runs each project below `samples` that sets
+`ConsumeFromCandidate` to `true` against the packages with isolated caches, and records
 `passed` or `failed` for this platform's package consumption, and its NativeAOT run with `--aot`, in the manifest or in
 `--output`. It replaces that file through a temporary file in the same directory, so an interrupted write never
 truncates it, and Ctrl+C or SIGTERM leaves the file unchanged.

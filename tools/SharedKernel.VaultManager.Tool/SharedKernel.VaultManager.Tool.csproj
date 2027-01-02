@@ -2,6 +2,8 @@
 
     <PropertyGroup>
         <IsPackable>true</IsPackable>
+        <!-- Shipping the vault manager is a separate decision, so candidates do not pack it. -->
+        <PackInCandidate>false</PackInCandidate>
         <OutputType>Exe</OutputType>
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>vault</ToolCommandName>

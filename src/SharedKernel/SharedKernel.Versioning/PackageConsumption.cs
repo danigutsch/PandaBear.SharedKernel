@@ -5,11 +5,12 @@ namespace SharedKernel.Versioning;
 /// <summary>Verifies that the packed SharedKernel packages work for consumers.</summary>
 internal static class PackageConsumption
 {
+    private const string ConsumeFromCandidate = "ConsumeFromCandidate";
     private static readonly Uri NuGetSource = new(string.Concat("https://api.nuget.org", "/v3/index.json"));
 
     /// <summary>
     /// Audits the packages that the tool packages in the feed of <paramref name="options" /> carry, installs the tools and runs their commands
-    /// with <c>--help</c>, then restores, builds, and runs the samples against the packages, writing child process output to <paramref name="error" />.
+    /// with <c>--help</c>, then restores, builds, and runs each sample whose project sets <c>ConsumeFromCandidate</c> to <c>true</c> against the packages, writing child process output to <paramref name="error" />.
     /// </summary>
     /// <remarks>
     /// The samples are consumed once per framework in <see cref="PackageConsumptionOptions.Frameworks"/>, each in its own workspace and
@@ -82,10 +83,12 @@ internal static class PackageConsumption
         ExternalCommands processes, string root, string feed, string version, bool aot, string framework, string scratch,
         string[] packageIds, XDocument central, TextWriter error, CancellationToken ct)
     {
-        foreach (var relative in new[] { "samples/Results/BasicResults.Sample", "samples/Mediator/Mediator.Sample", "samples/HttpRequests/HttpRequests.Sample" })
+        var samples = ProjectProperties.FindProjects(root, "samples")
+            .Where(static project => string.Equals(ProjectProperties.Read(project, ConsumeFromCandidate)[ConsumeFromCandidate], "true", StringComparison.OrdinalIgnoreCase))
+            .Select(static project => Path.GetDirectoryName(project)!);
+        foreach (var source in samples)
         {
-            var source = Path.Combine(root, relative);
-            var target = Path.Combine(scratch, Path.GetFileName(relative));
+            var target = Path.Combine(scratch, Path.GetFileName(source));
             Directory.CreateDirectory(target);
             File.Copy(Path.Combine(root, "global.json"), Path.Combine(target, "global.json"));
             foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
@@ -129,7 +132,7 @@ internal static class PackageConsumption
                 .Save(Path.Combine(target, "Directory.Packages.props"));
             await LocalFeed.WriteNuGetConfig(target, feed, packageIds, NuGetSource).ConfigureAwait(false);
             var config = Path.Combine(target, "NuGet.config");
-            var cache = Path.Combine(scratch, "packages-" + Path.GetFileName(relative));
+            var cache = Path.Combine(scratch, "packages-" + Path.GetFileName(source));
             string[][] commands = [
                 ["restore", projectPath, "--configfile", config, "--packages", cache, "--no-cache", "--use-lock-file"],
                 ["restore", projectPath, "--configfile", config, "--packages", cache, "--locked-mode"],
@@ -150,7 +153,7 @@ internal static class PackageConsumption
                     "-p:PublishAot=true", "--configfile", config, "--packages", cache, "-o", native], target, ct).ConfigureAwait(false);
                 await error.WriteAsync(published.AsMemory(), CancellationToken.None).ConfigureAwait(false);
                 var ran = await processes.Run(
-                    Path.Combine(native, Path.GetFileName(relative) + (OperatingSystem.IsWindows() ? ".exe" : string.Empty)), [], target, ct).ConfigureAwait(false);
+                    Path.Combine(native, Path.GetFileName(source) + (OperatingSystem.IsWindows() ? ".exe" : string.Empty)), [], target, ct).ConfigureAwait(false);
                 await error.WriteAsync(ran.AsMemory(), CancellationToken.None).ConfigureAwait(false);
             }
         }

@@ -109,7 +109,7 @@ internal sealed class TemporaryReleasePrepDirectory : IDisposable
             Directory.CreateDirectory(sampleDirectory);
             await File.WriteAllTextAsync(
                 Path.Combine(sampleDirectory, Path.GetFileName(sample) + ".csproj"),
-                "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup></Project>",
+                "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><ConsumeFromCandidate>true</ConsumeFromCandidate></PropertyGroup></Project>",
                 ct);
             await File.WriteAllTextAsync(Path.Combine(sampleDirectory, "Program.cs"), $"System.Console.WriteLine(\"{sampleOutput}\");", ct);
         }
