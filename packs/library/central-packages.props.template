@@ -1,0 +1,31 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <SharedKernelVersion>@@sharedKernelVersion@@</SharedKernelVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Aspire.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Blazor.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.CommandLine.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Domain.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.EntityFrameworkCore.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.GovernedLiterals.Build" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.IO.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Mediator.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Results.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Style.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Style.CodeFixes" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing.Analyzers" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing.Assertions" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing.CodeFixes" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing.Http" Version="$(SharedKernelVersion)" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing.Xunit" Version="$(SharedKernelVersion)" />
+  </ItemGroup>
+</Project>

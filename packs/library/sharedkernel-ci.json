@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "solution": "@@repositoryName@@.slnx",
+  "selection": {
+    "fullValidation": [
+      ".config/*",
+      ".editorconfig",
+      "*.props",
+      "*.targets",
+      "*.slnx",
+      ".gitattributes",
+      "global.json",
+      "NuGet.Config",
+      "tests/testconfig.json",
+      "tests/xunit.runner.json"
+    ],
+    "documentation": [
+      "docs/*",
+      "README.md",
+      "AGENTS.md",
+      "LICENSE"
+    ],
+    "alwaysSelected": [],
+    "requireCoveringTests": true
+  },
+  "slices": [
+    {
+      "name": "tests",
+      "projects": []
+    }
+  ],
+  "defaultSlice": "tests",
+  "coverage": {
+    "thresholdPercent": 90,
+    "include": [
+      "src/*",
+      "tools/*"
+    ],
+    "exclude": [],
+    "symbolDirectories": [
+      "src",
+      "tools"
+    ]
+  }
+}

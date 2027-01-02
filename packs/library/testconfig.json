@@ -1,0 +1,15 @@
+{
+  "platformOptions": {
+    "Coverlet": {
+      "include": "[@@packagePrefix@@*]*",
+      "exclude": "[*Tests]*,[*.Tests.*]*",
+      "excludeByFile": "**/Migrations/**,**/obj/**,**/*.g.cs,**/*.generated.cs",
+      "excludeByAttribute": "ExcludeFromCodeCoverageAttribute,GeneratedCodeAttribute",
+      "format": "cobertura",
+      "includeTestAssembly": false,
+      "skipAutoProps": false,
+      "singleHit": true,
+      "excludeAssembliesWithoutSources": "MissingAll"
+    }
+  }
+}

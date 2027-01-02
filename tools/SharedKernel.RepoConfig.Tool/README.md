@@ -878,13 +878,36 @@ tool. Its `repo-pack.json` has these properties:
 | `version` | `1`. |
 | `id` | The name that messages show. |
 | `language` | Optional. The `--language` that the repository must have. |
-| `values` | Optional. What the caller gives with `--pack-value`: a `name` in ASCII letters, a `description`, and a `kind`, which is `text` (default) or `image` for a container image pinned by digest. |
-| `files` | The files to write once: `source` in the pack, `path` in the repository, and optionally `forge`, which is `github` or `forgejo`. |
+| `values` | Optional. What the caller gives with `--pack-value`: a `name` in ASCII letters, a `description`, and a `kind`, which is `text` (default), `image` for a container image pinned by digest, or `commit` for a full commit SHA. |
+| `files` | The files to write once: `source` in the pack, `path` in the repository, in which `@@repositoryName@@` stands for the name, and optionally `forge`, which is `github` or `forgejo`. |
 | `labels` | Optional. Issue labels for `.config/sharedkernel-repo.json`, as [repository labels](#repository-labels) describes them. |
 
 A template can use `@@repositoryName@@` and `@@name@@` for each of its values. A value cannot have quotes, backslashes or control
 characters. A file that exists, or that two sources would write, is a conflict. The rules for the `path` of a [baseline file](#repository-baseline) that keep it out of `.git` apply, and links in it are
 refused. Use a pack only from a source that you trust: its files can be workflows and settings that run commands.
+
+### A library repository
+
+The pack `packs/library` of this repository starts a repository of .NET libraries that uses the SharedKernel analyzers, test support and workflows:
+
+```sh
+dotnet repo new --root ./example --language dotnet --sdk-version 11.0.101 --forge github \
+  --feature readme --feature gitignore --feature gitattributes --feature hooks --feature git-config \
+  --feature global-json --feature nuget-config --feature build-props \
+  --nuget-local-feed .local/sharedkernel-feed --nuget-local-package 'PandaBear.SharedKernel.*' \
+  --pack ./packs/library --pack-value scope="Libraries for examples." --pack-value packagePrefix=Example \
+  --pack-value sharedKernelVersion=<version> --pack-value sharedKernelRevision=<full-sha> --force
+```
+
+- The features are listed because the pack brings its own `AGENTS.md`, with the scope of the repository, and its own `.editorconfig`, with the code style of SharedKernel.
+- Every shared analyzer checks every project, and each finding is an error. Projects below `src` need documentation and public API files,
+  and projects below `tests` are xUnit test projects.
+- The workflows validate a change, check the title of a pull request, rerun checks and scan for secrets. They name the shared
+  workflows by the commit that `sharedKernelRevision` gives, which has to be the `libraryRevision` of the candidate.
+- Afterwards, add a project to the solution and run
+  [`dotnet ci adopt-candidate`](../SharedKernel.CI.Tool/README.md#adopt-candidate) with the same version. It writes the pin, the local feed and the lock files that the workflows need.
+- The pack configures no `links`, `analyzerPolicy`, `targetFrameworks` or `references` section in `.config/sharedkernel-repo.json`, so those checks
+  need settings of your own. It creates no repository on GitHub, no ruleset and no labels.
 
 ### Work by coding agents
 

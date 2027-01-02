@@ -1,0 +1,18 @@
+name: CI rerun
+on:
+  pull_request:
+    types: [labeled]
+permissions: {}
+jobs:
+  rerun:
+    name: Rerun pull request runs
+    permissions:
+      actions: write
+      contents: read
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-rerun-reusable.yml@@@sharedKernelRevision@@
+    with:
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: @@sharedKernelRevision@@
+      workflows: |
+        PR Metadata
+        CI

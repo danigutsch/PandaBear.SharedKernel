@@ -68,12 +68,14 @@ internal sealed record RepositoryPack(string Directory, RepositoryPackManifest M
         List<(string Path, string Content)> files = [];
         foreach (var file in Manifest.Files.Where(file => file.Forge is null || ForgeOf(file.Forge) == forge))
         {
-            var template = await BaselinePlanner.ReadSourceText(RepositoryPath.Parse(file.Source).ResolveUnder(Directory), file.Path, file.Source, ct).ConfigureAwait(false);
-            var content = BaselinePlanner.Substitute(file.Path, template, name =>
+            var path = file.Path.Replace("@@repositoryName@@", repositoryName, StringComparison.Ordinal);
+            Require(BaselineConfiguration.IsSafePath(path), $"$.files: path {path} " + BaselineConfiguration.PathRule);
+            var template = await BaselinePlanner.ReadSourceText(RepositoryPath.Parse(file.Source).ResolveUnder(Directory), path, file.Source, ct).ConfigureAwait(false);
+            var content = BaselinePlanner.Substitute(path, template, name =>
                 name == "repositoryName" ? repositoryName
                 : Manifest.Values.Any(value => value.Name == name) ? values[name]
                 : null);
-            files.Add((file.Path, content.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n') + "\n"));
+            files.Add((path, content.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n') + "\n"));
         }
 
         return files;
@@ -101,7 +103,7 @@ internal sealed record RepositoryPack(string Directory, RepositoryPackManifest M
         foreach (var value in manifest.Values)
         {
             Require(value.Name.Length > 0 && value.Name.All(char.IsAsciiLetter) && value.Name != "repositoryName", "$.values: name must have ASCII letters only, and repositoryName is taken.");
-            Require(value.Kind is RepositoryPackValue.Text or RepositoryPackValue.Image, "$.values: kind must be text or image.");
+            Require(value.Kind is RepositoryPackValue.Text or RepositoryPackValue.Image or RepositoryPackValue.Commit, "$.values: kind must be text, image or commit.");
         }
 
         Require(manifest.Values.DistinctBy(static value => value.Name).Count() == manifest.Values.Count, "$.values: a name is repeated.");
@@ -121,6 +123,11 @@ internal sealed record RepositoryPack(string Directory, RepositoryPackManifest M
         if (value.Kind == RepositoryPackValue.Image && !DevcontainerImageConfiguration.IsDigestPinned(text))
         {
             throw new InvalidOperationException($"--pack-value {value.Name} must be an image pinned by digest: @sha256: and 64 lowercase hexadecimal digits.");
+        }
+
+        if (value.Kind == RepositoryPackValue.Commit && !ForgeCiProfile.IsFullCommitSha(text))
+        {
+            throw new InvalidOperationException($"--pack-value {value.Name} must be a full commit SHA: 40 lowercase hexadecimal digits.");
         }
 
         // WHY: The templates are often JSON or YAML, where these characters end a quoted value.

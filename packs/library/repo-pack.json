@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "id": "library",
+  "language": "dotnet",
+  "values": [
+    {
+      "name": "scope",
+      "description": "one sentence that says what belongs in the repository"
+    },
+    {
+      "name": "packagePrefix",
+      "description": "the start of the name of every project, such as Example, for the coverage filter"
+    },
+    {
+      "name": "sharedKernelVersion",
+      "description": "the version of the PandaBear.SharedKernel packages"
+    },
+    {
+      "name": "sharedKernelRevision",
+      "description": "the full commit SHA of the shared workflows",
+      "kind": "commit"
+    }
+  ],
+  "files": [
+    {
+      "source": "solution.slnx.template",
+      "path": "@@repositoryName@@.slnx"
+    },
+    {
+      "source": "library.editorconfig",
+      "path": ".editorconfig"
+    },
+    {
+      "source": "AGENTS.md",
+      "path": "AGENTS.md"
+    },
+    {
+      "source": "central-packages.props.template",
+      "path": "Directory.Packages.props"
+    },
+    {
+      "source": "build.targets.template",
+      "path": "Directory.Build.targets"
+    },
+    {
+      "source": "src.props.template",
+      "path": "src/Directory.Build.props"
+    },
+    {
+      "source": "tests.props.template",
+      "path": "tests/Directory.Build.props"
+    },
+    {
+      "source": "testconfig.json",
+      "path": "tests/testconfig.json"
+    },
+    {
+      "source": "xunit.runner.json",
+      "path": "tests/xunit.runner.json"
+    },
+    {
+      "source": "sharedkernel-ci.json",
+      "path": ".config/sharedkernel-ci.json"
+    },
+    {
+      "source": "security-baseline.json",
+      "path": ".config/security-baseline.json"
+    },
+    {
+      "source": "gitleaks.toml",
+      "path": ".gitleaks.toml"
+    },
+    {
+      "source": "code-metrics-targets.json",
+      "path": ".config/code-metrics/targets.json"
+    },
+    {
+      "source": "dotnet-tools.json",
+      "path": ".config/dotnet-tools.json"
+    },
+    {
+      "source": "ci.github.yml",
+      "path": ".github/workflows/ci.yml",
+      "forge": "github"
+    },
+    {
+      "source": "pr-metadata.github.yml",
+      "path": ".github/workflows/pr-metadata.yml",
+      "forge": "github"
+    },
+    {
+      "source": "ci-rerun.github.yml",
+      "path": ".github/workflows/ci-rerun.yml",
+      "forge": "github"
+    },
+    {
+      "source": "rerun-cancelled.github.yml",
+      "path": ".github/workflows/rerun-cancelled.yml",
+      "forge": "github"
+    },
+    {
+      "source": "secret-scan.github.yml",
+      "path": ".github/workflows/secret-scan.yml",
+      "forge": "github"
+    },
+    {
+      "source": "local.gitignore",
+      "path": ".local/.gitignore"
+    }
+  ]
+}

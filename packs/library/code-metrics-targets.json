@@ -1,0 +1,7 @@
+{
+  "cognitiveComplexity": { "max": 15 },
+  "branchComplexity": { "max": 20 },
+  "coupling": { "max": 40 },
+  "parameters": { "max": 7 },
+  "sourceLines": { "max": 80 }
+}

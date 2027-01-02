@@ -1,0 +1,38 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  selection:
+    name: Selection
+    permissions:
+      contents: read
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-selection-reusable.yml@@@sharedKernelRevision@@
+    with:
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: @@sharedKernelRevision@@
+      stage-candidate: true
+  validate:
+    name: Validate
+    needs: selection
+    permissions:
+      contents: read
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-reusable.yml@@@sharedKernelRevision@@
+    with:
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: @@sharedKernelRevision@@
+      stage-candidate: true
+      build-required: ${{ needs.selection.outputs.build_required }}
+      full-validation: ${{ needs.selection.outputs.full_validation }}
+      matrix: ${{ needs.selection.outputs.matrix }}
+      base-sha: ${{ needs.selection.outputs.base_sha }}
+      tool-artifact-id: ${{ needs.selection.outputs.ci_tool_artifact_id }}
