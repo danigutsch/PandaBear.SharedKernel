@@ -33,10 +33,14 @@
   "coverage": {
     "thresholdPercent": 90,
     "include": [
-      "src/*",
-      "tools/*"
+      "src/*.cs",
+      "tools/*.cs"
     ],
-    "exclude": [],
+    "exclude": [
+      "*/obj/*",
+      "*.g.cs",
+      "*.generated.cs"
+    ],
     "symbolDirectories": [
       "src",
       "tools"

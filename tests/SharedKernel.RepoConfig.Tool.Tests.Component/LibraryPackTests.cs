@@ -39,6 +39,7 @@ public sealed class LibraryPackTests
         creation.ExitCode.ShouldBe(0, creation.Error);
         verification.ExitCode.ShouldBe(0, verification.Error);
         configuration.Solution.ShouldBe("Example.slnx");
+        configuration.Coverage.ShouldNotBeNull().Include.ShouldBe(["src/*.cs", "tools/*.cs"], "A build file or a README holds no executable code, so the coverage check must not ask for its coverage.");
         var protection = await BranchProtection.Read(workspace.RootPath, TestContext.Current.CancellationToken);
         protection.RequiredChecks.ShouldBe(["PR Metadata / Validate squash header", "Validate / Require every selected job", "Secret scan / Secret scan"]);
         workspace.FileExists("Example.slnx").ShouldBeTrue();
