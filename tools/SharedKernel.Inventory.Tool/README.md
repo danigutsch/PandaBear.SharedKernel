@@ -466,6 +466,14 @@ otlpUrl: http://metrics.example.test:8428/opentelemetry/v1/metrics   # the full 
 ledger: usage                                                         # a directory, relative to this file
 ```
 
+An address behind a login takes an optional `login`, in this declaration and in the one of `metrics agent-usage`:
+
+```yaml
+login: { username: reporter, passwordRef: METRICS_PASSWORD }   # passwordRef names an environment variable or a mapped credential
+```
+
+The address must then be `https`, or `http` only for a loopback address. The login is sent as HTTP Basic authentication. Without the password nothing is sent and the command exits 2 with `UNPROVEN`; an export has saved its totals by then, so the next run sends them.
+
 A harness appends one JSON object per model call, on its own line, to `usage.jsonl` in the ledger directory:
 
 ```json

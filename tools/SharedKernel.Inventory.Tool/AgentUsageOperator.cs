@@ -35,8 +35,14 @@ internal sealed class AgentUsageOperator(Func<HttpMessageHandler>? openTransport
             return await Fail(io, "REJECTED: give a window such as 7d and a finite positive timeout.", ct).ConfigureAwait(false);
         }
 
+        var (header, refused) = MetricsLogin.SignIn(site.Login);
+        if (refused is not null)
+        {
+            return await Fail(io, refused, ct).ConfigureAwait(false);
+        }
+
         using var transport = (openTransport ?? OperatorHttp.Handler)();
-        var (answers, failure) = await DrillStoreReader.Ask(transport, site.MetricsUrl, site.Harnesses.Select(harness => harness.Query(window)), window, TimeSpan.FromSeconds(seconds), ct).ConfigureAwait(false);
+        var (answers, failure) = await DrillStoreReader.Ask(transport, site.MetricsUrl, site.Harnesses.Select(harness => harness.Query(window)), window, TimeSpan.FromSeconds(seconds), ct, header).ConfigureAwait(false);
         if (failure is var (detail, unavailable))
         {
             return await Fail(io, $"{(unavailable ? "UNPROVEN" : "REJECTED")}: {site.Harnesses[answers.Count].Name} — {detail}", ct).ConfigureAwait(false);
