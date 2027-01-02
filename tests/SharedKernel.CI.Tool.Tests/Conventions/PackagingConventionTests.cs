@@ -32,6 +32,27 @@ public static class PackagingConventionTests
     }
 
     [Fact]
+    public static void A_packed_library_depends_only_on_packed_libraries()
+    {
+        // Arrange
+        var repositoryRoot = PackagingConventionTestFiles.GetRepositoryRoot();
+        var projectFiles = Directory.GetFiles(
+            Path.Combine(repositoryRoot, "src", "SharedKernel"),
+            "*.csproj",
+            SearchOption.AllDirectories);
+
+        // Act
+        var violations = projectFiles
+            .SelectMany(PackagingConventionTestFiles.GetUnpackedDependencyViolations)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        // Assert
+        projectFiles.ShouldNotBeEmpty();
+        violations.ShouldBe([]);
+    }
+
+    [Fact]
     public static void SharedKernel_roslyn_packages_use_analyzer_only_layout()
     {
         // Arrange

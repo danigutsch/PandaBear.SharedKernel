@@ -175,7 +175,7 @@ public sealed class GitHubEnvironmentProtectionCommandTests
         using var githubToken = new EnvironmentVariableScope("GITHUB_TOKEN", null);
 
         // Act
-        using var client = GitHubConnections.CreateReadClient();
+        using var client = GitHubConnections.CreateReadClient(RepoConfigCommandLine.UserAgent);
         var authorization = client.DefaultRequestHeaders.Authorization;
 
         // Assert

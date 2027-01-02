@@ -5,6 +5,7 @@ using SharedKernel.Vault.Catalog;
 using SharedKernel.Vault.Merge;
 using SharedKernel.Vault.Pipeline;
 using SharedKernel.Vault.Import;
+using SharedKernel.Vault.Workflows;
 
 namespace SharedKernel.VaultManager.Tool.Cli;
 
@@ -20,7 +21,7 @@ internal static class CatalogCommand
     /// <summary>Creates the command.</summary>
     /// <param name="environment">Password prompts, terminal state, and clock.</param>
     /// <returns>The command.</returns>
-    public static Command Create(VaultCommandEnvironment environment)
+    public static Command Create(VaultEnvironment environment)
     {
         Argument<string> input = CommandSymbols.Input();
         Option<string> output = CommandSymbols.FilePath(new Option<string>("--output", "-o")

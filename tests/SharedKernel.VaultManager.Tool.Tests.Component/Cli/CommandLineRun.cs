@@ -13,11 +13,11 @@ internal static class CommandLineRun
         await Run(new TestPrompts(TestPrompts.ExportPassword).Environment(), args);
 
     /// <summary>Runs <paramref name="args"/> on the real command tree in <paramref name="environment"/>.</summary>
-    public static async Task<CommandRun> Run(VaultCommandEnvironment environment, params string[] args) =>
+    public static async Task<CommandRun> Run(VaultEnvironment environment, params string[] args) =>
         await Invoke(environment, args, TestContext.Current.CancellationToken);
 
     /// <summary>Parses and invokes a command line on the real <c>vault</c> command tree with every output captured.</summary>
-    public static async Task<CommandRun> Invoke(VaultCommandEnvironment environment, IReadOnlyList<string> args, CancellationToken ct) =>
+    public static async Task<CommandRun> Invoke(VaultEnvironment environment, IReadOnlyList<string> args, CancellationToken ct) =>
         await Invoke(VaultCommandLine.Create(environment), args, ct);
 
     /// <summary>Parses and invokes a command line on a command tree with every output captured.</summary>

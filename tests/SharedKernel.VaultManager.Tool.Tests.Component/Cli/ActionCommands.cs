@@ -7,7 +7,7 @@ namespace SharedKernel.VaultManager.Tool.Tests.Component.Cli;
 internal static class ActionCommands
 {
     /// <summary>Creates a root command that runs <paramref name="work"/> with the password prompts of the run.</summary>
-    public static RootCommand Running(VaultCommandEnvironment environment, Func<PasswordPrompts, int> work)
+    public static RootCommand Running(VaultEnvironment environment, Func<PasswordPrompts, int> work)
     {
         var command = new RootCommand("Runs test work.");
         CommandAction.Set(command, environment, (_, prompts, _) => work(prompts));

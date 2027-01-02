@@ -1021,7 +1021,7 @@ public sealed class RepoConfigToolApplicationTests
         using var repository = await RepoConfigScenario.Initialized();
         RoadmapConfigTestOperations.EnableGitHubSync(repository.Workspace);
         GitHubProjectSyncTestOperations.MapDefaultItem(repository.Workspace);
-        using var connection = GitHubConnections.FromEnvironment(null, "sync");
+        using var connection = GitHubConnections.FromEnvironment(null, RepoConfigCommandLine.UserAgent, "sync");
         var syncer = new GitHubRoadmapSyncer(RoadmapProject.Load(repository.RootPath), connection);
         using var ghTokenScope = new EnvironmentVariableScope("GH_TOKEN", null);
         using var gitHubTokenScope = new EnvironmentVariableScope("GITHUB_TOKEN", null);
@@ -1657,7 +1657,7 @@ public sealed class RepoConfigToolApplicationTests
             .Replace("\"labels\": [", "\"integrations\": { \"github\": { \"issue\": 998 } },\n  \"labels\": [", StringComparison.Ordinal);
         repository.Workspace.WriteFile("roadmap/items/RM-000-follow-up.json", followUpItem);
         repository.Workspace.WriteFile("roadmap/order.json", "{ \"items\": [\"RM-001\", \"RM-000\"] }");
-        using var connection = GitHubConnections.FromEnvironment(null, "sync");
+        using var connection = GitHubConnections.FromEnvironment(null, RepoConfigCommandLine.UserAgent, "sync");
         var syncer = new GitHubRoadmapSyncer(RoadmapProject.Load(repository.RootPath), connection);
 
         // Act

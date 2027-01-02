@@ -46,6 +46,12 @@ var exitCode = await PodmanDnsPreflight.Run(PodmanDnsHost.Current(), quiet: fals
   the private engine was removed (`true`) or kept (`false`), and sets the wait for owned processes; `null` keeps the
   30 seconds. A supervisor that stops the child on its own deadline uses the report to tell a clean stop from leftovers.
 
+### Resource limits for a command
+
+`ResourceBudgetRun.Run` starts one trusted Linux command, measures memory, scratch space and memory pressure while it runs, and stops its
+process tree when a limit is passed. It writes a JSON report of what it measured. `ResourceBudgetRun.Participate` lets an isolated Podman
+engine inside such a run remove itself first. `PodmanFileLogRunner` writes the output of an isolated command to bounded log files.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.DevContainers`. C# namespace: `SharedKernel.DevContainers`. Assembly/project identity: `SharedKernel.DevContainers`.

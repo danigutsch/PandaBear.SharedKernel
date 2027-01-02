@@ -3,7 +3,6 @@ using SharedKernel.Vault.Merge;
 using SharedKernel.Vault.Model;
 using SharedKernel.Vault.Pipeline;
 using SharedKernel.Vault.Review;
-using SharedKernel.VaultManager.Tool.Review;
 using SharedKernel.VaultManager.Tool.Tests.Component.Pipeline;
 
 namespace SharedKernel.VaultManager.Tool.Tests.Component.Review;

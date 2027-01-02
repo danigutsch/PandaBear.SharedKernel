@@ -373,8 +373,8 @@ A provider library depends on its feature core and on its platform base, such as
 holds only client, authentication, and token concerns; a platform base never depends on a feature library, and a provider library
 exists only for an implementation verified against the provider's current documentation and covered by tests.
 
-`SharedKernel.PlaywrightMcp.Tool` is the first tool whose logic lives in an engine; the other tools move theirs
-incrementally. Each wrapped tool and the libraries it wraps:
+The build refuses logic in a tool with the same two rules. Only `SharedKernel.Inventory.Tool` is excepted, by name in
+`.editorconfig` and `.config/sharedkernel-repo.json`. Each wrapped tool and the libraries it wraps:
 
 - `SharedKernel.PlaywrightMcp.Tool`: the `SharedKernel.PlaywrightMcp` engine.
 - `SharedKernel.K6.Tool`: the generic `SharedKernel.LoadTesting` core and its k6 provider, `SharedKernel.LoadTesting.K6`.
@@ -389,7 +389,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.Forge.Tool`: the forge-neutral `SharedKernel.Forge` engine and its `SharedKernel.Forge.Forgejo` provider, over
   the `SharedKernel.Forgejo` platform base.
 - `SharedKernel.VaultManager.Tool`: `SharedKernel.Vault` and its `SharedKernel.Vault.Bitwarden` and
-  `SharedKernel.Vault.Keeper` providers.
+  `SharedKernel.Vault.Keeper` providers. `SharedKernel.Vault.Workflows` holds the merge and the apply, and
+  `SharedKernel.Vault.Review` the terminal windows of `review`.
 - `SharedKernel.Secrets.Tool`: the `SharedKernel.Secrets` core and its `SharedKernel.Secrets.Age` and `SharedKernel.Secrets.Sops`
   providers, which run the local `age`, `age-keygen`, and `sops` programs. `SharedKernel.Secrets.Review` holds the
   terminal windows of `browse`.

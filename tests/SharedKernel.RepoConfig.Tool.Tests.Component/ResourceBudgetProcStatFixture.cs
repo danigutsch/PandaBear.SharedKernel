@@ -1,5 +1,5 @@
 using System.Globalization;
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetProcess;
+using static SharedKernel.DevContainers.ResourceBudgetProcess;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 

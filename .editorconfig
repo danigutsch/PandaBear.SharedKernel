@@ -263,7 +263,7 @@ sharedkernel_style_allow_async_suffix_interface_implementations = true
 # test-support projects in tests/; both are test infrastructure, built with the tests and never packed.
 sharedkernel_style_internals_visible_to_test_assemblies = *Tests, *.Tests.*, DynamicProxyGenAssembly2, SharedKernel.TestServices.Host, SharedKernel.ServiceRecovery.Testing
 
-# The findings of these rules in the existing code are not fixed yet. Every other SharedKernel rule is a warning by default.
-[*.{cs,razor}]
+# The inventory tool still holds its logic. Its exceptions are named in .config/sharedkernel-repo.json.
+[tools/SharedKernel.Inventory.Tool/**.cs]
 dotnet_diagnostic.SKCLI001.severity = suggestion
 dotnet_diagnostic.SKCLI002.severity = suggestion

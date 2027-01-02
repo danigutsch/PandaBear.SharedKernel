@@ -200,6 +200,11 @@ var blocking = report.Results.Where(result => result.Level is SarifLevel.Error);
   not finish, so it is never read as "no findings".
 - A scanner wrote the texts and the file names. Show them as data, and check a file name before it is used as a path.
 
+### Reports
+
+`VerificationReport.Write` prints the issues of any check in one form and returns the exit code. `RoadmapQuery.Write` answers the named
+questions about the open roadmap items, such as `next-work` or `blockers-of`.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Repositories`. C# namespace: `SharedKernel.Repositories`. Assembly/project identity: `SharedKernel.Repositories`.

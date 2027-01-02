@@ -1,5 +1,7 @@
 #nullable enable
 SharedKernel.Repositories.PublicationGuard
+SharedKernel.Repositories.RoadmapQuery
+SharedKernel.Repositories.VerificationReport
 static SharedKernel.Repositories.PublicationGuard.Run(string! rootPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static readonly SharedKernel.Repositories.RepositoryFeature.PublicationGuard -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.NuGetPinInspection
@@ -379,6 +381,8 @@ SharedKernel.Repositories.VerificationIssue.Message.init -> void
 SharedKernel.Repositories.VerificationIssue.Path.get -> string!
 SharedKernel.Repositories.VerificationIssue.Path.init -> void
 SharedKernel.Repositories.VerificationIssue.VerificationIssue(string! Path, string! Message) -> void
+static SharedKernel.Repositories.RoadmapQuery.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.Repositories.RoadmapQuery.Write(SharedKernel.Repositories.RoadmapProject! project, string! query, string? value, string? type, int limit, System.IO.TextWriter! output) -> void
 static SharedKernel.Repositories.TestTaxonomyVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.AtomicFileWrite.operator !=(SharedKernel.Repositories.AtomicFileWrite? left, SharedKernel.Repositories.AtomicFileWrite? right) -> bool
 static SharedKernel.Repositories.AtomicFileWrite.operator ==(SharedKernel.Repositories.AtomicFileWrite? left, SharedKernel.Repositories.AtomicFileWrite? right) -> bool
@@ -716,6 +720,7 @@ static SharedKernel.Repositories.RepositoryPullRequest.operator !=(SharedKernel.
 static SharedKernel.Repositories.RepositoryPullRequest.operator ==(SharedKernel.Repositories.RepositoryPullRequest? left, SharedKernel.Repositories.RepositoryPullRequest? right) -> bool
 static SharedKernel.Repositories.RepositoryPullRequestDraft.operator !=(SharedKernel.Repositories.RepositoryPullRequestDraft? left, SharedKernel.Repositories.RepositoryPullRequestDraft? right) -> bool
 static SharedKernel.Repositories.RepositoryPullRequestDraft.operator ==(SharedKernel.Repositories.RepositoryPullRequestDraft? left, SharedKernel.Repositories.RepositoryPullRequestDraft? right) -> bool
+static SharedKernel.Repositories.VerificationReport.Write(System.Collections.Generic.IReadOnlyCollection<SharedKernel.Repositories.VerificationIssue!>! issues, string! passed, string! heading, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.WebhookSignature.IsValid(System.ReadOnlySpan<byte> body, string? signature, string! secret) -> bool
 SharedKernel.Repositories.AgentCheck
 SharedKernel.Repositories.AgentCheck.<Clone>$() -> SharedKernel.Repositories.AgentCheck!

@@ -33,7 +33,7 @@ public sealed class IsolatedPodmanCommandTests
         using var directory = new TemporaryDirectory();
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new RepoConfigToolEnvironment(directory.Path)
+        var environment = new RepoConfigCommandLine(directory.Path)
         {
             PodmanHost = new PodmanDnsHost(null, null, directory.Path, false, static (_, _) =>
                 throw new InvalidOperationException("Podman was not expected to run."))
@@ -61,7 +61,7 @@ public sealed class IsolatedPodmanCommandTests
         using var context = new IsolatedPodmanTestContext();
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new RepoConfigToolEnvironment(context.ImageStore) { PodmanHost = context.Host };
+        var environment = new RepoConfigCommandLine(context.ImageStore) { PodmanHost = context.Host };
 
         // Act
         var exitCode = await RepoConfigToolRunner.Run(
@@ -106,7 +106,7 @@ public sealed class IsolatedPodmanCommandTests
         using var error = new InvariantStringWriter();
         List<string[]> unitQueries = [];
         var runner = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
-        var environment = new RepoConfigToolEnvironment(context.ImageStore)
+        var environment = new RepoConfigCommandLine(context.ImageStore)
         {
             IsolatedPodmanCommandRunner = runner,
             PodmanHost = context.Host with

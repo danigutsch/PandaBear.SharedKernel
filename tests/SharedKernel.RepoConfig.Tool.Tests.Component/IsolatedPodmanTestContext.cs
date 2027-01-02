@@ -90,7 +90,7 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new RepoConfigToolEnvironment(_directory.Path)
+        var environment = new RepoConfigCommandLine(_directory.Path)
         {
             PodmanHost = Host with { Time = Time },
             IsolatedPodmanCommandRunner = runner,
