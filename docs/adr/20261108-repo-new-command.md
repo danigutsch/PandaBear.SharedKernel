@@ -17,6 +17,9 @@ the marker (`AGENTS.md`, `global.json`, `NuGet.Config`, `Directory.Build.props`,
 `dotnet repo seed-drift` compares them with the current catalog on request. The catalog embeds neutral content only; owners, copyright
 holders, forges, images and pinned actions come from the caller.
 
+Files for one subject, such as work by coding agents, come from a pack: a directory of templates with a `repo-pack.json`, which the
+owner of that subject keeps. The tool knows the format and nothing about the subject.
+
 ## Rejected alternative
 
 `dotnet new` templates. A template writes files once and records neither the managed-file marker nor a baseline configuration, so the new
@@ -25,7 +28,8 @@ embedded profiles.
 
 ## Cost
 
-- Every new feature grows the tool's catalog and options, and its content ships with tool releases.
+- Every new feature grows the tool's catalog and options, and its content ships with tool releases. A pack does neither, but its files are
+  written once and `baseline apply` does not update them.
 - A failure of `git init` or of a Git setting after the file batch leaves the files in place; remove the directory and rerun, or run
   `git init` and `baseline apply` in it.
 

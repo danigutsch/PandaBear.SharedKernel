@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "agent-work",
+  "language": "dotnet",
+  "values": [
+    {
+      "name": "agentImage",
+      "description": "the container image in which agents run the commands of the repository",
+      "kind": "image"
+    }
+  ],
+  "files": [
+    {
+      "source": "sharedkernel-agents.json",
+      "path": ".config/sharedkernel-agents.json"
+    },
+    {
+      "source": "agent-task.github.yml",
+      "path": ".github/ISSUE_TEMPLATE/agent-task.yml",
+      "forge": "github"
+    },
+    {
+      "source": "agent-task.forgejo.yml",
+      "path": ".forgejo/ISSUE_TEMPLATE/agent-task.yml",
+      "forge": "forgejo"
+    }
+  ],
+  "labels": [
+    {
+      "name": "agent: ready",
+      "color": "0e8a16",
+      "description": "Complete, and an agent may start on it"
+    },
+    {
+      "name": "agent: needs info",
+      "color": "fbca04",
+      "description": "Not complete enough for an agent"
+    },
+    {
+      "name": "agent: working",
+      "color": "1d76db",
+      "description": "An agent is working on it"
+    },
+    {
+      "name": "agent: blocked",
+      "color": "b60205",
+      "description": "An agent stopped and a person has to look"
+    },
+    {
+      "name": "agent: in review",
+      "color": "5319e7",
+      "description": "A pull request of an agent waits for review"
+    }
+  ]
+}

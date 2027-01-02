@@ -34,13 +34,15 @@ public sealed class InvertedSample : ComponentBase
     /// </summary>
     /// <param name="page">The page.</param>
     /// <param name="selector">The CSS selector of the element.</param>
-    /// <returns>A task that completes when the mouse has moved and two frames have been drawn, so the hover look has applied.</returns>
+    /// <returns>A task that completes when the element under the mouse is hovered and the transitions to its hover look have ended.</returns>
     internal static async Task MoveMouseTo(LayoutPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
         var box = await page.Box(selector);
-        await page.Page.Mouse.MoveAsync((float)(box.X + (box.Width / 2)), (float)(box.Y + (box.Height / 2)));
-        await page.Page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+        double[] center = [box.X + (box.Width / 2), box.Y + (box.Height / 2)];
+        await page.Page.Mouse.MoveAsync((float)center[0], (float)center[1]);
+        await page.Page.WaitForFunctionAsync("([x, y]) => document.elementFromPoint(x, y)?.matches(':hover') === true", center);
+        await page.EndTransitions();
     }
 
     /// <summary>Gets a computed colour of the first element that matches a selector.</summary>
@@ -60,8 +62,8 @@ public sealed class InvertedSample : ComponentBase
     /// <param name="page">The page.</param>
     /// <param name="selector">The CSS selector of the element.</param>
     /// <returns>
-    /// <see langword="true" /> when the element has focus and matches <c>:focus-visible</c>, after two frames have been drawn, so the styles
-    /// that depend on the focus, such as <c>:has(:focus-visible)</c>, have applied.
+    /// <see langword="true" /> when the element has focus and matches <c>:focus-visible</c>, after the transitions to the styles
+    /// that depend on the focus, such as <c>:has(:focus-visible)</c>, have ended.
     /// </returns>
     internal static async Task<bool> FocusWithKeyboard(LayoutPage page, string selector)
     {
@@ -71,7 +73,7 @@ public sealed class InvertedSample : ComponentBase
             await page.Page.Keyboard.PressAsync("Tab");
             if (await page.Page.EvaluateAsync<bool>("(selector) => document.activeElement === document.querySelector(selector)", selector))
             {
-                await page.Page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+                await page.EndTransitions();
                 return await page.Page.EvaluateAsync<bool>("(selector) => document.querySelector(selector).matches(':focus-visible')", selector);
             }
         }

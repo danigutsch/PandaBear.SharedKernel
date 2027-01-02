@@ -1,4 +1,10 @@
 #nullable enable
+override SharedKernel.Forge.RepositoryIssue.Equals(object? obj) -> bool
+override SharedKernel.Forge.RepositoryIssue.GetHashCode() -> int
+override SharedKernel.Forge.RepositoryIssue.ToString() -> string!
+override SharedKernel.Forge.RepositoryLabel.Equals(object? obj) -> bool
+override SharedKernel.Forge.RepositoryLabel.GetHashCode() -> int
+override SharedKernel.Forge.RepositoryLabel.ToString() -> string!
 SharedKernel.Forge.ActionTask
 SharedKernel.Forge.ActionTask.<Clone>$() -> SharedKernel.Forge.ActionTask!
 SharedKernel.Forge.ActionTask.ActionTask(long RunNumber, string! HeadSha, string! Status) -> void
@@ -115,6 +121,37 @@ override SharedKernel.Forge.NewPullRequest.ToString() -> string!
 override SharedKernel.Forge.PullRequestOutcome.Equals(object? obj) -> bool
 override SharedKernel.Forge.PullRequestOutcome.GetHashCode() -> int
 override SharedKernel.Forge.PullRequestOutcome.ToString() -> string!
+SharedKernel.Forge.RepositoryIssue
+SharedKernel.Forge.RepositoryIssue.<Clone>$() -> SharedKernel.Forge.RepositoryIssue!
+SharedKernel.Forge.RepositoryIssue.Address.get -> System.Uri!
+SharedKernel.Forge.RepositoryIssue.Address.init -> void
+SharedKernel.Forge.RepositoryIssue.Author.get -> string!
+SharedKernel.Forge.RepositoryIssue.Author.init -> void
+SharedKernel.Forge.RepositoryIssue.Body.get -> string!
+SharedKernel.Forge.RepositoryIssue.Body.init -> void
+SharedKernel.Forge.RepositoryIssue.Deconstruct(out long Number, out string! Title, out string! Body, out string! Author, out System.Collections.Generic.IReadOnlyList<string!>! Labels, out bool IsOpen, out System.Uri! Address) -> void
+SharedKernel.Forge.RepositoryIssue.Equals(SharedKernel.Forge.RepositoryIssue? other) -> bool
+SharedKernel.Forge.RepositoryIssue.HasLabel(string! label) -> bool
+SharedKernel.Forge.RepositoryIssue.IsOpen.get -> bool
+SharedKernel.Forge.RepositoryIssue.IsOpen.init -> void
+SharedKernel.Forge.RepositoryIssue.Labels.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Forge.RepositoryIssue.Labels.init -> void
+SharedKernel.Forge.RepositoryIssue.Number.get -> long
+SharedKernel.Forge.RepositoryIssue.Number.init -> void
+SharedKernel.Forge.RepositoryIssue.RepositoryIssue(long Number, string! Title, string! Body, string! Author, System.Collections.Generic.IReadOnlyList<string!>! Labels, bool IsOpen, System.Uri! Address) -> void
+SharedKernel.Forge.RepositoryIssue.Title.get -> string!
+SharedKernel.Forge.RepositoryIssue.Title.init -> void
+SharedKernel.Forge.RepositoryLabel
+SharedKernel.Forge.RepositoryLabel.<Clone>$() -> SharedKernel.Forge.RepositoryLabel!
+SharedKernel.Forge.RepositoryLabel.Color.get -> string!
+SharedKernel.Forge.RepositoryLabel.Color.init -> void
+SharedKernel.Forge.RepositoryLabel.Deconstruct(out string! Name, out string! Color, out string! Description) -> void
+SharedKernel.Forge.RepositoryLabel.Description.get -> string!
+SharedKernel.Forge.RepositoryLabel.Description.init -> void
+SharedKernel.Forge.RepositoryLabel.Equals(SharedKernel.Forge.RepositoryLabel? other) -> bool
+SharedKernel.Forge.RepositoryLabel.Name.get -> string!
+SharedKernel.Forge.RepositoryLabel.Name.init -> void
+SharedKernel.Forge.RepositoryLabel.RepositoryLabel(string! Name, string! Color, string! Description) -> void
 static SharedKernel.Forge.ActionTask.operator !=(SharedKernel.Forge.ActionTask? left, SharedKernel.Forge.ActionTask? right) -> bool
 static SharedKernel.Forge.ActionTask.operator ==(SharedKernel.Forge.ActionTask? left, SharedKernel.Forge.ActionTask? right) -> bool
 static SharedKernel.Forge.CommitCheck.operator !=(SharedKernel.Forge.CommitCheck? left, SharedKernel.Forge.CommitCheck? right) -> bool
@@ -130,6 +167,10 @@ static SharedKernel.Forge.PullRequestOutcome.operator ==(SharedKernel.Forge.Pull
 SharedKernel.Forge.TrainPolicy
 SharedKernel.Forge.TrainPolicyFile
 const SharedKernel.Forge.TrainPolicyFile.RelativePath = ".config/sharedkernel-forge.json" -> string!
+static SharedKernel.Forge.RepositoryIssue.operator !=(SharedKernel.Forge.RepositoryIssue? left, SharedKernel.Forge.RepositoryIssue? right) -> bool
+static SharedKernel.Forge.RepositoryIssue.operator ==(SharedKernel.Forge.RepositoryIssue? left, SharedKernel.Forge.RepositoryIssue? right) -> bool
+static SharedKernel.Forge.RepositoryLabel.operator !=(SharedKernel.Forge.RepositoryLabel? left, SharedKernel.Forge.RepositoryLabel? right) -> bool
+static SharedKernel.Forge.RepositoryLabel.operator ==(SharedKernel.Forge.RepositoryLabel? left, SharedKernel.Forge.RepositoryLabel? right) -> bool
 static SharedKernel.Forge.TrainPolicyFile.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.TrainPolicy!>!
 SharedKernel.Forge.GitCommandException
 SharedKernel.Forge.GitCommandException.GitCommandException() -> void

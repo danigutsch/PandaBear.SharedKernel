@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "image": "@@agentImage@@",
+  "setup": [["dotnet", "restore", "--locked-mode"]],
+  "test": ["dotnet", "test", "--no-restore"],
+  "testPaths": ["tests"],
+  "checks": [{ "name": "format", "command": ["dotnet", "format", "--verify-no-changes", "--no-restore"] }]
+}

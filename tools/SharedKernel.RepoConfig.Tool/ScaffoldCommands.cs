@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Forge;
 using SharedKernel.Repositories;
 
 namespace SharedKernel.RepoConfig.Tool;
@@ -42,9 +43,48 @@ internal static class ScaffoldCommands
     public static Option<string[]> NuGetLocalPackagesOption() =>
         new("--nuget-local-package") { Description = "Exact package ID or prefix ending in '*' to map to the local feed. Repeat for each pattern." };
 
-    /// <summary>Creates the option that names the image for coding agents.</summary>
-    public static Option<string?> AgentImageOption() =>
-        new("--agent-image") { Description = "Container image, pinned by a SHA-256 digest, in which coding agents run the commands of the repository. Needed by the agent-work feature." };
+    /// <summary>Creates the option that names the packs.</summary>
+    public static Option<string[]> PackOption() =>
+        new("--pack") { Description = "Directory with a repo-pack.json, whose files and labels the repository gets. Repeat to use several.", HelpName = "directory" };
+
+    /// <summary>Creates the option that gives the values that the packs need.</summary>
+    public static Option<string[]> PackValueOption()
+    {
+        Option<string[]> option = new("--pack-value") { Description = "A value that a selected pack needs. Repeat for each value.", HelpName = "name=value" };
+        option.Validators.Add(static result =>
+        {
+            var names = result.Tokens.Select(static token => token.Value.Split('=', 2)).ToArray();
+            if (names.Any(static parts => parts.Length != 2 || parts[0].Length == 0) || names.DistinctBy(static parts => parts[0]).Count() != names.Length)
+            {
+                result.AddError("--pack-value requires <name>=<value>, once for each name.");
+            }
+        });
+        return option;
+    }
+
+    /// <summary>Creates the option that names the forge of the repository.</summary>
+    public static Option<string?> ForgeOption(string description)
+    {
+        Option<string?> option = new("--forge") { Description = description };
+        option.AcceptOnlyFromAmong("github", "forgejo");
+        return option;
+    }
+
+    /// <summary>Returns the forge that <paramref name="id"/> names.</summary>
+    public static ForgeKind? ParseForge(string? id) => id switch
+    {
+        "github" => ForgeKind.GitHub,
+        "forgejo" => ForgeKind.Forgejo,
+        _ => null,
+    };
+
+    /// <summary>Returns the absolute paths of the packs.</summary>
+    public static IReadOnlyList<string> ResolvePacks(string[]? packs, string workingDirectory) =>
+        [.. (packs ?? []).Select(pack => Path.GetFullPath(pack, Path.GetFullPath(workingDirectory)))];
+
+    /// <summary>Returns the values by name.</summary>
+    public static IReadOnlyDictionary<string, string> ParsePackValues(string[]? values) =>
+        (values ?? []).Select(static value => value.Split('=', 2)).ToDictionary(static parts => parts[0], static parts => parts[1], StringComparer.Ordinal);
 
     /// <summary>Creates <c>seed-drift</c>.</summary>
     public static Command CreateSeedDriftCommand(RepoConfigCommandLine environment, RootOption root)
@@ -64,10 +104,12 @@ internal static class ScaffoldCommands
         var toolManifestSource = ToolManifestSourceOption();
         var localFeed = NuGetLocalFeedOption();
         var localPackages = NuGetLocalPackagesOption();
-        var agentImage = AgentImageOption();
+        var packs = PackOption();
+        var packValues = PackValueOption();
+        var forge = ForgeOption("Forge whose files of the packs are compared.");
         Command command = new("seed-drift", "Compare selected write-once files to the current catalog without changing them.")
         {
-            name, sdkVersion, feature, root, toolManifestSource, localFeed, localPackages, agentImage
+            name, sdkVersion, feature, root, toolManifestSource, localFeed, localPackages, packs, packValues, forge
         };
         CommandExecution.SetGuardedAction(command, async (parseResult, output, _, ct) => await RepositorySeedDrift.RunWithSources(
             root.GetDirectory(parseResult),
@@ -79,7 +121,9 @@ internal static class ScaffoldCommands
                 ToolManifestSource = ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory),
                 NuGetLocalFeed = parseResult.GetValue(localFeed),
                 NuGetLocalPackages = parseResult.GetValue(localPackages) ?? [],
-                AgentImage = parseResult.GetValue(agentImage)
+                Packs = ResolvePacks(parseResult.GetValue(packs), environment.WorkingDirectory),
+                PackValues = ParsePackValues(parseResult.GetValue(packValues)),
+                Forge = ParseForge(parseResult.GetValue(forge)),
             },
             output,
             ct).ConfigureAwait(false));

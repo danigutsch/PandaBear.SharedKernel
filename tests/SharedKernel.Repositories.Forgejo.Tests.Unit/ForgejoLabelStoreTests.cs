@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
+using SharedKernel.Forge;
 
 namespace SharedKernel.Repositories.Forgejo.Tests.Unit;
 

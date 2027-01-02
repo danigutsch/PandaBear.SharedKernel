@@ -48,23 +48,13 @@ public static class RepositorySeedDrift
     {
         ArgumentNullException.ThrowIfNull(featureIds);
         ArgumentNullException.ThrowIfNull(output);
-        if (featureIds.Count == 0)
+        var packs = await RepositoryPack.ReadAll(sources, ct).ConfigureAwait(false);
+        if (featureIds.Count == 0 && packs.Count == 0)
         {
-            throw new InvalidOperationException("select at least one --feature to compare.");
+            throw new InvalidOperationException("select at least one --feature or --pack to compare.");
         }
 
-        HashSet<RepositoryFeature> features = [];
-        foreach (var id in featureIds)
-        {
-            if (!RepositoryFeature.TryParse(id, out var feature) || !NewRepositorySeeds.Features.Contains(feature))
-            {
-                throw new InvalidOperationException(
-                    $"unsupported seed feature '{ControlCharacters.Escape(id)}'. Choose from {string.Join(", ", NewRepositorySeeds.Features.Select(static candidate => candidate.Id))}.");
-            }
-
-            features.Add(feature);
-        }
-
+        var features = ParseFeatures(featureIds);
         SdkVersion? sdk = null;
         if (sdkVersion is not null && !SdkVersion.TryParse(sdkVersion, out sdk))
         {
@@ -79,14 +69,15 @@ public static class RepositorySeedDrift
 
         var root = Path.GetFullPath(rootPath);
         var repositoryName = name ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(root));
-        if ((name is not null || features.Contains(RepositoryFeature.Agents)) && !BaselineConfiguration.IsValidRepositoryName(repositoryName))
+        if ((name is not null || features.Contains(RepositoryFeature.Agents) || packs.Count > 0) && !BaselineConfiguration.IsValidRepositoryName(repositoryName))
         {
             throw new InvalidOperationException("invalid --name. Use 1 to 100 letters, digits, '.', '-', or '_'.");
         }
 
         var hasDrift = false;
         var seeds = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, ct).ConfigureAwait(false);
-        foreach (var (path, expected) in seeds)
+        var packFiles = await RepositoryPack.RenderAll(packs, repositoryName, sources, ct).ConfigureAwait(false);
+        foreach (var (path, expected) in seeds.Concat(packFiles))
         {
             var actual = await ReadSeed(root, path, ct).ConfigureAwait(false);
             var status = actual switch
@@ -100,6 +91,23 @@ public static class RepositorySeedDrift
         }
 
         return hasDrift ? 1 : 0;
+    }
+
+    private static HashSet<RepositoryFeature> ParseFeatures(IReadOnlyList<string> featureIds)
+    {
+        HashSet<RepositoryFeature> features = [];
+        foreach (var id in featureIds)
+        {
+            if (!RepositoryFeature.TryParse(id, out var feature) || !NewRepositorySeeds.Features.Contains(feature))
+            {
+                throw new InvalidOperationException(
+                    $"unsupported seed feature '{ControlCharacters.Escape(id)}'. Choose from {string.Join(", ", NewRepositorySeeds.Features.Select(static candidate => candidate.Id))}.");
+            }
+
+            features.Add(feature);
+        }
+
+        return features;
     }
 
     private static async Task<string?> ReadSeed(string root, string path, CancellationToken ct)

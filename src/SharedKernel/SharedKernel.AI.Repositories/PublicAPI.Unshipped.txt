@@ -1,0 +1,145 @@
+#nullable enable
+const SharedKernel.AI.Repositories.AgentConfigurationFile.RelativePath = ".config/sharedkernel-agents.json" -> string!
+const SharedKernel.AI.Repositories.WorkItemLabels.Blocked = "agent: blocked" -> string!
+const SharedKernel.AI.Repositories.WorkItemLabels.InReview = "agent: in review" -> string!
+const SharedKernel.AI.Repositories.WorkItemLabels.NeedsInformation = "agent: needs info" -> string!
+const SharedKernel.AI.Repositories.WorkItemLabels.Ready = "agent: ready" -> string!
+const SharedKernel.AI.Repositories.WorkItemLabels.Working = "agent: working" -> string!
+override SharedKernel.AI.Repositories.AgentCheck.Equals(object? obj) -> bool
+override SharedKernel.AI.Repositories.AgentCheck.GetHashCode() -> int
+override SharedKernel.AI.Repositories.AgentCheck.ToString() -> string!
+override SharedKernel.AI.Repositories.AgentConfiguration.Equals(object? obj) -> bool
+override SharedKernel.AI.Repositories.AgentConfiguration.GetHashCode() -> int
+override SharedKernel.AI.Repositories.AgentConfiguration.ToString() -> string!
+override SharedKernel.AI.Repositories.AgentScan.Equals(object? obj) -> bool
+override SharedKernel.AI.Repositories.AgentScan.GetHashCode() -> int
+override SharedKernel.AI.Repositories.AgentScan.ToString() -> string!
+override SharedKernel.AI.Repositories.AgentSkillSettings.Equals(object? obj) -> bool
+override SharedKernel.AI.Repositories.AgentSkillSettings.GetHashCode() -> int
+override SharedKernel.AI.Repositories.AgentSkillSettings.ToString() -> string!
+override SharedKernel.AI.Repositories.RepositoryEcosystem.ToString() -> string!
+override SharedKernel.AI.Repositories.WorkItem.Equals(object? obj) -> bool
+override SharedKernel.AI.Repositories.WorkItem.GetHashCode() -> int
+override SharedKernel.AI.Repositories.WorkItem.ToString() -> string!
+override SharedKernel.AI.Repositories.WorkItemReading.Equals(object? obj) -> bool
+override SharedKernel.AI.Repositories.WorkItemReading.GetHashCode() -> int
+override SharedKernel.AI.Repositories.WorkItemReading.ToString() -> string!
+SharedKernel.AI.Repositories.AgentCheck
+SharedKernel.AI.Repositories.AgentCheck.<Clone>$() -> SharedKernel.AI.Repositories.AgentCheck!
+SharedKernel.AI.Repositories.AgentCheck.AgentCheck(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Command) -> void
+SharedKernel.AI.Repositories.AgentCheck.Command.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.AgentCheck.Command.init -> void
+SharedKernel.AI.Repositories.AgentCheck.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! Command) -> void
+SharedKernel.AI.Repositories.AgentCheck.Equals(SharedKernel.AI.Repositories.AgentCheck? other) -> bool
+SharedKernel.AI.Repositories.AgentCheck.Name.get -> string!
+SharedKernel.AI.Repositories.AgentCheck.Name.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration
+SharedKernel.AI.Repositories.AgentConfiguration.<Clone>$() -> SharedKernel.AI.Repositories.AgentConfiguration!
+SharedKernel.AI.Repositories.AgentConfiguration.AgentConfiguration(int Version, string! Image, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! Setup, System.Collections.Generic.IReadOnlyList<string!>! Test, System.Collections.Generic.IReadOnlyList<string!>! TestPaths, System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.AgentCheck!>! Checks) -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Checks.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.AgentCheck!>!
+SharedKernel.AI.Repositories.AgentConfiguration.Checks.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Deconstruct(out int Version, out string! Image, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! Setup, out System.Collections.Generic.IReadOnlyList<string!>! Test, out System.Collections.Generic.IReadOnlyList<string!>! TestPaths, out System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.AgentCheck!>! Checks) -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Ecosystems.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.AgentConfiguration.Ecosystems.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Equals(SharedKernel.AI.Repositories.AgentConfiguration? other) -> bool
+SharedKernel.AI.Repositories.AgentConfiguration.Image.get -> string!
+SharedKernel.AI.Repositories.AgentConfiguration.Image.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.IsTestPath(string! path) -> bool
+SharedKernel.AI.Repositories.AgentConfiguration.RestoreHosts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.AgentConfiguration.RestoreHosts.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.RiskClasses(string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.AgentConfiguration.RiskPaths.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.AI.Repositories.AgentConfiguration.RiskPaths.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Scans.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.AgentScan!>!
+SharedKernel.AI.Repositories.AgentConfiguration.Scans.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Setup.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.AI.Repositories.AgentConfiguration.Setup.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Skills.get -> SharedKernel.AI.Repositories.AgentSkillSettings!
+SharedKernel.AI.Repositories.AgentConfiguration.Skills.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Test.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.AgentConfiguration.Test.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.TestPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.AgentConfiguration.TestPaths.init -> void
+SharedKernel.AI.Repositories.AgentConfiguration.Version.get -> int
+SharedKernel.AI.Repositories.AgentConfiguration.Version.init -> void
+SharedKernel.AI.Repositories.AgentConfigurationFile
+SharedKernel.AI.Repositories.AgentScan
+SharedKernel.AI.Repositories.AgentScan.<Clone>$() -> SharedKernel.AI.Repositories.AgentScan!
+SharedKernel.AI.Repositories.AgentScan.AgentScan(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Command, string! Sarif) -> void
+SharedKernel.AI.Repositories.AgentScan.Command.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.AgentScan.Command.init -> void
+SharedKernel.AI.Repositories.AgentScan.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! Command, out string! Sarif) -> void
+SharedKernel.AI.Repositories.AgentScan.Equals(SharedKernel.AI.Repositories.AgentScan? other) -> bool
+SharedKernel.AI.Repositories.AgentScan.Name.get -> string!
+SharedKernel.AI.Repositories.AgentScan.Name.init -> void
+SharedKernel.AI.Repositories.AgentScan.Sarif.get -> string!
+SharedKernel.AI.Repositories.AgentScan.Sarif.init -> void
+SharedKernel.AI.Repositories.AgentSkillSettings
+SharedKernel.AI.Repositories.AgentSkillSettings.<Clone>$() -> SharedKernel.AI.Repositories.AgentSkillSettings!
+SharedKernel.AI.Repositories.AgentSkillSettings.AgentSkillSettings(System.Collections.Generic.IReadOnlyList<string!>! Disabled) -> void
+SharedKernel.AI.Repositories.AgentSkillSettings.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Disabled) -> void
+SharedKernel.AI.Repositories.AgentSkillSettings.Disabled.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.AgentSkillSettings.Disabled.init -> void
+SharedKernel.AI.Repositories.AgentSkillSettings.Equals(SharedKernel.AI.Repositories.AgentSkillSettings? other) -> bool
+SharedKernel.AI.Repositories.RepositoryEcosystem
+SharedKernel.AI.Repositories.RepositoryEcosystem.Id.get -> string!
+SharedKernel.AI.Repositories.RepositoryGlob
+SharedKernel.AI.Repositories.WorkItem
+SharedKernel.AI.Repositories.WorkItem.<Clone>$() -> SharedKernel.AI.Repositories.WorkItem!
+SharedKernel.AI.Repositories.WorkItem.AcceptanceCriteria.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Repositories.WorkItem.AcceptanceCriteria.init -> void
+SharedKernel.AI.Repositories.WorkItem.Deconstruct(out long Number, out string! Title, out string! Description, out string! Goal, out System.Collections.Generic.IReadOnlyList<string!>! AcceptanceCriteria) -> void
+SharedKernel.AI.Repositories.WorkItem.Description.get -> string!
+SharedKernel.AI.Repositories.WorkItem.Description.init -> void
+SharedKernel.AI.Repositories.WorkItem.Equals(SharedKernel.AI.Repositories.WorkItem? other) -> bool
+SharedKernel.AI.Repositories.WorkItem.Goal.get -> string!
+SharedKernel.AI.Repositories.WorkItem.Goal.init -> void
+SharedKernel.AI.Repositories.WorkItem.Number.get -> long
+SharedKernel.AI.Repositories.WorkItem.Number.init -> void
+SharedKernel.AI.Repositories.WorkItem.Title.get -> string!
+SharedKernel.AI.Repositories.WorkItem.Title.init -> void
+SharedKernel.AI.Repositories.WorkItem.WorkItem(long Number, string! Title, string! Description, string! Goal, System.Collections.Generic.IReadOnlyList<string!>! AcceptanceCriteria) -> void
+SharedKernel.AI.Repositories.WorkItemLabels
+SharedKernel.AI.Repositories.WorkItemProblem
+SharedKernel.AI.Repositories.WorkItemProblem.AuthorNotAllowed = 2 -> SharedKernel.AI.Repositories.WorkItemProblem
+SharedKernel.AI.Repositories.WorkItemProblem.Closed = 0 -> SharedKernel.AI.Repositories.WorkItemProblem
+SharedKernel.AI.Repositories.WorkItemProblem.MissingAcceptanceCriteria = 4 -> SharedKernel.AI.Repositories.WorkItemProblem
+SharedKernel.AI.Repositories.WorkItemProblem.MissingGoal = 3 -> SharedKernel.AI.Repositories.WorkItemProblem
+SharedKernel.AI.Repositories.WorkItemProblem.MissingReadyLabel = 1 -> SharedKernel.AI.Repositories.WorkItemProblem
+SharedKernel.AI.Repositories.WorkItemReader
+SharedKernel.AI.Repositories.WorkItemReading
+SharedKernel.AI.Repositories.WorkItemReading.<Clone>$() -> SharedKernel.AI.Repositories.WorkItemReading!
+SharedKernel.AI.Repositories.WorkItemReading.Deconstruct(out SharedKernel.AI.Repositories.WorkItem? Item, out System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.WorkItemProblem>! Problems) -> void
+SharedKernel.AI.Repositories.WorkItemReading.Equals(SharedKernel.AI.Repositories.WorkItemReading? other) -> bool
+SharedKernel.AI.Repositories.WorkItemReading.Explain() -> string!
+SharedKernel.AI.Repositories.WorkItemReading.Item.get -> SharedKernel.AI.Repositories.WorkItem?
+SharedKernel.AI.Repositories.WorkItemReading.Item.init -> void
+SharedKernel.AI.Repositories.WorkItemReading.Problems.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.WorkItemProblem>!
+SharedKernel.AI.Repositories.WorkItemReading.Problems.init -> void
+SharedKernel.AI.Repositories.WorkItemReading.WorkItemReading(SharedKernel.AI.Repositories.WorkItem? Item, System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.WorkItemProblem>! Problems) -> void
+static readonly SharedKernel.AI.Repositories.RepositoryEcosystem.Dotnet -> SharedKernel.AI.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.AI.Repositories.RepositoryEcosystem.Go -> SharedKernel.AI.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.AI.Repositories.RepositoryEcosystem.Npm -> SharedKernel.AI.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.AI.Repositories.RepositoryEcosystem.Python -> SharedKernel.AI.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.AI.Repositories.RepositoryEcosystem.Rust -> SharedKernel.AI.Repositories.RepositoryEcosystem!
+static SharedKernel.AI.Repositories.AgentCheck.operator !=(SharedKernel.AI.Repositories.AgentCheck? left, SharedKernel.AI.Repositories.AgentCheck? right) -> bool
+static SharedKernel.AI.Repositories.AgentCheck.operator ==(SharedKernel.AI.Repositories.AgentCheck? left, SharedKernel.AI.Repositories.AgentCheck? right) -> bool
+static SharedKernel.AI.Repositories.AgentConfiguration.operator !=(SharedKernel.AI.Repositories.AgentConfiguration? left, SharedKernel.AI.Repositories.AgentConfiguration? right) -> bool
+static SharedKernel.AI.Repositories.AgentConfiguration.operator ==(SharedKernel.AI.Repositories.AgentConfiguration? left, SharedKernel.AI.Repositories.AgentConfiguration? right) -> bool
+static SharedKernel.AI.Repositories.AgentConfigurationFile.Parse(System.ReadOnlySpan<byte> content) -> SharedKernel.AI.Repositories.AgentConfiguration!
+static SharedKernel.AI.Repositories.AgentConfigurationFile.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.AI.Repositories.AgentConfiguration!>!
+static SharedKernel.AI.Repositories.AgentScan.operator !=(SharedKernel.AI.Repositories.AgentScan? left, SharedKernel.AI.Repositories.AgentScan? right) -> bool
+static SharedKernel.AI.Repositories.AgentScan.operator ==(SharedKernel.AI.Repositories.AgentScan? left, SharedKernel.AI.Repositories.AgentScan? right) -> bool
+static SharedKernel.AI.Repositories.AgentSkillSettings.operator !=(SharedKernel.AI.Repositories.AgentSkillSettings? left, SharedKernel.AI.Repositories.AgentSkillSettings? right) -> bool
+static SharedKernel.AI.Repositories.AgentSkillSettings.operator ==(SharedKernel.AI.Repositories.AgentSkillSettings? left, SharedKernel.AI.Repositories.AgentSkillSettings? right) -> bool
+static SharedKernel.AI.Repositories.RepositoryEcosystem.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.RepositoryEcosystem!>!
+static SharedKernel.AI.Repositories.RepositoryEcosystem.Detect(System.Collections.Generic.IEnumerable<string!>! paths) -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Repositories.RepositoryEcosystem!>!
+static SharedKernel.AI.Repositories.RepositoryEcosystem.TryParse(string? text, out SharedKernel.AI.Repositories.RepositoryEcosystem? ecosystem) -> bool
+static SharedKernel.AI.Repositories.RepositoryGlob.IsMatch(string! pattern, string! path) -> bool
+static SharedKernel.AI.Repositories.RepositoryGlob.IsValid(string? pattern) -> bool
+static SharedKernel.AI.Repositories.WorkItem.operator !=(SharedKernel.AI.Repositories.WorkItem? left, SharedKernel.AI.Repositories.WorkItem? right) -> bool
+static SharedKernel.AI.Repositories.WorkItem.operator ==(SharedKernel.AI.Repositories.WorkItem? left, SharedKernel.AI.Repositories.WorkItem? right) -> bool
+static SharedKernel.AI.Repositories.WorkItemLabels.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.RepositoryLabel!>!
+static SharedKernel.AI.Repositories.WorkItemReader.Read(SharedKernel.Forge.RepositoryIssue! issue, System.Collections.Generic.IReadOnlyCollection<string!>! allowedAuthors) -> SharedKernel.AI.Repositories.WorkItemReading!
+static SharedKernel.AI.Repositories.WorkItemReading.operator !=(SharedKernel.AI.Repositories.WorkItemReading? left, SharedKernel.AI.Repositories.WorkItemReading? right) -> bool
+static SharedKernel.AI.Repositories.WorkItemReading.operator ==(SharedKernel.AI.Repositories.WorkItemReading? left, SharedKernel.AI.Repositories.WorkItemReading? right) -> bool

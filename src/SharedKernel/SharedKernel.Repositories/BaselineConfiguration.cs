@@ -205,10 +205,12 @@ internal sealed record BaselineConfiguration(
         return null;
     }
 
-    private const string PathRule =
+    /// <summary>What <see cref="IsSafePath"/> requires, for a message that starts with the name of the path.</summary>
+    public const string PathRule =
         "must be a repository-relative path with '/' separators and without empty, '.', or '..' segments, without a .git directory at any depth, and without a segment that contains '~' or ends in '.' or a space (Windows aliases of .git and of JSON suffixes).";
 
-    private static bool IsSafePath(string path) =>
+    /// <summary>Returns whether a file may be written at the path: it cannot reach <c>.git</c>, also under a name that Windows treats as the same.</summary>
+    public static bool IsSafePath(string path) =>
         RepositoryPath.IsValid(path) && !path.Any(char.IsControl) && !path.Split('/').Any(IsUnsafeSegment);
 
     // Windows resolves "x.json." and ".git " to "x.json" and ".git", and "GIT~1" to ".git"; the rule applies on every

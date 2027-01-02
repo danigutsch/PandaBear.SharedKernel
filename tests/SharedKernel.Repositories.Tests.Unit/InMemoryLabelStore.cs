@@ -1,3 +1,5 @@
+using SharedKernel.Forge;
+
 namespace SharedKernel.Repositories.Tests.Unit;
 
 /// <summary>Keeps labels in memory in place of a forge.</summary>

@@ -902,7 +902,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Markdown": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Domain": {
@@ -962,6 +963,9 @@
           "PandaBear.SharedKernel.MalwareScanning": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.OpenApi": "[0.1.0-alpha.0, )"
         }
+      },
+      "PandaBear.SharedKernel.Markdown": {
+        "type": "Project"
       },
       "PandaBear.SharedKernel.Mediator.Abstractions": {
         "type": "Project"

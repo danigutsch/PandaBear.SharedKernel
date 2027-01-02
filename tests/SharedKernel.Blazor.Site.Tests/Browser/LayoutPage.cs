@@ -170,6 +170,13 @@ internal sealed class LayoutPage : IAsyncDisposable
         "([selector, property, pseudo]) => getComputedStyle(document.querySelector(selector), pseudo).getPropertyValue(property)",
         new[] { selector, property, pseudo });
 
+    /// <summary>
+    /// Waits for the running transitions. A computed style still has its start value when a transition has only just begun, however short it is.
+    /// </summary>
+    /// <returns>A task that completes when every transition that the current styles started has ended or was cancelled.</returns>
+    public async Task EndTransitions() => await Page.EvaluateAsync(
+        "async () => { await Promise.allSettled(document.getAnimations().filter(animation => animation instanceof CSSTransition).map(transition => transition.finished)); }");
+
     /// <summary>Gets whether the navigation group is open.</summary>
     /// <returns><see langword="true" /> when the <c>details</c> element is open.</returns>
     public async Task<bool> GroupIsOpen() => await Page.EvaluateAsync<bool>("() => document.querySelector('.site-nav__group').open");

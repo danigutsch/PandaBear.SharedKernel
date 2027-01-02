@@ -40,6 +40,8 @@ Each package has its own README with requirements and examples.
 | Run coding agents with file tools, sandboxed commands, skills and limits, and record every step | [AI agents](src/SharedKernel/SharedKernel.AI.Agents/README.md) |
 | Give agents the tools of Model Context Protocol servers: only granted tools, off when their description changes | [AI agents with MCP](src/SharedKernel/SharedKernel.AI.Agents.Mcp/README.md) |
 | Ask free, local or private chat models through one `IChatClient` that never relaxes its rules | [AI models](src/SharedKernel/SharedKernel.AI.Models/README.md) |
+| Read the settings that a repository has for coding agents and decide whether an issue is ready for one | [AI repositories](src/SharedKernel/SharedKernel.AI.Repositories/README.md) |
+| Read the headings of a Markdown document with their anchors | [Markdown](src/SharedKernel/SharedKernel.Markdown/README.md) |
 | Record content licensing, provenance, and attribution | [Content rights](src/SharedKernel/SharedKernel.ContentRights/README.md) |
 | Model sellable programmes such as tours | [Offerings](src/SharedKernel/SharedKernel.Offerings/README.md) |
 | Model typed page sections and render them in Blazor | [Page sections](src/SharedKernel/SharedKernel.PageSections/README.md) · [Page sections for Blazor](src/SharedKernel/SharedKernel.PageSections.Blazor/README.md) |

@@ -1,0 +1,27 @@
+name: Task for a coding agent
+description: Describe work that a coding agent can do without asking back
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An agent starts when the issue has the label `agent: ready`. Add it once the text is complete.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be different afterwards, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: One checkbox for each result that a test can check.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Files, examples, or limits that help.
