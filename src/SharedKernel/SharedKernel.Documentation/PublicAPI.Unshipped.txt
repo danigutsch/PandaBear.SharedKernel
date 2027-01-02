@@ -1,8 +1,20 @@
 #nullable enable
+override SharedKernel.Documentation.ProjectClusterDirectories.Equals(object? obj) -> bool
+override SharedKernel.Documentation.ProjectClusterDirectories.GetHashCode() -> int
+override SharedKernel.Documentation.ProjectClusterDirectories.ToString() -> string!
 SharedKernel.Documentation.DocumentationConformanceChecker
 SharedKernel.Documentation.GrafanaQueryVerifier
 SharedKernel.Documentation.GrafanaQueryVerifier.GrafanaQueryVerifier(System.Net.Http.HttpClient! http, System.Uri! grafana, long nowUnixSeconds, System.IO.TextWriter! output, System.IO.TextWriter! error) -> void
 SharedKernel.Documentation.GrafanaQueryVerifier.Verify(string? dashboardUid, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonDocument!>! checkedIn, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Documentation.ProjectClusterDirectories
+SharedKernel.Documentation.ProjectClusterDirectories.<Clone>$() -> SharedKernel.Documentation.ProjectClusterDirectories!
+SharedKernel.Documentation.ProjectClusterDirectories.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Directories, out System.Collections.Generic.IReadOnlyList<string!>! UnplacedTests) -> void
+SharedKernel.Documentation.ProjectClusterDirectories.Directories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Documentation.ProjectClusterDirectories.Directories.init -> void
+SharedKernel.Documentation.ProjectClusterDirectories.Equals(SharedKernel.Documentation.ProjectClusterDirectories? other) -> bool
+SharedKernel.Documentation.ProjectClusterDirectories.ProjectClusterDirectories(System.Collections.Generic.IReadOnlyList<string!>! Directories, System.Collections.Generic.IReadOnlyList<string!>! UnplacedTests) -> void
+SharedKernel.Documentation.ProjectClusterDirectories.UnplacedTests.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Documentation.ProjectClusterDirectories.UnplacedTests.init -> void
 static SharedKernel.Documentation.DocumentationConformanceChecker.Check(string! rootPath, string! configPath) -> int
 SharedKernel.Documentation.DocumentationGenerationResult
 SharedKernel.Documentation.DocumentationGenerationResult.ChangedFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -134,3 +146,6 @@ static SharedKernel.Documentation.GrafanaDashboardContract.BaseMetricName(string
 static SharedKernel.Documentation.GrafanaDashboardContract.Check(string! name, string! dashboardJson) -> System.Collections.Generic.IReadOnlyList<string!>!
 static SharedKernel.Documentation.GrafanaDashboardContract.MetricNames(string! expression) -> System.Collections.Generic.IReadOnlyList<string!>!
 static SharedKernel.Documentation.GrafanaDashboardContract.Targets(string! dashboardJson) -> System.Collections.Generic.IReadOnlyList<(string! Panel, string! DatasourceType, string! Expression)>!
+static SharedKernel.Documentation.ProjectClusterDirectories.operator !=(SharedKernel.Documentation.ProjectClusterDirectories? left, SharedKernel.Documentation.ProjectClusterDirectories? right) -> bool
+static SharedKernel.Documentation.ProjectClusterDirectories.operator ==(SharedKernel.Documentation.ProjectClusterDirectories? left, SharedKernel.Documentation.ProjectClusterDirectories? right) -> bool
+static SharedKernel.Documentation.ProjectClusterDirectories.Read(string! rootPath, string! configPath, string! cluster) -> SharedKernel.Documentation.ProjectClusterDirectories!

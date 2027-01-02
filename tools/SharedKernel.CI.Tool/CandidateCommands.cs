@@ -15,69 +15,11 @@ internal static class CandidateCommands
     /// <summary>Adds the commands of a package candidate to <paramref name="root"/>.</summary>
     public static void Add(RootCommand root, string workingDirectory, CiServices services)
     {
-        root.Subcommands.Add(CreateStage(workingDirectory, services));
+        root.Subcommands.Add(StageCandidateCommand.Create(workingDirectory, services));
         root.Subcommands.Add(CreateAdopt(workingDirectory, services));
         root.Subcommands.Add(CandidateToolCommand.Create(workingDirectory, services));
         root.Subcommands.Add(CreatePack(workingDirectory));
         AddToolAssets(root, workingDirectory);
-    }
-
-    /// <summary>Creates <c>stage-candidate</c>.</summary>
-    private static Command CreateStage(string workingDirectory, CiServices services)
-    {
-        var pinOption = RepositoryCommandLine.PathOption(
-            "--pin", "Candidate manifest that pins the library revision, the package version, and the package hashes. Relative to the root.", "file");
-        pinOption.Required = true;
-        var libraryRootOption = RepositoryCommandLine.PathOption(
-            "--library-root",
-            "Clean SharedKernel checkout, at its top level, of the pinned revision, whose SDK pin must match the root's. Give it when this tool is built from that checkout; a prebuilt tool needs none. Relative to the root.",
-            "path");
-        var outputOption = RepositoryCommandLine.PathOption("--output", "Local feed that receives the packages and candidate.json. Relative to the root.", "directory");
-        outputOption.Required = true;
-        var repositoryOption = new RepositoryOption("Repository on --forge whose v<version> release supplies the packages. Without it and --feed, the libraryRepository of the pin.");
-        var feedOption = RepositoryCommandLine.PathOption("--feed", "Directory that holds the packages. Relative to the root.", "directory");
-        var forgeOption = new ForgeOption("Forge that hosts --repository: github, or the address of a Forgejo instance, such as https://codeberg.org. Required unless --feed is given.");
-        var rootOption = RepositoryCommandLine.CreateRootOption(workingDirectory);
-        var command = new Command(
-            "stage-candidate",
-            "Verify a pinned candidate, against a clean library checkout when --library-root names one, then stage its packages from a release or a directory in a local feed.")
-        {
-            pinOption,
-            libraryRootOption,
-            outputOption,
-            repositoryOption,
-            feedOption,
-            forgeOption,
-            rootOption,
-        };
-        RequireSource(command, repositoryOption, feedOption, forgeOption);
-        command.SetAction(async (parseResult, ct) => await RepositoryCommandLine.Execute(
-            parseResult,
-            async (output, error) =>
-            {
-                var root = rootOption.GetExistingDirectory(parseResult);
-                var feed = parseResult.GetValue(feedOption);
-                var libraryRoot = parseResult.GetValue(libraryRootOption);
-                var pin = Path.GetFullPath(parseResult.GetRequiredValue(pinOption), root);
-                var repository = feed is null ? parseResult.GetValue(repositoryOption) ?? await PinnedRepository(pin, ct).ConfigureAwait(false) : null;
-                var stager = new CandidateStager(services.Machine, services.CreateDownloadHandler, services.UserAgent)
-                {
-                    Limits = services.DownloadLimits,
-                    DownloadTimeProvider = services.DownloadTimeProvider,
-                };
-                var release = ReleaseAssets(repository, parseResult.GetValue(forgeOption), services);
-                using var disposable = release as IDisposable;
-                await stager.Stage(
-                    new CandidateStagingRequest(
-                        root,
-                        pin,
-                        libraryRoot is null ? null : Path.GetFullPath(libraryRoot, root),
-                        Path.GetFullPath(parseResult.GetRequiredValue(outputOption), root),
-                        feed is null ? null : Path.GetFullPath(feed, root)),
-                    release, output, error, ct).ConfigureAwait(false);
-            },
-            ct).ConfigureAwait(false));
-        return command;
     }
 
     /// <summary>Requires that <paramref name="command"/> names one source of the packages: a release of a forge, or a directory.</summary>

@@ -75,9 +75,9 @@ internal static class CandidateStaging
                 await MoveIntoOutput(Path.Combine(scratch.FullPath, name), Path.Combine(request.Output, name), pin.PackageSha256[name]).ConfigureAwait(false);
             }
 
-            var manifest = Path.Combine(scratch.FullPath, ManifestName);
+            var manifest = Path.Combine(scratch.FullPath, request.ManifestName);
             await File.WriteAllBytesAsync(manifest, pinBytes, CancellationToken.None).ConfigureAwait(false);
-            File.Move(manifest, Path.Combine(request.Output, ManifestName), overwrite: true);
+            File.Move(manifest, Path.Combine(request.Output, request.ManifestName), overwrite: true);
         }
 
         var present = pin.PackageSha256.Count - missing.Count;

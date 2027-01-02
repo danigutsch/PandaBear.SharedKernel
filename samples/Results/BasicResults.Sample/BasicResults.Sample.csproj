@@ -4,6 +4,7 @@
         <OutputType>Exe</OutputType>
         <RootNamespace>BasicResults.Sample</RootNamespace>
         <IsPackable>false</IsPackable>
+        <ConsumeFromCandidate>true</ConsumeFromCandidate>
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
 

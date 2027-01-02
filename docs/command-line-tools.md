@@ -11,8 +11,9 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Executable tools live under `tools/` and libraries, analyzers, and generators under `src/SharedKernel`, whatever they
   do and whoever consumes them. `SharedKernel.Testing.CodeFixRunner` is a `PackAsTool` project, so it stays in `tools/`
   beside the analyzers it applies; its test project is `tests/SharedKernel.Testing.CodeFixRunner.Tests.Component`.
-- Candidates pack the tools named in `PackPlanner.PackagedTools`. A convention test requires every
-  `PackAsTool` project in that list, except `SharedKernel.VaultManager.Tool`, which candidates do not ship.
+- Candidates pack every project below `tools/` and `tests/` that names a `PackageId`, unless it sets `IsPackable` or
+  `PackInCandidate` to `false`. `SharedKernel.VaultManager.Tool` sets the second: it can be packed by hand, but
+  candidates do not ship it.
 - `SharedKernel.CI.Tool` and `SharedKernel.RepoConfig.Tool` also run from source before a candidate exists. CI builds
   each from a cone sparse checkout of `src` and `tools` on Linux and Windows, then runs it from outside the checkout, as
   [Running before a candidate is staged](#running-before-a-candidate-is-staged) describes. A change to a tool's
@@ -452,11 +453,11 @@ The build refuses logic in a tool with the same two rules. Only `SharedKernel.In
    with the packaging properties above, an unprefixed command name, the
    `PandaBear.SharedKernel.<Name>.Tool` package ID, and a `ProjectReference` to the engine. Add them and
    `tests/SharedKernel.<Name>.Tool.Tests.Component` to `SharedKernel.slnx`.
-2. Add the project to `PackPlanner.PackagedTools`, so candidates pack it and candidate consumption
+2. Keep `PackInCandidate` unset, so candidates pack the project and candidate consumption
    installs it and runs the installed command with `--help` on Linux and Windows.
 3. Add System.CommandLine's `DiagramDirective` to the root command, so consumer caller tests can parse command lines
    with `[diagram]` without running them.
-4. Write the packed README, and add the test project to the `windows-contract-tests` job's test step when
+4. Write the packed README, and add the test project to the `windows` slice of `.config/sharedkernel-ci.json` when
    consumers run the tool on Windows.
 
 ## C# code metrics

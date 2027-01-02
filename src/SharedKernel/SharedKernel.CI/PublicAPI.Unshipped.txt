@@ -68,6 +68,8 @@ SharedKernel.CI.CandidateStagingRequest.Feed.get -> string?
 SharedKernel.CI.CandidateStagingRequest.Feed.init -> void
 SharedKernel.CI.CandidateStagingRequest.LibraryRoot.get -> string?
 SharedKernel.CI.CandidateStagingRequest.LibraryRoot.init -> void
+SharedKernel.CI.CandidateStagingRequest.ManifestName.get -> string!
+SharedKernel.CI.CandidateStagingRequest.ManifestName.init -> void
 SharedKernel.CI.CandidateStagingRequest.Output.get -> string!
 SharedKernel.CI.CandidateStagingRequest.Output.init -> void
 SharedKernel.CI.CandidateStagingRequest.Pin.get -> string!
@@ -515,6 +517,7 @@ static SharedKernel.CI.CandidateDownloadLimits.Default.get -> SharedKernel.CI.Ca
 static SharedKernel.CI.CandidateDownloadLimits.operator !=(SharedKernel.CI.CandidateDownloadLimits? left, SharedKernel.CI.CandidateDownloadLimits? right) -> bool
 static SharedKernel.CI.CandidateDownloadLimits.operator ==(SharedKernel.CI.CandidateDownloadLimits? left, SharedKernel.CI.CandidateDownloadLimits? right) -> bool
 static SharedKernel.CI.CandidateStager.ReadRepository(string! pin, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string?>!
+static SharedKernel.CI.CandidateStager.VerifyTogether(System.Collections.Generic.IReadOnlyList<string!>! pins, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.CandidateStagingRequest.operator !=(SharedKernel.CI.CandidateStagingRequest? left, SharedKernel.CI.CandidateStagingRequest? right) -> bool
 static SharedKernel.CI.CandidateStagingRequest.operator ==(SharedKernel.CI.CandidateStagingRequest? left, SharedKernel.CI.CandidateStagingRequest? right) -> bool
 static SharedKernel.CI.CiConfiguration.operator !=(SharedKernel.CI.CiConfiguration? left, SharedKernel.CI.CiConfiguration? right) -> bool

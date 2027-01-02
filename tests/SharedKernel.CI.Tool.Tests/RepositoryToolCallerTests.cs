@@ -89,6 +89,7 @@ public sealed class RepositoryToolCallerTests
                     + " --feed <packages>",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel --forge github",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --feed <packages>",
+                "stage-candidate --pin .config/sharedkernel-candidate.json --pin .config/ai-candidate.json --output .local/sharedkernel-feed --forge github",
                 "adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --forge github --output .local/sharedkernel-feed",
                 "adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --forge github --output .local/sharedkernel-feed --force",
                 "install-candidate-tools --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel --forge github",

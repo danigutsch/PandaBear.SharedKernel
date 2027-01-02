@@ -5,30 +5,8 @@ namespace SharedKernel.Versioning;
 /// </summary>
 public static class PackPlanner
 {
-    private static readonly string[] ConsumerSupportProjects =
-        ["SharedKernel.Testing.Contracts", "SharedKernel.MalwareScanning.ClamAv.Testing", "SharedKernel.Npgsql.Testing"];
-    private static readonly string[] PackagedTools =
-    [
-        "SharedKernel.Versioning.Tool",
-        "SharedKernel.Testing.CodeFixRunner",
-        "SharedKernel.PlaywrightMcp.Tool",
-        "SharedKernel.Documentation.Tool",
-        "SharedKernel.CodeMetrics.Tool",
-        "SharedKernel.RepoConfig.Tool",
-        "SharedKernel.CI.Tool",
-        "SharedKernel.K6.Tool",
-        "SharedKernel.Sandbox.Tool",
-        "SharedKernel.GitHubApp.Tool",
-        "SharedKernel.Packages.Tool",
-        "SharedKernel.Inventory.Tool",
-        "SharedKernel.Secrets.Tool",
-        "SharedKernel.ServiceRecovery.Tool",
-        "SharedKernel.UmamiRetention.Tool",
-        "SharedKernel.Workstation.Tool",
-        "SharedKernel.Android.Tool",
-        "SharedKernel.Backups.Tool",
-        "SharedKernel.Forge.Tool",
-    ];
+    private const string PackInCandidate = "PackInCandidate";
+
     /// <summary>
     /// Resolves the package directory for a package version.
     /// </summary>
@@ -46,7 +24,9 @@ public static class PackPlanner
     }
 
     /// <summary>
-    /// Finds SharedKernel project files under a repository root.
+    /// Finds the projects that a candidate packs: every project under <c>src/SharedKernel</c>, and each test-support project under
+    /// <c>tests</c> and tool under <c>tools</c> that names a <c>PackageId</c>, unless it sets <c>IsPackable</c> or
+    /// <c>PackInCandidate</c> to <c>false</c>.
     /// </summary>
     /// <param name="repoRoot">The repository root.</param>
     /// <returns>Sorted project file paths.</returns>
@@ -62,9 +42,7 @@ public static class PackPlanner
         }
 
         return Directory.GetFiles(sharedKernelDirectory, "*.csproj", SearchOption.AllDirectories)
-            .Concat(ConsumerSupportProjects
-                .Select(name => Path.Combine(repoRoot, "tests", name, name + ".csproj")).Where(File.Exists))
-            .Concat(PackagedTools.Select(name => Path.Combine(repoRoot, "tools", name, name + ".csproj")).Where(File.Exists))
+            .Concat(ProjectProperties.FindProjects(repoRoot, "tests").Concat(ProjectProperties.FindProjects(repoRoot, "tools")).Where(IsPackedInCandidate))
             .Order(StringComparer.Ordinal)
             .ToArray();
     }
@@ -125,6 +103,14 @@ public static class PackPlanner
         AddOptionalProperty(arguments, "EnablePackageValidation", enablePackageValidation);
         AddOptionalProperty(arguments, "PackageValidationBaselineVersion", baselineVersion);
         return [.. arguments];
+    }
+
+    private static bool IsPackedInCandidate(string project)
+    {
+        var properties = ProjectProperties.Read(project, "PackageId", "IsPackable", PackInCandidate);
+        return properties["PackageId"].Length > 0
+            && !string.Equals(properties["IsPackable"], "false", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(properties[PackInCandidate], "false", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool PackageVersionExists(string packageDirectory, string version) =>

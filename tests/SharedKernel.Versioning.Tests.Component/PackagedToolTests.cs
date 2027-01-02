@@ -32,8 +32,36 @@ public static class PackagedToolTests
 
         // Assert
         toolProjects.ShouldNotBeEmpty();
-        unpackedTools.ShouldBe([], "PackPlanner.PackagedTools must name every tool package, because FindProjects skips a name that has no project.");
+        unpackedTools.ShouldBe([]);
+        packedProjects.ShouldNotContain(VaultManagerProject);
     }
+
+    [Theory]
+    [InlineData("tools", "<PackageId>Sample.Tool</PackageId>", true)]
+    [InlineData("tests", "<PackageId>Sample.Testing</PackageId>", true)]
+    [InlineData("tools", "<PackageId>Sample.Tool</PackageId><IsPackable>false</IsPackable>", false)]
+    [InlineData("tools", "<PackageId>Sample.Tool</PackageId><PackInCandidate>false</PackInCandidate>", false)]
+    [InlineData("tools", "<PackageId></PackageId>", false)]
+    [InlineData("tests", "<IsPackable>true</IsPackable>", false)]
+    [InlineData("samples", "<PackageId>Sample</PackageId>", false)]
+    [InlineData("tools/Sample/obj", "<PackageId>Sample.Tool</PackageId>", false)]
+    public static void A_project_outside_the_library_directory_is_packed_when_it_names_a_package_and_does_not_opt_out(
+        string directory, string properties, bool packed)
+    {
+        // Arrange
+        using var repository = new TemporaryReleasePrepDirectory();
+        Directory.CreateDirectory(Path.Combine(repository.Root, "src", "SharedKernel"));
+        var project = Path.Combine(repository.Root, directory, "Probe", "Probe.csproj");
+        Directory.CreateDirectory(Path.GetDirectoryName(project)!);
+        File.WriteAllText(project, "<Project><PropertyGroup>" + properties + "</PropertyGroup></Project>");
+
+        // Act
+        var projects = PackPlanner.FindProjects(repository.Root);
+
+        // Assert
+        projects.Contains(project).ShouldBe(packed);
+    }
+
     [Fact]
     public static void Candidates_include_every_packable_consumer_test_support_project()
     {

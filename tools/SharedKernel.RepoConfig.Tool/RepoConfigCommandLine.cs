@@ -94,6 +94,8 @@ internal sealed record RepoConfigCommandLine(string WorkingDirectory)
             ScaffoldCommands.CreateBaselineCommand(root),
             NewCommand.Create(this, root),
             ScaffoldCommands.CreateSeedDriftCommand(this, root),
+            ExtractionCommands.CreateExtract(root),
+            ExtractionCommands.CreateVerify(root),
         };
 
         // WHY: Consumer caller tests run "[diagram] <command line>" to parse a command line without running it.

@@ -50,6 +50,29 @@ public sealed class CandidateStager
         return CandidatePin.Parse(content, "The pin " + pin).LibraryRepository;
     }
 
+    /// <summary>Validates pins that share one feed and refuses two that provide the same package, before anything is staged.</summary>
+    /// <param name="pins">The candidate manifests that the consumer pins.</param>
+    /// <param name="ct">Cancels the reads.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="pins"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidDataException">A pin is not valid, or two pins have the same file name or provide the same package.</exception>
+    /// <exception cref="IOException">A pin cannot be read.</exception>
+    public static async Task VerifyTogether(IReadOnlyList<string> pins, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(pins);
+        var owners = new PackageOwners();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pin in pins)
+        {
+            if (!names.Add(Path.GetFileName(pin)))
+            {
+                throw new InvalidDataException($"Two pins are named {Path.GetFileName(pin)}; the feed keeps each pin under its file name.");
+            }
+
+            var source = "The pin " + pin;
+            owners.Add(source, CandidatePin.Parse(await BoundedFile.Read(pin, CandidatePin.MaxBytes, source, ct).ConfigureAwait(false), source));
+        }
+    }
+
     /// <summary>
     /// Validates the pin, checks the SDK lockstep and the library checkout when the request names one, then stages every
     /// missing package and writes the pin as <c>candidate.json</c>. Packages are verified against their pinned SHA-256

@@ -44,6 +44,22 @@ internal static class ProjectClusterDiagram
         return Render(block, placements, usedExceptions);
     }
 
+    /// <summary>Returns the cluster of each project under the source paths of <paramref name="block"/>, by project name.</summary>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="rootPath"/> is <see langword="null"/>, empty, or white-space.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="block"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The declaration is invalid, or a project belongs to no cluster.</exception>
+    public static IReadOnlyDictionary<string, string> Place(string rootPath, DocumentationGeneratorBlock block)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
+        ArgumentNullException.ThrowIfNull(block);
+
+        ValidateDeclaration(block);
+        var names = block.SourcePaths.SelectMany(source => ProjectReferenceMermaidDiagram.Projects(rootPath, source)).Select(static project => project.Name);
+        List<string> problems = [];
+        var placements = PlaceProjects(block, names, problems);
+        return problems.Count == 0 ? placements : throw new InvalidOperationException(string.Join(' ', problems));
+    }
+
     private static void ValidateDeclaration(DocumentationGeneratorBlock block)
     {
         Require(block, block.SourcePaths.Count > 0 && !block.SourcePaths.Exists(string.IsNullOrWhiteSpace), "requires sourcePaths");

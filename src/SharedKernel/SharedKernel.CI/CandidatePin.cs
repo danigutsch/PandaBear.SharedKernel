@@ -56,6 +56,9 @@ internal sealed partial record CandidatePin(
         return pin;
     }
 
+    /// <summary>Returns the ID of each package, which its file name holds before the version.</summary>
+    public IEnumerable<string> PackageIds() => PackageSha256.Keys.Select(name => name[..^("." + PackageVersion + ".nupkg").Length]);
+
     /// <summary>Names each identity property whose value differs from <paramref name="other"/>.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="other"/> is <see langword="null"/>.</exception>
     public string[] IdentityDifferences(CandidatePin other)
