@@ -72,11 +72,15 @@ public sealed class RepositoryExtraction
     /// <param name="cluster">The name of the extracted part, for the record.</param>
     /// <param name="sourceRepository">The repository that was cloned, as <c>owner/name</c>.</param>
     /// <param name="plan">What to keep.</param>
+    /// <param name="mailmap">
+    /// A file in the format of <c>gitmailmap</c> that replaces names and addresses of authors, committers and taggers, or
+    /// <see langword="null"/>. Commit messages keep theirs, and the record does not mention the file.
+    /// </param>
     /// <param name="ct">Cancels Git.</param>
     /// <returns>The record.</returns>
     /// <exception cref="ArgumentException"><paramref name="root"/> or <paramref name="cluster"/> is blank, or <paramref name="sourceRepository"/> is not <c>owner/name</c>.</exception>
     /// <exception cref="InvalidOperationException"><c>git filter-repo</c> is missing, refuses the clone, or failed.</exception>
-    public async Task<RepositoryProvenance> Run(string root, string cluster, string sourceRepository, RepositoryExtractionPlan plan, CancellationToken ct)
+    public async Task<RepositoryProvenance> Run(string root, string cluster, string sourceRepository, RepositoryExtractionPlan plan, string? mailmap, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
         ArgumentException.ThrowIfNullOrWhiteSpace(cluster);
@@ -102,7 +106,8 @@ public sealed class RepositoryExtraction
             var messagesFile = Path.Combine(inputs.FullName, "messages.txt");
             await File.WriteAllBytesAsync(pathsFile, paths, ct).ConfigureAwait(false);
             await File.WriteAllTextAsync(messagesFile, @"regex:(?<![\w/#&.-])#(\d+)\b==>" + sourceRepository + "#\\1\n", ct).ConfigureAwait(false);
-            await _git.Run(root, ["filter-repo", "--paths-from-file", pathsFile, "--replace-message", messagesFile], ct).ConfigureAwait(false);
+            string[] identities = mailmap is null ? [] : ["--mailmap", Path.GetFullPath(mailmap)];
+            await _git.Run(root, ["filter-repo", "--paths-from-file", pathsFile, "--replace-message", messagesFile, .. identities], ct).ConfigureAwait(false);
         }
         finally
         {

@@ -15,7 +15,7 @@ public static class RepositoryExtractionTests
         var source = await ExtractionClone.Git(clone.Source, ct, "rev-parse", "HEAD");
 
         // Act
-        var record = await extraction.Run(clone.Root, "Kept", "owner/source", await extraction.Plan(clone.Root, Kept, ct), ct);
+        var record = await extraction.Run(clone.Root, "Kept", "owner/source", await extraction.Plan(clone.Root, Kept, ct), null, ct);
         await clone.Shell("git add provenance; git commit -qm provenance", ct);
         var problems = await extraction.Verify(clone.Root, ct);
         var moved = await ExtractionClone.Git(clone.Root, ct, "log", "--follow", "--format=%s", "--", "src/Kept/A.cs");
@@ -40,7 +40,7 @@ public static class RepositoryExtractionTests
 
         // Act
         var plan = await extraction.Plan(clone.Root, Kept, ct);
-        var record = await extraction.Run(clone.Root, "Kept", "owner/source", plan, ct);
+        var record = await extraction.Run(clone.Root, "Kept", "owner/source", plan, null, ct);
         var problems = await extraction.Verify(clone.Root, ct);
 
         // Assert
@@ -49,6 +49,40 @@ public static class RepositoryExtractionTests
         record.SourceRepository.ShouldBe("owner/source");
         record.FilterRepoVersion.ShouldBe("fake");
         problems.ShouldBeEmpty();
+    }
+
+    [Fact(SkipUnless = nameof(ExtractionClone.HasFilterRepo), SkipType = typeof(ExtractionClone), Skip = "git-filter-repo is not installed.")]
+    public static async Task A_mailmap_replaces_the_address_of_every_author_and_committer()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var clone = await ExtractionClone.Create(ct);
+        var extraction = new RepositoryExtraction();
+        var mailmap = await clone.WriteMailmap(ct);
+
+        // Act
+        await extraction.Run(clone.Root, "Kept", "owner/source", await extraction.Plan(clone.Root, Kept, ct), mailmap, ct);
+        var identities = await ExtractionClone.Git(clone.Root, ct, "log", "--all", "--format=%an <%ae>%n%cn <%ce>");
+
+        // Assert
+        identities.Split('\n').Distinct(StringComparer.Ordinal).ShouldBe(["Public <public@example.invalid>"]);
+    }
+
+    [UnixFact]
+    public static async Task The_filter_receives_the_mailmap()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var clone = await ExtractionClone.Create(ct);
+        var extraction = await clone.UseFakeFilter(ct, "echo \"$5 $6\" >&2; exit 1");
+        var plan = await extraction.Plan(clone.Root, Kept, ct);
+        var mailmap = await clone.WriteMailmap(ct);
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await extraction.Run(clone.Root, "Kept", "owner/source", plan, mailmap, ct));
+
+        // Assert
+        exception.Message.ShouldContain("--mailmap " + mailmap, StringComparison.Ordinal);
     }
 
     [UnixTheory]
@@ -61,7 +95,7 @@ public static class RepositoryExtractionTests
         var ct = TestContext.Current.CancellationToken;
         using var clone = await ExtractionClone.Create(ct);
         var extraction = await clone.UseFakeFilter(ct);
-        await extraction.Run(clone.Root, "Kept", "owner/source", await extraction.Plan(clone.Root, Kept, ct), ct);
+        await extraction.Run(clone.Root, "Kept", "owner/source", await extraction.Plan(clone.Root, Kept, ct), null, ct);
         await clone.Shell(change, ct);
 
         // Act
@@ -158,7 +192,7 @@ public static class RepositoryExtractionTests
         var plan = await extraction.Plan(clone.Root, Kept, ct);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await extraction.Run(clone.Root, "Kept", "owner/source", plan, ct));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await extraction.Run(clone.Root, "Kept", "owner/source", plan, null, ct));
 
         // Assert
         exception.Message.ShouldContain("provenance exists in the clone", StringComparison.Ordinal);
@@ -174,7 +208,7 @@ public static class RepositoryExtractionTests
         var plan = await extraction.Plan(clone.Root, Kept, ct);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await extraction.Run(clone.Root, "Kept", "owner/source", plan, ct));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await extraction.Run(clone.Root, "Kept", "owner/source", plan, null, ct));
 
         // Assert
         exception.Message.ShouldContain("this does not look like a fresh clone", StringComparison.Ordinal);

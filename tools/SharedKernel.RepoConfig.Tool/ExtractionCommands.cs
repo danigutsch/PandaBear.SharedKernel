@@ -12,7 +12,7 @@ internal static class ExtractionCommands
     private const string AllowancesDirectory = ".config/code-metrics/allowances/";
 
     /// <summary>Creates <c>extract-cluster</c>.</summary>
-    public static Command CreateExtract(RootOption root)
+    public static Command CreateExtract(string workingDirectory, RootOption root)
     {
         var cluster = new Option<string>("--cluster") { Description = "Declared cluster whose projects and their test projects are kept.", HelpName = "name", Required = true };
         var source = new RepositoryOption("Repository that was cloned. The record names it, and an issue reference such as #N in a commit message becomes owner/name#N.") { Required = true };
@@ -27,6 +27,7 @@ internal static class ExtractionCommands
             Description = "Further tracked file, or directory with a / at its end, to keep; repeat to keep several. Relative to the root.",
             HelpName = "path",
         };
+        var mailmap = new FileOption("--mailmap", workingDirectory) { Description = "File in the gitmailmap format that replaces names and addresses of authors, committers and taggers. Keep it outside the clone." };
         var force = new Option<bool>("--force") { Description = "Rewrite the clone. Without it the command only lists what it would keep." };
         var command = new Command(
             "extract-cluster",
@@ -36,6 +37,7 @@ internal static class ExtractionCommands
             source,
             config,
             path,
+            mailmap,
             force,
             root,
         };
@@ -56,7 +58,7 @@ internal static class ExtractionCommands
                 return 0;
             }
 
-            var record = await extraction.Run(directory, name, parseResult.GetRequiredValue(source), plan, ct).ConfigureAwait(false);
+            var record = await extraction.Run(directory, name, parseResult.GetRequiredValue(source), plan, parseResult.GetValue(mailmap), ct).ConfigureAwait(false);
             await CommandExecution.WriteMessages(
                 output, [$"Extracted {name}: {record.SourceRevision} became {record.FilteredRevision}. Commit provenance/."], ct).ConfigureAwait(false);
             return 0;
