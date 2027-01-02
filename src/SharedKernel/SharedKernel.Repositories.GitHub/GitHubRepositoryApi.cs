@@ -40,6 +40,9 @@ internal sealed class GitHubRepositoryApi
     /// <summary>Creates a request for a path below the repository.</summary>
     public ForgeRequest Request(HttpMethod method, string path, HttpStatusCode expected) => new(method, new Uri(_base + path), expected);
 
+    /// <summary>Creates a request for the repository itself.</summary>
+    public ForgeRequest RepositoryRequest(HttpMethod method) => new(method, new Uri(_base.TrimEnd('/')), HttpStatusCode.OK);
+
     /// <summary>Sends a request.</summary>
     public async Task<ForgeAnswer> Send(ForgeRequest request, CancellationToken ct) =>
         await _http.Send(_connection.Client, request, ct).ConfigureAwait(false);

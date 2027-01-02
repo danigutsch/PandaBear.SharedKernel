@@ -169,6 +169,7 @@ public sealed class PackCommandTests
     [InlineData("\"id\": \"team\"", "\"id\": \"team\", \"language\": \"cobol\"", "$.language must be one of")]
     [InlineData("\"id\": \"team\"", "\"id\": \"team\", \"language\": \"dotnet\"", "pack 'team' needs --language dotnet")]
     [InlineData("\"id\": \"team\"", "\"id\": \"team\", \"labels\": [{ \"name\": \"a\", \"color\": \"red\", \"description\": \"\" }]", ".color must be six")]
+    [InlineData("\"id\": \"team\"", "\"id\": \"team\", \"requiredChecks\": [\"a\", \"a\"]", "$.requiredChecks repeats a check")]
     [InlineData("docs/owners.txt", "../owners.txt", "without a .git directory")]
     [InlineData("docs/owners.txt", ".git/hooks/pre-commit", "without a .git directory")]
     [InlineData("docs/owners.txt", ".git./hooks/pre-commit", "without a .git directory")]

@@ -1,10 +1,22 @@
 #nullable enable
+override SharedKernel.Repositories.BranchProtection.Equals(object? obj) -> bool
+override SharedKernel.Repositories.BranchProtection.GetHashCode() -> int
+override SharedKernel.Repositories.BranchProtection.ToString() -> string!
 override SharedKernel.Repositories.RepositoryExtractionPlan.Equals(object? obj) -> bool
 override SharedKernel.Repositories.RepositoryExtractionPlan.GetHashCode() -> int
 override SharedKernel.Repositories.RepositoryExtractionPlan.ToString() -> string!
 override SharedKernel.Repositories.RepositoryProvenance.Equals(object? obj) -> bool
 override SharedKernel.Repositories.RepositoryProvenance.GetHashCode() -> int
 override SharedKernel.Repositories.RepositoryProvenance.ToString() -> string!
+SharedKernel.Repositories.BranchProtection
+SharedKernel.Repositories.BranchProtection.<Clone>$() -> SharedKernel.Repositories.BranchProtection!
+SharedKernel.Repositories.BranchProtection.BranchProtection(System.Collections.Generic.IReadOnlyList<string!>! RequiredChecks, int RequiredApprovals = 0) -> void
+SharedKernel.Repositories.BranchProtection.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! RequiredChecks, out int RequiredApprovals) -> void
+SharedKernel.Repositories.BranchProtection.Equals(SharedKernel.Repositories.BranchProtection? other) -> bool
+SharedKernel.Repositories.BranchProtection.RequiredApprovals.get -> int
+SharedKernel.Repositories.BranchProtection.RequiredApprovals.init -> void
+SharedKernel.Repositories.BranchProtection.RequiredChecks.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.BranchProtection.RequiredChecks.init -> void
 SharedKernel.Repositories.IRepositoryIssueStore.Find(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.RepositoryIssue?>!
 SharedKernel.Repositories.IRepositoryIssueStore.ListOpen(string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.RepositoryIssue!>!>!
 SharedKernel.Repositories.IRepositoryLabelStore.Create(SharedKernel.Forge.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
@@ -52,6 +64,9 @@ SharedKernel.Repositories.RepositoryProvenance.SourceRevision.get -> string!
 SharedKernel.Repositories.RepositoryProvenance.SourceRevision.init -> void
 SharedKernel.Repositories.RoadmapQuery
 SharedKernel.Repositories.VerificationReport
+static SharedKernel.Repositories.BranchProtection.operator !=(SharedKernel.Repositories.BranchProtection? left, SharedKernel.Repositories.BranchProtection? right) -> bool
+static SharedKernel.Repositories.BranchProtection.operator ==(SharedKernel.Repositories.BranchProtection? left, SharedKernel.Repositories.BranchProtection? right) -> bool
+static SharedKernel.Repositories.BranchProtection.Read(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.BranchProtection!>!
 static SharedKernel.Repositories.PublicationGuard.Run(string! rootPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static readonly SharedKernel.Repositories.RepositoryFeature.PublicationGuard -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.NuGetPinInspection

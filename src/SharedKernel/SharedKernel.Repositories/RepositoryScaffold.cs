@@ -211,7 +211,7 @@ public static class RepositoryScaffold
             return 1;
         }
 
-        var configuration = NewRepositoryCatalog.Serialize(baseline, [.. packs.SelectMany(static pack => pack.Manifest.Labels)]);
+        var configuration = NewRepositoryCatalog.Serialize(baseline, packs, policySources?.Forge);
         entries.Add(new BaselineEntry(ConsumerConfigurationFile.RelativePath, configurationPath, BaselineStatus.Missing, configuration, null, false));
         var changes = entries.Where(static e => e.Status != BaselineStatus.Current).ToArray();
         var settingChanges = settings.Where(static e => e.Status != BaselineStatus.Current).ToArray();

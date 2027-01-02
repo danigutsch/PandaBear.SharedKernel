@@ -16,4 +16,7 @@ internal sealed record RepositoryPackManifest(int Version, string Id, IReadOnlyL
 
     /// <summary>Gets the issue labels that the configuration of the repository declares.</summary>
     public IReadOnlyList<RepositoryLabel> Labels { get; init; } = [];
+
+    /// <summary>Gets the checks of the workflows of the pack that a repository on GitHub requires of every change.</summary>
+    public IReadOnlyList<string> RequiredChecks { get; init; } = [];
 }

@@ -20,6 +20,7 @@ namespace SharedKernel.Repositories;
 /// <param name="LockRuntimeIdentifiers">The projects whose closure must lock the given runtime identifiers, which <c>release verify-lock-coverage</c> checks, if any.</param>
 /// <param name="LockRetentionScope">Path patterns of the projects whose lock file must add a package that no other lock file covers; every library when absent.</param>
 /// <param name="AnalyzerPolicy">The analyzer rules that <c>verify-analyzer-policy</c> keeps enforced, if any.</param>
+/// <param name="BranchProtection">What <c>github sync-settings</c> requires of a change to the default branch, if any.</param>
 internal sealed record ConsumerConfiguration(
     int Version,
     LicenseExceptionConfiguration? LicenseExceptions = null,
@@ -32,4 +33,5 @@ internal sealed record ConsumerConfiguration(
     ReferenceConfiguration? References = null,
     AnalyzerPolicyConfiguration? AnalyzerPolicy = null,
     IReadOnlyList<LockRuntimeIdentifierRule>? LockRuntimeIdentifiers = null,
-    string[]? LockRetentionScope = null);
+    string[]? LockRetentionScope = null,
+    BranchProtection? BranchProtection = null);

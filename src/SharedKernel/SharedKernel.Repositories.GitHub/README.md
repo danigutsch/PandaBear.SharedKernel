@@ -30,6 +30,9 @@ await RepositoryLabelSync.Run(rootPath, store, force: false, Console.Out, cancel
   missing-token error. The caller disposes it.
 - `GitHubLabelStore` implements `IRepositoryLabelStore` over the
   [REST labels API](https://docs.github.com/rest/issues/labels).
+- `GitHubSettingsSync` sets the merge settings of a repository and the ruleset `default` of its default branch from the `branchProtection` section of the
+  consumer configuration, over the [repository](https://docs.github.com/rest/repos/repos) and [ruleset](https://docs.github.com/rest/repos/rules) APIs.
+  It keeps the rules and bypass actors that the configuration does not name.
 - `GitHubIssueStore` implements `IRepositoryIssueStore` and `GitHubPullRequestStore` implements
   `IRepositoryPullRequestStore`, over the [issues](https://docs.github.com/en/rest/issues/issues) and
   [pulls](https://docs.github.com/en/rest/pulls/pulls) APIs. Keep one issue store for each repository that you poll: it sends
