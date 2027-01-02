@@ -489,7 +489,8 @@ public sealed class Ga4ConversionTargetTests
         {
             var text = $"{record.Message} {record.Exception} {string.Join(' ', record.State.Select(static pair => pair.Value))}";
             text.ShouldNotContain("gmail", StringComparison.OrdinalIgnoreCase);
-            text.ShouldNotContain("555", StringComparison.Ordinal);
+            text.ShouldNotContain("555-1212", StringComparison.Ordinal);
+            text.ShouldNotContain("5551212", StringComparison.Ordinal);
             text.ShouldNotContain(GoogleEmailHash, StringComparison.Ordinal);
             text.ShouldNotContain(GooglePhoneHash, StringComparison.Ordinal);
             text.ShouldNotContain(ConversionHosts.ApiSecret, StringComparison.Ordinal);

@@ -28,6 +28,8 @@
 
   <PropertyGroup>
     <Authors>@@authors@@</Authors>
+    <Company>@@authors@@</Company>
+    <Copyright>Copyright (c) @@authors@@</Copyright>
     <PackageLicenseExpression>@@license@@</PackageLicenseExpression>
     <RepositoryUrl>@@repositoryUrl@@</RepositoryUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

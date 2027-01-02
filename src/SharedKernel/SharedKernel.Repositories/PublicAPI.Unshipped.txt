@@ -26,7 +26,7 @@ SharedKernel.Repositories.PublicationGuard
 SharedKernel.Repositories.RepositoryExtraction
 SharedKernel.Repositories.RepositoryExtraction.Plan(string! root, System.Collections.Generic.IReadOnlyList<string!>! paths, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryExtractionPlan!>!
 SharedKernel.Repositories.RepositoryExtraction.RepositoryExtraction() -> void
-SharedKernel.Repositories.RepositoryExtraction.Run(string! root, string! cluster, string! sourceRepository, SharedKernel.Repositories.RepositoryExtractionPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryProvenance!>!
+SharedKernel.Repositories.RepositoryExtraction.Run(string! root, string! cluster, string! sourceRepository, SharedKernel.Repositories.RepositoryExtractionPlan! plan, string? mailmap, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryProvenance!>!
 SharedKernel.Repositories.RepositoryExtraction.Verify(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 SharedKernel.Repositories.RepositoryExtractionPlan
 SharedKernel.Repositories.RepositoryExtractionPlan.<Clone>$() -> SharedKernel.Repositories.RepositoryExtractionPlan!

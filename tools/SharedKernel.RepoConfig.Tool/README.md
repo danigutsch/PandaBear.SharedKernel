@@ -838,6 +838,10 @@ dotnet repo extract-cluster --root <directory> --cluster AI --repository owner/s
 project with the longest name that its own name starts with. The code metrics allowances of each project come along. One that follows no project is named on standard error; keep
 it, and any other tracked file or directory, with `--path`. A directory ends with `/`.
 
+The new history shows the names and addresses of the old one. To replace some, such as a private address, name a file in the
+[gitmailmap format](https://git-scm.com/docs/gitmailmap) with `--mailmap`. Keep that file outside the clone, because it holds the
+addresses that it replaces. It changes authors, committers and taggers, not the text of commit messages, so search those before you push.
+
 Without `--force` the command lists what it would keep, with every earlier name of a kept file. Review those names: the
 whole history of each is kept. An earlier name that another file also had, before or after, is left out and named on standard error, so that the
 other file does not come along. With `--force`, the command:

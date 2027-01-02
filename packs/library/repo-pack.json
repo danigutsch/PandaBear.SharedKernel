@@ -22,7 +22,7 @@
     },
     {
       "name": "authors",
-      "description": "the authors that every package names"
+      "description": "the authors that every package names, also as its company and copyright holder"
     },
     {
       "name": "license",

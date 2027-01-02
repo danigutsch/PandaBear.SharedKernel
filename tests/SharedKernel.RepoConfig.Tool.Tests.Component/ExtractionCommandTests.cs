@@ -23,6 +23,26 @@ public sealed class ExtractionCommandTests
         File.Exists(Path.Combine(repository.RootPath, "src", "Library", "Library.csproj")).ShouldBeTrue();
     }
 
+    [UnixFact]
+    public async Task The_mailmap_of_the_working_directory_reaches_the_filter()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = await ExtractionRepository.Create(ct);
+        using var outside = new TemporaryDirectory();
+        var mailmap = Path.Combine(outside.Path, "mailmap");
+        var path = await FilterStandIn.Write(outside.Path, ct);
+
+        // Act
+        var result = await repository.RunCommand(
+            ["extract-cluster", "--cluster", "Apps", "--repository", "owner/source", "--mailmap", "mailmap", "--root", repository.RootPath, "--force"],
+            ct, outside.Path, new Dictionary<string, string?>(StringComparer.Ordinal) { ["PATH"] = path });
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardError.ShouldContain("received --mailmap " + mailmap, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_repository_without_a_record_fails_the_verification()
     {

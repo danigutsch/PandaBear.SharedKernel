@@ -69,6 +69,14 @@ internal sealed class ExtractionClone : IDisposable
     /// <summary>Reads the path list that the fake filter received.</summary>
     public string Kept() => File.ReadAllText(Path.Join(_directory.Path, "kept"));
 
+    /// <summary>Writes a mailmap beside the clone that replaces the identity of its commits, and returns its path.</summary>
+    public async Task<string> WriteMailmap(CancellationToken ct)
+    {
+        var path = Path.Join(_directory.Path, "mailmap");
+        await File.WriteAllTextAsync(path, "Public <public@example.invalid> <test@example.invalid>\n", ct);
+        return path;
+    }
+
     /// <summary>Runs a script in the clone.</summary>
     public async Task Shell(string script, CancellationToken ct) => await GitWork.Shell(Root, script, ct);
 

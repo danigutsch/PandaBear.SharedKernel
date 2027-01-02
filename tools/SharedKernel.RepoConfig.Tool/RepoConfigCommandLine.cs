@@ -94,7 +94,7 @@ internal sealed record RepoConfigCommandLine(string WorkingDirectory)
             ScaffoldCommands.CreateBaselineCommand(root),
             NewCommand.Create(this, root),
             ScaffoldCommands.CreateSeedDriftCommand(this, root),
-            ExtractionCommands.CreateExtract(root),
+            ExtractionCommands.CreateExtract(WorkingDirectory, root),
             ExtractionCommands.CreateVerify(root),
         };
 
