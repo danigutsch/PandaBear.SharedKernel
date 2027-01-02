@@ -15,8 +15,6 @@
           "name": "Main",
           "scope": "Libraries any .NET application or tool can use, their analyzers and test support",
           "projects": [
-            "SharedKernel.AI",
-            "SharedKernel.AI.Models",
             "SharedKernel.ApiVersioning*",
             "SharedKernel.AspNetCore*",
             "SharedKernel.Aspire.*",
@@ -31,6 +29,7 @@
             "SharedKernel.ConfigurationFiles",
             "SharedKernel.ContentRights",
             "SharedKernel.Convergence",
+            "SharedKernel.DevContainers",
             "SharedKernel.DispositionHold.*",
             "SharedKernel.DocumentRendering*",
             "SharedKernel.DocumentWorkflow*",
@@ -88,16 +87,31 @@
           ]
         },
         {
-          "name": "Engineering",
-          "scope": "Building, checking, versioning and publishing a repository on any supported forge, and running agents on it",
+          "name": "AI",
+          "scope": "Calling AI models, running and sandboxing agents, and building, checking and measuring agent instructions",
           "projects": [
+            "SharedKernel.AI",
             "SharedKernel.AI.Agents",
             "SharedKernel.AI.Agents.Mcp",
+            "SharedKernel.AI.Models",
+            "SharedKernel.Aspire.Hosting.LiteLlm",
+            "SharedKernel.PlaywrightMcp*",
+            "SharedKernel.Sandbox*",
+            "SharedKernel.Testing.AI"
+          ],
+          "dependsOn": [
+            "Main",
+            "Secrets"
+          ]
+        },
+        {
+          "name": "Engineering",
+          "scope": "Building, checking, versioning and publishing a repository on any supported forge",
+          "projects": [
             "SharedKernel.CI",
             "SharedKernel.CI.*",
             "SharedKernel.CodeFixes.MSBuild",
             "SharedKernel.CodeMetrics*",
-            "SharedKernel.DevContainers",
             "SharedKernel.Documentation*",
             "SharedKernel.Forge.*",
             "SharedKernel.Forgejo",
@@ -105,10 +119,8 @@
             "SharedKernel.GitHubApp*",
             "SharedKernel.K6.Tool",
             "SharedKernel.LoadTesting*",
-            "SharedKernel.PlaywrightMcp*",
             "SharedKernel.RepoConfig.Tool",
             "SharedKernel.Repositories*",
-            "SharedKernel.Sandbox*",
             "SharedKernel.Testing.CodeFixRunner",
             "SharedKernel.Versioning*"
           ],

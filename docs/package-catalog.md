@@ -2,6 +2,10 @@
 
 The full description of each package group. The [root README](../README.md) lists the same groups in short form; each package README owns its requirements and examples.
 
+Package names do not say which repository owns a package. The [repository clusters](architecture/README.md#repository-clusters) list the
+projects of each repository; `verify` of the documentation tool fails when a project has none. A package ID is the project name with the
+prefix `PandaBear.`.
+
 | What you need | Start here |
 | --- | --- |
 | Represent success, validation failures, and optional values | [Results](../src/SharedKernel/SharedKernel.Results/README.md) |

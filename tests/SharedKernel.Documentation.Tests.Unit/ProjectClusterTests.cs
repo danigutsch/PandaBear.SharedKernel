@@ -54,7 +54,25 @@ public sealed class ProjectClusterTests
         overview.ShouldContain("Library[\"Library<br/>Libraries any application can use<br/>1 projects\"]", StringComparison.Ordinal);
         overview.ShouldContain("Apps[\"Apps<br/>Applications built on the libraries<br/>1 projects\"]", StringComparison.Ordinal);
         overview.ShouldContain("    Apps --> Library", StringComparison.Ordinal);
+        overview.ShouldContain("| Cluster | Projects |\n| --- | --- |\n| Library | `Library.Core` |\n| Apps | `App.Tool` |\n", StringComparison.Ordinal);
         overview.ShouldNotContain("Temporary exception", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Generate_lists_a_cluster_without_projects_as_none()
+    {
+        // Arrange
+        using var repository = ProjectClusterScenario.WithLibraryAndAppClusters();
+        repository.ReplaceInConfig(
+            "\"dependsOn\": [\"Library\"] }",
+            "\"dependsOn\": [\"Library\"] },\n        { \"name\": \"Later\", \"scope\": \"Projects to come\", \"projects\": [], \"dependsOn\": [] }");
+
+        // Act
+        var run = repository.Run("generate");
+
+        // Assert
+        run.ExitCode.ShouldBe(0);
+        repository.ReadOverview().ShouldContain("| Later | none |", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -204,6 +222,7 @@ public sealed class ProjectClusterTests
         run.ShouldSucceed("the exception places Stray.Tool in Apps, which may depend on Library");
         var overview = repository.ReadOverview();
         overview.ShouldContain("Applications built on the libraries<br/>2 projects", StringComparison.Ordinal);
+        overview.ShouldContain("| Apps | `App.Tool`, `Stray.Tool` |", StringComparison.Ordinal);
         overview.ShouldContain("| `stray-before-split` | `Stray.Tool` counted in Apps | Until Stray.Tool is split. |", StringComparison.Ordinal);
     }
 
