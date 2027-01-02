@@ -38,6 +38,8 @@ internal static class CandidateAdoption
         var previous = File.Exists(request.Pin)
             ? CandidatePin.Parse(await BoundedFile.Read(request.Pin, CandidatePin.MaxBytes, "The pin " + request.Pin, ct).ConfigureAwait(false), "The pin " + request.Pin)
             : null;
+        var others = await PackageOwners.ReadBeside(request.Root, pinName, files, ct).ConfigureAwait(false);
+        others.EnsureNone(pinName, released);
         var pinned = previous is not null && previous.IdentityDifferences(released).Length == 0;
         var moved = previous is null || previous.PackageVersion == version ? null : previous.PackageVersion;
 
@@ -48,8 +50,8 @@ internal static class CandidateAdoption
             notes.Add(sdkNote);
         }
 
-        var props = await PlanProps(request.Root, moved, version, changes, notes, ct).ConfigureAwait(false);
-        var tools = await PlanTools(request.Root, version, changes, ct).ConfigureAwait(false);
+        var props = await PlanProps(request.Root, moved, version, others, changes, notes, ct).ConfigureAwait(false);
+        var tools = await PlanTools(request.Root, version, others, changes, ct).ConfigureAwait(false);
         changes.Add("Lock files: " + string.Join(", ", restores.Select(static restore => restore.Label)));
 
         if (request.Force)
@@ -59,7 +61,7 @@ internal static class CandidateAdoption
                 throw new InvalidOperationException(unmoved + " Then run the command again.");
             }
 
-            var staging = new CandidateStagingRequest(request.Root, request.Pin, null, request.Output, null);
+            var staging = others.NameManifest(new CandidateStagingRequest(request.Root, request.Pin, null, request.Output, null));
             await CandidateStaging.Run(staging, manifest, release, services, output, error, ct).ConfigureAwait(false);
             await Replace(Path.Combine(request.Root, PropsName), props.Content).ConfigureAwait(false);
             await Replace(Path.Combine(request.Root, ToolsName), tools).ConfigureAwait(false);
@@ -76,7 +78,7 @@ internal static class CandidateAdoption
 
             if (moved is not null)
             {
-                notes.AddRange(await StillNaming(request.Root, files, moved, ct).ConfigureAwait(false));
+                notes.AddRange(await StillNaming(request.Root, files, moved, others, ct).ConfigureAwait(false));
             }
         }
 
@@ -101,7 +103,7 @@ internal static class CandidateAdoption
     }
 
     /// <summary>Plans the central package versions: the new content, or why the file is left to the caller.</summary>
-    private static async Task<(byte[]? Content, string? Unmoved)> PlanProps(string root, string? moved, string version, List<string> changes, List<string> notes, CancellationToken ct)
+    private static async Task<(byte[]? Content, string? Unmoved)> PlanProps(string root, string? moved, string version, PackageOwners others, List<string> changes, List<string> notes, CancellationToken ct)
     {
         var path = Path.Combine(root, PropsName);
         if (!File.Exists(path))
@@ -110,14 +112,14 @@ internal static class CandidateAdoption
         }
 
         var content = await BoundedFile.Read(path, MaxSearchedBytes, path, ct).ConfigureAwait(false);
-        var places = moved is null ? [] : PinnedVersionText.Occurrences(content, Encoding.UTF8.GetBytes(moved));
+        var places = moved is null ? [] : PinnedVersionText.PropertyVersions(content, moved, others);
         if (places.Count > 0)
         {
             changes.Add($"{PropsName}: {places.Count} version{(places.Count == 1 ? string.Empty : "s")}");
             return (PinnedVersionText.Splice(content, places, Encoding.UTF8.GetByteCount(moved!), Encoding.UTF8.GetBytes(version)), null);
         }
 
-        if (PinnedVersionText.Occurrences(content, Encoding.UTF8.GetBytes(version)).Count > 0)
+        if (PinnedVersionText.PropertyVersions(content, version, others).Count > 0)
         {
             changes.Add($"{PropsName}: already {version}");
             return default;
@@ -130,7 +132,7 @@ internal static class CandidateAdoption
         return (null, unmoved);
     }
 
-    private static async Task<byte[]?> PlanTools(string root, string version, List<string> changes, CancellationToken ct)
+    private static async Task<byte[]?> PlanTools(string root, string version, PackageOwners others, List<string> changes, CancellationToken ct)
     {
         var path = Path.Combine(root, ToolsName);
         if (!File.Exists(path))
@@ -139,7 +141,7 @@ internal static class CandidateAdoption
         }
 
         var content = await BoundedFile.Read(path, MaxSearchedBytes, path, ct).ConfigureAwait(false);
-        var (places, tools) = PinnedVersionText.ToolVersions(content, version);
+        var (places, tools) = PinnedVersionText.ToolVersions(content, version, others);
         if (places.Count == 0)
         {
             changes.Add($"{ToolsName}: already {version}");
@@ -181,8 +183,13 @@ internal static class CandidateAdoption
     /// complete by then. That is one read per file of the repository; search with Git instead if a repository ever makes
     /// that slow.
     /// </summary>
-    private static async Task<List<string>> StillNaming(string root, string[] files, string moved, CancellationToken ct)
+    private static async Task<List<string>> StillNaming(string root, string[] files, string moved, PackageOwners others, CancellationToken ct)
     {
+        if (others.Versions.Contains(moved))
+        {
+            return [$"Another pin has {moved} too, so the files that still name it were not searched for."];
+        }
+
         var version = Encoding.UTF8.GetBytes(moved);
         List<string> notes = [];
         foreach (var file in files.Order(StringComparer.Ordinal))

@@ -924,6 +924,18 @@ command ends; one older than a day, which an interrupted run left behind, is del
 concurrent run's newer one stays. A staging directory that cannot be deleted stays for a later run and does not fail
 the command. Standard output reports how many packages were added and how many were already present.
 
+#### Stage the candidates of several repositories
+
+```text
+dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --pin .config/ai-candidate.json --output .local/sharedkernel-feed --forge github
+```
+
+A consumer of several repositories repeats `--pin`. Each candidate is checked against its own pin and comes from the
+release of the `libraryRepository` that its pin names, or from `--feed`. Before anything is staged, the command refuses
+two pins that provide the same package ID and two pins with the same file name. `--repository` and `--library-root`
+name the source of one candidate, so they cannot be combined with several pins. The feed then holds each pin under its
+own file name instead of `candidate.json`. A failure in one candidate leaves the verified packages of the ones before it.
+
 #### Stage with the prebuilt tool
 
 A release holds `tool-assets-linux-x64.tar`, which [`pack-tool-assets`](#pack-tool-assets) writes and which contains
@@ -981,7 +993,7 @@ The command reads the release's `candidate.json`, checks it as `stage-candidate`
    file of the repository changes.
 2. In `Directory.Packages.props` it replaces the version of the previous pin with the new one wherever it stands as a
    whole version, whether in a property or in a `Version` attribute. In `.config/dotnet-tools.json` it sets the
-   version of every tool whose package ID starts with `PandaBear.SharedKernel.`, whatever version the entry had. Both
+   version of every tool whose package ID starts with `PandaBear.SharedKernel.` and that no other pin provides, whatever version the entry had. Both
    files keep their layout, line endings, and encoding.
 3. It runs `dotnet restore <solution> --force-evaluate`, then
    `dotnet restore <project> -p:PublishProfile=<name> --force-evaluate` for each publish profile.
@@ -991,6 +1003,12 @@ The command reads the release's `candidate.json`, checks it as `stage-candidate`
 Each of the three files is replaced in one step, and the pin moves last, so a run that stopped halfway is completed
 by running the command again for the same version, and a completed move leaves every file as it is when it is
 repeated.
+
+A consumer of several repositories keeps one pin for each, in one directory and with names that end in
+`-candidate.json`, and moves one at a time with `--pin`. The command reads the other pins and leaves their packages and
+tools as they are, also when they have the same version as the one that moves. It refuses a release that provides a
+package of another pin, and a property in `Directory.Packages.props` that sets the version of packages of two pins. When
+another pin still has the previous version, files that name it are not searched for.
 
 `--force` stops before a file changes, with exit code 2, when:
 

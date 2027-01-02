@@ -12,9 +12,9 @@ internal static class PinnedVersionText
 
     /// <summary>
     /// Finds the <c>version</c> string of every tool whose package ID starts with <c>PandaBear.SharedKernel.</c>, in any
-    /// case, and differs from <paramref name="version"/>: where its JSON token starts, quotes included, and how long it is.
+    /// case, that no pin of <paramref name="others"/> provides, and that differs from <paramref name="version"/>: where its JSON token starts, quotes included, and how long it is.
     /// </summary>
-    public static (List<(int Start, int Length)> Places, List<string> Tools) ToolVersions(byte[] content, string version)
+    public static (List<(int Start, int Length)> Places, List<string> Tools) ToolVersions(byte[] content, string version, PackageOwners others)
     {
         var offset = content.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
         var reader = new Utf8JsonReader(content.AsSpan(offset), ToolManifestOptions);
@@ -38,7 +38,7 @@ internal static class PinnedVersionText
                     tool = reader.GetString()!;
                     SkipUnlessObject(ref reader);
                     break;
-                case 3 when reader.ValueTextEquals("version") && tool.StartsWith(ToolPrefix, StringComparison.OrdinalIgnoreCase):
+                case 3 when reader.ValueTextEquals("version") && tool.StartsWith(ToolPrefix, StringComparison.OrdinalIgnoreCase) && !others.Contains(tool):
                     reader.Read();
                     if (reader.TokenType == JsonTokenType.String && !reader.ValueTextEquals(version))
                     {
@@ -56,6 +56,11 @@ internal static class PinnedVersionText
 
         return (places, tools);
     }
+
+    /// <summary>Finds where <paramref name="version"/> stands in <c>Directory.Packages.props</c> for a package that no pin of <paramref name="others"/> provides.</summary>
+    /// <exception cref="InvalidOperationException">One property sets the version of packages of both.</exception>
+    public static List<int> PropertyVersions(byte[] content, string version, PackageOwners others) =>
+        PinnedPropertyVersions.Except(content, Occurrences(content, Encoding.UTF8.GetBytes(version)), others);
 
     private static void SkipUnlessObject(ref Utf8JsonReader reader)
     {
