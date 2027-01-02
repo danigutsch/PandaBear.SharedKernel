@@ -1,3 +1,5 @@
+using SharedKernel.Forge;
+
 namespace SharedKernel.Repositories;
 
 /// <summary>

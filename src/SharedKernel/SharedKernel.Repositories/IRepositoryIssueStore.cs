@@ -1,3 +1,5 @@
+using SharedKernel.Forge;
+
 namespace SharedKernel.Repositories;
 
 /// <summary>The issues of one repository on a forge. Pull requests are not issues, although forges number them together.</summary>

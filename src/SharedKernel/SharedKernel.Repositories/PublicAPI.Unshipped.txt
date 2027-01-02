@@ -5,6 +5,11 @@ override SharedKernel.Repositories.RepositoryExtractionPlan.ToString() -> string
 override SharedKernel.Repositories.RepositoryProvenance.Equals(object? obj) -> bool
 override SharedKernel.Repositories.RepositoryProvenance.GetHashCode() -> int
 override SharedKernel.Repositories.RepositoryProvenance.ToString() -> string!
+SharedKernel.Repositories.IRepositoryIssueStore.Find(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.RepositoryIssue?>!
+SharedKernel.Repositories.IRepositoryIssueStore.ListOpen(string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.RepositoryIssue!>!>!
+SharedKernel.Repositories.IRepositoryLabelStore.Create(SharedKernel.Forge.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryLabelStore.List(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.RepositoryLabel!>!>!
+SharedKernel.Repositories.IRepositoryLabelStore.Update(string! currentName, SharedKernel.Forge.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.PublicationGuard
 SharedKernel.Repositories.RepositoryExtraction
 SharedKernel.Repositories.RepositoryExtraction.Plan(string! root, System.Collections.Generic.IReadOnlyList<string!>! paths, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryExtractionPlan!>!
@@ -142,9 +147,6 @@ override SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions.ToString()
 override SharedKernel.Repositories.RepositoryFeature.Equals(object? obj) -> bool
 override SharedKernel.Repositories.RepositoryFeature.GetHashCode() -> int
 override SharedKernel.Repositories.RepositoryFeature.ToString() -> string!
-override SharedKernel.Repositories.RepositoryLabel.Equals(object? obj) -> bool
-override SharedKernel.Repositories.RepositoryLabel.GetHashCode() -> int
-override SharedKernel.Repositories.RepositoryLabel.ToString() -> string!
 override SharedKernel.Repositories.RepositoryLanguage.Equals(object? obj) -> bool
 override SharedKernel.Repositories.RepositoryLanguage.GetHashCode() -> int
 override SharedKernel.Repositories.RepositoryLanguage.ToString() -> string!
@@ -242,10 +244,7 @@ SharedKernel.Repositories.GitHubProjectTarget.Owner.get -> string!
 SharedKernel.Repositories.GitHubProjectTarget.Owner.init -> void
 SharedKernel.Repositories.GitHubRoadmapItemReference
 SharedKernel.Repositories.IRepositoryLabelStore
-SharedKernel.Repositories.IRepositoryLabelStore.Create(SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.IRepositoryLabelStore.List(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!>!
 SharedKernel.Repositories.IRepositoryLabelStore.Repository.get -> string!
-SharedKernel.Repositories.IRepositoryLabelStore.Update(string! currentName, SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.JsonVerifier
 SharedKernel.Repositories.LicenseExceptionVerification
 SharedKernel.Repositories.LicenseExceptionVerification.<Clone>$() -> SharedKernel.Repositories.LicenseExceptionVerification!
@@ -276,17 +275,6 @@ SharedKernel.Repositories.RepositoryFeature.Id.get -> string!
 SharedKernel.Repositories.RepositoryFeature.NeedsSdkVersion.get -> bool
 SharedKernel.Repositories.RepositoryFeature.RequiredLanguage.get -> SharedKernel.Repositories.RepositoryLanguage?
 SharedKernel.Repositories.RepositoryFeature.SelectedByDefault.get -> bool
-SharedKernel.Repositories.RepositoryLabel
-SharedKernel.Repositories.RepositoryLabel.<Clone>$() -> SharedKernel.Repositories.RepositoryLabel!
-SharedKernel.Repositories.RepositoryLabel.Color.get -> string!
-SharedKernel.Repositories.RepositoryLabel.Color.init -> void
-SharedKernel.Repositories.RepositoryLabel.Deconstruct(out string! Name, out string! Color, out string! Description) -> void
-SharedKernel.Repositories.RepositoryLabel.Description.get -> string!
-SharedKernel.Repositories.RepositoryLabel.Description.init -> void
-SharedKernel.Repositories.RepositoryLabel.Equals(SharedKernel.Repositories.RepositoryLabel? other) -> bool
-SharedKernel.Repositories.RepositoryLabel.Name.get -> string!
-SharedKernel.Repositories.RepositoryLabel.Name.init -> void
-SharedKernel.Repositories.RepositoryLabel.RepositoryLabel(string! Name, string! Color, string! Description) -> void
 SharedKernel.Repositories.RepositoryLabelSync
 SharedKernel.Repositories.RepositoryLanguage
 SharedKernel.Repositories.RepositoryLanguage.<Clone>$() -> SharedKernel.Repositories.RepositoryLanguage!
@@ -428,6 +416,7 @@ SharedKernel.Repositories.VerificationIssue.Path.init -> void
 SharedKernel.Repositories.VerificationIssue.VerificationIssue(string! Path, string! Message) -> void
 static SharedKernel.Repositories.RepositoryExtractionPlan.operator !=(SharedKernel.Repositories.RepositoryExtractionPlan? left, SharedKernel.Repositories.RepositoryExtractionPlan? right) -> bool
 static SharedKernel.Repositories.RepositoryExtractionPlan.operator ==(SharedKernel.Repositories.RepositoryExtractionPlan? left, SharedKernel.Repositories.RepositoryExtractionPlan? right) -> bool
+static SharedKernel.Repositories.RepositoryLabelSync.Run(System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.RepositoryLabel!>! labels, SharedKernel.Repositories.IRepositoryLabelStore! store, bool force, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Repositories.RepositoryProvenance.operator !=(SharedKernel.Repositories.RepositoryProvenance? left, SharedKernel.Repositories.RepositoryProvenance? right) -> bool
 static SharedKernel.Repositories.RepositoryProvenance.operator ==(SharedKernel.Repositories.RepositoryProvenance? left, SharedKernel.Repositories.RepositoryProvenance? right) -> bool
 static SharedKernel.Repositories.RoadmapQuery.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -482,8 +471,6 @@ static SharedKernel.Repositories.RepositoryFeature.DefaultsFor(SharedKernel.Repo
 static SharedKernel.Repositories.RepositoryFeature.operator !=(SharedKernel.Repositories.RepositoryFeature? left, SharedKernel.Repositories.RepositoryFeature? right) -> bool
 static SharedKernel.Repositories.RepositoryFeature.operator ==(SharedKernel.Repositories.RepositoryFeature? left, SharedKernel.Repositories.RepositoryFeature? right) -> bool
 static SharedKernel.Repositories.RepositoryFeature.TryParse(string? text, out SharedKernel.Repositories.RepositoryFeature? feature) -> bool
-static SharedKernel.Repositories.RepositoryLabel.operator !=(SharedKernel.Repositories.RepositoryLabel? left, SharedKernel.Repositories.RepositoryLabel? right) -> bool
-static SharedKernel.Repositories.RepositoryLabel.operator ==(SharedKernel.Repositories.RepositoryLabel? left, SharedKernel.Repositories.RepositoryLabel? right) -> bool
 static SharedKernel.Repositories.RepositoryLabelSync.Run(string! rootPath, SharedKernel.Repositories.IRepositoryLabelStore! store, bool force, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Repositories.RepositoryLanguage.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLanguage!>!
 static SharedKernel.Repositories.RepositoryLanguage.operator !=(SharedKernel.Repositories.RepositoryLanguage? left, SharedKernel.Repositories.RepositoryLanguage? right) -> bool
@@ -694,34 +681,12 @@ static SharedKernel.Repositories.LockPolicyConfiguration.operator ==(SharedKerne
 SharedKernel.Repositories.IRepositoryIssueStore
 SharedKernel.Repositories.IRepositoryIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.IRepositoryIssueStore.Comment(long number, string! body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.IRepositoryIssueStore.Find(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
-SharedKernel.Repositories.IRepositoryIssueStore.ListOpen(string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
 SharedKernel.Repositories.IRepositoryIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.IRepositoryIssueStore.Repository.get -> string!
 SharedKernel.Repositories.IRepositoryPullRequestStore
 SharedKernel.Repositories.IRepositoryPullRequestStore.CreateDraft(SharedKernel.Repositories.RepositoryPullRequestDraft! draft, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest!>!
 SharedKernel.Repositories.IRepositoryPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
 SharedKernel.Repositories.IRepositoryPullRequestStore.Repository.get -> string!
-SharedKernel.Repositories.RepositoryIssue
-SharedKernel.Repositories.RepositoryIssue.<Clone>$() -> SharedKernel.Repositories.RepositoryIssue!
-SharedKernel.Repositories.RepositoryIssue.Address.get -> System.Uri!
-SharedKernel.Repositories.RepositoryIssue.Address.init -> void
-SharedKernel.Repositories.RepositoryIssue.Author.get -> string!
-SharedKernel.Repositories.RepositoryIssue.Author.init -> void
-SharedKernel.Repositories.RepositoryIssue.Body.get -> string!
-SharedKernel.Repositories.RepositoryIssue.Body.init -> void
-SharedKernel.Repositories.RepositoryIssue.Deconstruct(out long Number, out string! Title, out string! Body, out string! Author, out System.Collections.Generic.IReadOnlyList<string!>! Labels, out bool IsOpen, out System.Uri! Address) -> void
-SharedKernel.Repositories.RepositoryIssue.Equals(SharedKernel.Repositories.RepositoryIssue? other) -> bool
-SharedKernel.Repositories.RepositoryIssue.HasLabel(string! label) -> bool
-SharedKernel.Repositories.RepositoryIssue.IsOpen.get -> bool
-SharedKernel.Repositories.RepositoryIssue.IsOpen.init -> void
-SharedKernel.Repositories.RepositoryIssue.Labels.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.RepositoryIssue.Labels.init -> void
-SharedKernel.Repositories.RepositoryIssue.Number.get -> long
-SharedKernel.Repositories.RepositoryIssue.Number.init -> void
-SharedKernel.Repositories.RepositoryIssue.RepositoryIssue(long Number, string! Title, string! Body, string! Author, System.Collections.Generic.IReadOnlyList<string!>! Labels, bool IsOpen, System.Uri! Address) -> void
-SharedKernel.Repositories.RepositoryIssue.Title.get -> string!
-SharedKernel.Repositories.RepositoryIssue.Title.init -> void
 SharedKernel.Repositories.RepositoryPullRequest
 SharedKernel.Repositories.RepositoryPullRequest.<Clone>$() -> SharedKernel.Repositories.RepositoryPullRequest!
 SharedKernel.Repositories.RepositoryPullRequest.Address.get -> System.Uri!
@@ -754,115 +719,18 @@ SharedKernel.Repositories.RepositoryPullRequestDraft.Title.get -> string!
 SharedKernel.Repositories.RepositoryPullRequestDraft.Title.init -> void
 SharedKernel.Repositories.WebhookSignature
 const SharedKernel.Repositories.WebhookSignature.HeaderName = "X-Hub-Signature-256" -> string!
-override SharedKernel.Repositories.RepositoryIssue.Equals(object? obj) -> bool
-override SharedKernel.Repositories.RepositoryIssue.GetHashCode() -> int
-override SharedKernel.Repositories.RepositoryIssue.ToString() -> string!
 override SharedKernel.Repositories.RepositoryPullRequest.Equals(object? obj) -> bool
 override SharedKernel.Repositories.RepositoryPullRequest.GetHashCode() -> int
 override SharedKernel.Repositories.RepositoryPullRequest.ToString() -> string!
 override SharedKernel.Repositories.RepositoryPullRequestDraft.Equals(object? obj) -> bool
 override SharedKernel.Repositories.RepositoryPullRequestDraft.GetHashCode() -> int
 override SharedKernel.Repositories.RepositoryPullRequestDraft.ToString() -> string!
-static SharedKernel.Repositories.RepositoryIssue.operator !=(SharedKernel.Repositories.RepositoryIssue? left, SharedKernel.Repositories.RepositoryIssue? right) -> bool
-static SharedKernel.Repositories.RepositoryIssue.operator ==(SharedKernel.Repositories.RepositoryIssue? left, SharedKernel.Repositories.RepositoryIssue? right) -> bool
 static SharedKernel.Repositories.RepositoryPullRequest.operator !=(SharedKernel.Repositories.RepositoryPullRequest? left, SharedKernel.Repositories.RepositoryPullRequest? right) -> bool
 static SharedKernel.Repositories.RepositoryPullRequest.operator ==(SharedKernel.Repositories.RepositoryPullRequest? left, SharedKernel.Repositories.RepositoryPullRequest? right) -> bool
 static SharedKernel.Repositories.RepositoryPullRequestDraft.operator !=(SharedKernel.Repositories.RepositoryPullRequestDraft? left, SharedKernel.Repositories.RepositoryPullRequestDraft? right) -> bool
 static SharedKernel.Repositories.RepositoryPullRequestDraft.operator ==(SharedKernel.Repositories.RepositoryPullRequestDraft? left, SharedKernel.Repositories.RepositoryPullRequestDraft? right) -> bool
 static SharedKernel.Repositories.VerificationReport.Write(System.Collections.Generic.IReadOnlyCollection<SharedKernel.Repositories.VerificationIssue!>! issues, string! passed, string! heading, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.WebhookSignature.IsValid(System.ReadOnlySpan<byte> body, string? signature, string! secret) -> bool
-SharedKernel.Repositories.AgentCheck
-SharedKernel.Repositories.AgentCheck.<Clone>$() -> SharedKernel.Repositories.AgentCheck!
-SharedKernel.Repositories.AgentCheck.AgentCheck(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Command) -> void
-SharedKernel.Repositories.AgentCheck.Command.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.AgentCheck.Command.init -> void
-SharedKernel.Repositories.AgentCheck.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! Command) -> void
-SharedKernel.Repositories.AgentCheck.Equals(SharedKernel.Repositories.AgentCheck? other) -> bool
-SharedKernel.Repositories.AgentCheck.Name.get -> string!
-SharedKernel.Repositories.AgentCheck.Name.init -> void
-SharedKernel.Repositories.AgentConfiguration
-SharedKernel.Repositories.AgentConfiguration.<Clone>$() -> SharedKernel.Repositories.AgentConfiguration!
-SharedKernel.Repositories.AgentConfiguration.AgentConfiguration(int Version, string! Image, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! Setup, System.Collections.Generic.IReadOnlyList<string!>! Test, System.Collections.Generic.IReadOnlyList<string!>! TestPaths, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.AgentCheck!>! Checks) -> void
-SharedKernel.Repositories.AgentConfiguration.Checks.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.AgentCheck!>!
-SharedKernel.Repositories.AgentConfiguration.Checks.init -> void
-SharedKernel.Repositories.AgentConfiguration.Deconstruct(out int Version, out string! Image, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! Setup, out System.Collections.Generic.IReadOnlyList<string!>! Test, out System.Collections.Generic.IReadOnlyList<string!>! TestPaths, out System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.AgentCheck!>! Checks) -> void
-SharedKernel.Repositories.AgentConfiguration.Equals(SharedKernel.Repositories.AgentConfiguration? other) -> bool
-SharedKernel.Repositories.AgentConfiguration.Image.get -> string!
-SharedKernel.Repositories.AgentConfiguration.Image.init -> void
-SharedKernel.Repositories.AgentConfiguration.IsTestPath(string! path) -> bool
-SharedKernel.Repositories.AgentConfiguration.Setup.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
-SharedKernel.Repositories.AgentConfiguration.Setup.init -> void
-SharedKernel.Repositories.AgentConfiguration.Test.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.AgentConfiguration.Test.init -> void
-SharedKernel.Repositories.AgentConfiguration.TestPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.AgentConfiguration.TestPaths.init -> void
-SharedKernel.Repositories.AgentConfiguration.Version.get -> int
-SharedKernel.Repositories.AgentConfiguration.Version.init -> void
-SharedKernel.Repositories.AgentConfigurationFile
-SharedKernel.Repositories.WorkItem
-SharedKernel.Repositories.WorkItem.<Clone>$() -> SharedKernel.Repositories.WorkItem!
-SharedKernel.Repositories.WorkItem.AcceptanceCriteria.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.WorkItem.AcceptanceCriteria.init -> void
-SharedKernel.Repositories.WorkItem.Deconstruct(out long Number, out string! Title, out string! Description, out string! Goal, out System.Collections.Generic.IReadOnlyList<string!>! AcceptanceCriteria) -> void
-SharedKernel.Repositories.WorkItem.Description.get -> string!
-SharedKernel.Repositories.WorkItem.Description.init -> void
-SharedKernel.Repositories.WorkItem.Equals(SharedKernel.Repositories.WorkItem? other) -> bool
-SharedKernel.Repositories.WorkItem.Goal.get -> string!
-SharedKernel.Repositories.WorkItem.Goal.init -> void
-SharedKernel.Repositories.WorkItem.Number.get -> long
-SharedKernel.Repositories.WorkItem.Number.init -> void
-SharedKernel.Repositories.WorkItem.Title.get -> string!
-SharedKernel.Repositories.WorkItem.Title.init -> void
-SharedKernel.Repositories.WorkItem.WorkItem(long Number, string! Title, string! Description, string! Goal, System.Collections.Generic.IReadOnlyList<string!>! AcceptanceCriteria) -> void
-SharedKernel.Repositories.WorkItemLabels
-SharedKernel.Repositories.WorkItemProblem
-SharedKernel.Repositories.WorkItemProblem.AuthorNotAllowed = 2 -> SharedKernel.Repositories.WorkItemProblem
-SharedKernel.Repositories.WorkItemProblem.Closed = 0 -> SharedKernel.Repositories.WorkItemProblem
-SharedKernel.Repositories.WorkItemProblem.MissingAcceptanceCriteria = 4 -> SharedKernel.Repositories.WorkItemProblem
-SharedKernel.Repositories.WorkItemProblem.MissingGoal = 3 -> SharedKernel.Repositories.WorkItemProblem
-SharedKernel.Repositories.WorkItemProblem.MissingReadyLabel = 1 -> SharedKernel.Repositories.WorkItemProblem
-SharedKernel.Repositories.WorkItemReader
-SharedKernel.Repositories.WorkItemReading
-SharedKernel.Repositories.WorkItemReading.<Clone>$() -> SharedKernel.Repositories.WorkItemReading!
-SharedKernel.Repositories.WorkItemReading.Deconstruct(out SharedKernel.Repositories.WorkItem? Item, out System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.WorkItemProblem>! Problems) -> void
-SharedKernel.Repositories.WorkItemReading.Equals(SharedKernel.Repositories.WorkItemReading? other) -> bool
-SharedKernel.Repositories.WorkItemReading.Explain() -> string!
-SharedKernel.Repositories.WorkItemReading.Item.get -> SharedKernel.Repositories.WorkItem?
-SharedKernel.Repositories.WorkItemReading.Item.init -> void
-SharedKernel.Repositories.WorkItemReading.Problems.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.WorkItemProblem>!
-SharedKernel.Repositories.WorkItemReading.Problems.init -> void
-SharedKernel.Repositories.WorkItemReading.WorkItemReading(SharedKernel.Repositories.WorkItem? Item, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.WorkItemProblem>! Problems) -> void
-const SharedKernel.Repositories.AgentConfigurationFile.RelativePath = ".config/sharedkernel-agents.json" -> string!
-const SharedKernel.Repositories.WorkItemLabels.Blocked = "agent: blocked" -> string!
-const SharedKernel.Repositories.WorkItemLabels.InReview = "agent: in review" -> string!
-const SharedKernel.Repositories.WorkItemLabels.NeedsInformation = "agent: needs info" -> string!
-const SharedKernel.Repositories.WorkItemLabels.Ready = "agent: ready" -> string!
-const SharedKernel.Repositories.WorkItemLabels.Working = "agent: working" -> string!
-override SharedKernel.Repositories.AgentCheck.Equals(object? obj) -> bool
-override SharedKernel.Repositories.AgentCheck.GetHashCode() -> int
-override SharedKernel.Repositories.AgentCheck.ToString() -> string!
-override SharedKernel.Repositories.AgentConfiguration.Equals(object? obj) -> bool
-override SharedKernel.Repositories.AgentConfiguration.GetHashCode() -> int
-override SharedKernel.Repositories.AgentConfiguration.ToString() -> string!
-override SharedKernel.Repositories.WorkItem.Equals(object? obj) -> bool
-override SharedKernel.Repositories.WorkItem.GetHashCode() -> int
-override SharedKernel.Repositories.WorkItem.ToString() -> string!
-override SharedKernel.Repositories.WorkItemReading.Equals(object? obj) -> bool
-override SharedKernel.Repositories.WorkItemReading.GetHashCode() -> int
-override SharedKernel.Repositories.WorkItemReading.ToString() -> string!
-static SharedKernel.Repositories.AgentCheck.operator !=(SharedKernel.Repositories.AgentCheck? left, SharedKernel.Repositories.AgentCheck? right) -> bool
-static SharedKernel.Repositories.AgentCheck.operator ==(SharedKernel.Repositories.AgentCheck? left, SharedKernel.Repositories.AgentCheck? right) -> bool
-static SharedKernel.Repositories.AgentConfiguration.operator !=(SharedKernel.Repositories.AgentConfiguration? left, SharedKernel.Repositories.AgentConfiguration? right) -> bool
-static SharedKernel.Repositories.AgentConfiguration.operator ==(SharedKernel.Repositories.AgentConfiguration? left, SharedKernel.Repositories.AgentConfiguration? right) -> bool
-static SharedKernel.Repositories.AgentConfigurationFile.Parse(System.ReadOnlySpan<byte> content) -> SharedKernel.Repositories.AgentConfiguration!
-static SharedKernel.Repositories.AgentConfigurationFile.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.AgentConfiguration!>!
-static SharedKernel.Repositories.RepositoryLabelSync.Run(System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>! labels, SharedKernel.Repositories.IRepositoryLabelStore! store, bool force, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
-static SharedKernel.Repositories.WorkItem.operator !=(SharedKernel.Repositories.WorkItem? left, SharedKernel.Repositories.WorkItem? right) -> bool
-static SharedKernel.Repositories.WorkItem.operator ==(SharedKernel.Repositories.WorkItem? left, SharedKernel.Repositories.WorkItem? right) -> bool
-static SharedKernel.Repositories.WorkItemLabels.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!
-static SharedKernel.Repositories.WorkItemReader.Read(SharedKernel.Repositories.RepositoryIssue! issue, System.Collections.Generic.IReadOnlyCollection<string!>! allowedAuthors) -> SharedKernel.Repositories.WorkItemReading!
-static SharedKernel.Repositories.WorkItemReading.operator !=(SharedKernel.Repositories.WorkItemReading? left, SharedKernel.Repositories.WorkItemReading? right) -> bool
-static SharedKernel.Repositories.WorkItemReading.operator ==(SharedKernel.Repositories.WorkItemReading? left, SharedKernel.Repositories.WorkItemReading? right) -> bool
 SharedKernel.Repositories.GitAuthor
 SharedKernel.Repositories.GitAuthor.<Clone>$() -> SharedKernel.Repositories.GitAuthor!
 SharedKernel.Repositories.GitAuthor.Deconstruct(out string! Name, out string! Email) -> void
@@ -949,59 +817,6 @@ static SharedKernel.Repositories.CommitSigner.SignHead(string! directory, bool a
 SharedKernel.Repositories.SigningKeyProvisioner
 const SharedKernel.Repositories.SigningKeyProvisioner.DefaultComment = "agent-signing" -> string!
 static SharedKernel.Repositories.SigningKeyProvisioner.Create(string! path, string! comment, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
-SharedKernel.Repositories.RepositoryEcosystem
-SharedKernel.Repositories.RepositoryEcosystem.Id.get -> string!
-override SharedKernel.Repositories.RepositoryEcosystem.ToString() -> string!
-static SharedKernel.Repositories.RepositoryEcosystem.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryEcosystem!>!
-static SharedKernel.Repositories.RepositoryEcosystem.Detect(System.Collections.Generic.IEnumerable<string!>! paths) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryEcosystem!>!
-static SharedKernel.Repositories.RepositoryEcosystem.TryParse(string? text, out SharedKernel.Repositories.RepositoryEcosystem? ecosystem) -> bool
-static readonly SharedKernel.Repositories.RepositoryEcosystem.Dotnet -> SharedKernel.Repositories.RepositoryEcosystem!
-static readonly SharedKernel.Repositories.RepositoryEcosystem.Go -> SharedKernel.Repositories.RepositoryEcosystem!
-static readonly SharedKernel.Repositories.RepositoryEcosystem.Npm -> SharedKernel.Repositories.RepositoryEcosystem!
-static readonly SharedKernel.Repositories.RepositoryEcosystem.Python -> SharedKernel.Repositories.RepositoryEcosystem!
-static readonly SharedKernel.Repositories.RepositoryEcosystem.Rust -> SharedKernel.Repositories.RepositoryEcosystem!
-SharedKernel.Repositories.AgentConfiguration.Ecosystems.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.AgentConfiguration.Ecosystems.init -> void
-SharedKernel.Repositories.AgentConfiguration.RestoreHosts.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.AgentConfiguration.RestoreHosts.init -> void
-SharedKernel.Repositories.AgentConfiguration.RiskClasses(string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.AgentConfiguration.RiskPaths.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
-SharedKernel.Repositories.AgentConfiguration.RiskPaths.init -> void
-SharedKernel.Repositories.AgentConfiguration.Scans.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.AgentScan!>!
-SharedKernel.Repositories.AgentConfiguration.Scans.init -> void
-SharedKernel.Repositories.AgentConfiguration.Skills.get -> SharedKernel.Repositories.AgentSkillSettings!
-SharedKernel.Repositories.AgentConfiguration.Skills.init -> void
-SharedKernel.Repositories.AgentScan
-SharedKernel.Repositories.AgentScan.<Clone>$() -> SharedKernel.Repositories.AgentScan!
-SharedKernel.Repositories.AgentScan.AgentScan(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Command, string! Sarif) -> void
-SharedKernel.Repositories.AgentScan.Command.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.AgentScan.Command.init -> void
-SharedKernel.Repositories.AgentScan.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! Command, out string! Sarif) -> void
-SharedKernel.Repositories.AgentScan.Equals(SharedKernel.Repositories.AgentScan? other) -> bool
-SharedKernel.Repositories.AgentScan.Name.get -> string!
-SharedKernel.Repositories.AgentScan.Name.init -> void
-SharedKernel.Repositories.AgentScan.Sarif.get -> string!
-SharedKernel.Repositories.AgentScan.Sarif.init -> void
-SharedKernel.Repositories.AgentSkillSettings
-SharedKernel.Repositories.AgentSkillSettings.<Clone>$() -> SharedKernel.Repositories.AgentSkillSettings!
-SharedKernel.Repositories.AgentSkillSettings.AgentSkillSettings(System.Collections.Generic.IReadOnlyList<string!>! Disabled) -> void
-SharedKernel.Repositories.AgentSkillSettings.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Disabled) -> void
-SharedKernel.Repositories.AgentSkillSettings.Disabled.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.AgentSkillSettings.Disabled.init -> void
-SharedKernel.Repositories.AgentSkillSettings.Equals(SharedKernel.Repositories.AgentSkillSettings? other) -> bool
-SharedKernel.Repositories.RepositoryGlob
-override SharedKernel.Repositories.AgentScan.Equals(object? obj) -> bool
-override SharedKernel.Repositories.AgentScan.GetHashCode() -> int
-override SharedKernel.Repositories.AgentScan.ToString() -> string!
-override SharedKernel.Repositories.AgentSkillSettings.Equals(object? obj) -> bool
-override SharedKernel.Repositories.AgentSkillSettings.GetHashCode() -> int
-override SharedKernel.Repositories.AgentSkillSettings.ToString() -> string!
-static SharedKernel.Repositories.AgentScan.operator !=(SharedKernel.Repositories.AgentScan? left, SharedKernel.Repositories.AgentScan? right) -> bool
-static SharedKernel.Repositories.AgentScan.operator ==(SharedKernel.Repositories.AgentScan? left, SharedKernel.Repositories.AgentScan? right) -> bool
-static SharedKernel.Repositories.AgentSkillSettings.operator !=(SharedKernel.Repositories.AgentSkillSettings? left, SharedKernel.Repositories.AgentSkillSettings? right) -> bool
-static SharedKernel.Repositories.AgentSkillSettings.operator ==(SharedKernel.Repositories.AgentSkillSettings? left, SharedKernel.Repositories.AgentSkillSettings? right) -> bool
-static SharedKernel.Repositories.RepositoryGlob.IsMatch(string! pattern, string! path) -> bool
-static SharedKernel.Repositories.RepositoryGlob.IsValid(string? pattern) -> bool
 SharedKernel.Repositories.CommitCheckState
 SharedKernel.Repositories.CommitCheckState.Failed = 2 -> SharedKernel.Repositories.CommitCheckState
 SharedKernel.Repositories.CommitCheckState.None = 0 -> SharedKernel.Repositories.CommitCheckState

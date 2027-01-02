@@ -4,6 +4,8 @@
   "lockExemptProjects": [
     "src/SharedKernel/SharedKernel.AI.Agents.Mcp/SharedKernel.AI.Agents.Mcp.csproj",
     "src/SharedKernel/SharedKernel.AI.Agents/SharedKernel.AI.Agents.csproj",
+    "src/SharedKernel/SharedKernel.AI.Repositories/SharedKernel.AI.Repositories.csproj",
+    "src/SharedKernel/SharedKernel.Markdown/SharedKernel.Markdown.csproj",
     "src/SharedKernel/SharedKernel.AI.Models/SharedKernel.AI.Models.csproj",
     "src/SharedKernel/SharedKernel.AI/SharedKernel.AI.csproj",
     "src/SharedKernel/SharedKernel.Android/SharedKernel.Android.csproj",

@@ -37,6 +37,8 @@ prefix `PandaBear.`.
 | Run coding agents with file tools, sandboxed commands, skills and limits, and record every step | [AI agents](../src/SharedKernel/SharedKernel.AI.Agents/README.md) |
 | Give agents the tools of Model Context Protocol servers: only granted tools, off when their description changes | [AI agents with MCP](../src/SharedKernel/SharedKernel.AI.Agents.Mcp/README.md) |
 | Ask free, local or private chat models through one `IChatClient` that never relaxes its rules | [AI models](../src/SharedKernel/SharedKernel.AI.Models/README.md) |
+| Read the settings that a repository has for coding agents and decide whether an issue is ready for one | [AI repositories](../src/SharedKernel/SharedKernel.AI.Repositories/README.md) |
+| Read the headings of a Markdown document with their anchors | [Markdown](../src/SharedKernel/SharedKernel.Markdown/README.md) |
 | Record reviewed content licensing, provenance, and public attribution for photos and other works | [Content rights](../src/SharedKernel/SharedKernel.ContentRights/README.md) |
 | Model sellable programmes such as tours: availability and dates, typed prices, conditions, app-defined metrics, steps, translated text with publish rules, public views, listing groups, display sentences and JSON-LD | [Offerings](../src/SharedKernel/SharedKernel.Offerings/README.md) |
 | Model typed page sections: tone, eyebrow and heading level, paragraphs, questions, a person, quotes, images, a video link and a button, with an application extension point and V2's validation, and render them with the accessible site components | [Page sections](../src/SharedKernel/SharedKernel.PageSections/README.md) · [Page sections for Blazor](../src/SharedKernel/SharedKernel.PageSections.Blazor/README.md) |

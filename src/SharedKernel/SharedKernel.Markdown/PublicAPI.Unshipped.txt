@@ -1,0 +1,5 @@
+#nullable enable
+SharedKernel.Markdown.MarkdownHeadings
+static SharedKernel.Markdown.MarkdownHeadings.Lower(string! value) -> string!
+static SharedKernel.Markdown.MarkdownHeadings.NonFencedLines(System.Collections.Generic.IReadOnlyList<string!>! lines) -> System.Collections.Generic.IEnumerable<(int Number, string! Line)>!
+static SharedKernel.Markdown.MarkdownHeadings.Read(System.Collections.Generic.IReadOnlyList<string!>! lines) -> System.Collections.Generic.IEnumerable<(int Level, string! Title, string! Anchor)>!

@@ -1,6 +1,8 @@
 {
   "tests/SharedKernel.AI.Agents.Mcp.Tests.Unit/SharedKernel.AI.Agents.Mcp.Tests.Unit.csproj": 2,
   "tests/SharedKernel.AI.Agents.Tests.Unit/SharedKernel.AI.Agents.Tests.Unit.csproj": 8,
+  "tests/SharedKernel.AI.Repositories.Tests.Unit/SharedKernel.AI.Repositories.Tests.Unit.csproj": 2,
+  "tests/SharedKernel.Markdown.Tests.Unit/SharedKernel.Markdown.Tests.Unit.csproj": 2,
   "tests/SharedKernel.AI.Models.Tests.Unit/SharedKernel.AI.Models.Tests.Unit.csproj": 3,
   "tests/SharedKernel.AI.Tests.Unit/SharedKernel.AI.Tests.Unit.csproj": 2,
   "tests/SharedKernel.ApiVersioning.AspNetCore.Tests.Component/SharedKernel.ApiVersioning.AspNetCore.Tests.Component.csproj": 4,

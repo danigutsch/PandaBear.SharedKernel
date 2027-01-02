@@ -1,3 +1,5 @@
+using SharedKernel.Forge;
+
 namespace SharedKernel.Repositories.Tests.Unit;
 
 /// <summary>Pins which lock policy rules and repository labels the consumer configuration refuses.</summary>

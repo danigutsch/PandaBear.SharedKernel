@@ -35,6 +35,10 @@ recovery fence, the event contract, the management client and the conditional en
 
 `SharedKernel.AI.Agents.Mcp.Tests.Unit` selects tools against grants and talks to a Model Context Protocol server in the test process, through pipes. It starts no other server.
 `SharedKernel.AI.Agents.Tests.Unit` runs agents with scripted answers of a model, real files and a fake sandbox. It contacts no model.
+`SharedKernel.AI.Repositories.Tests.Unit` checks the settings for coding agents, the reading of issues and the pack `packs/agent-work`.
+
+`SharedKernel.Markdown.Tests.Unit` checks heading anchors and fenced code.
+
 `SharedKernel.AI.Models.Tests.Unit` checks requests, answers, provider lists, rules and routing against recorded answers. It contacts no provider.
 
 `SharedKernel.Forge.Tests.Unit` checks what one round of the merge train decides, how statuses become a verdict, how a stack is read, the train and the

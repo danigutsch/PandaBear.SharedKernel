@@ -26,10 +26,14 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Markdown": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.IO": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.Markdown": {
         "type": "Project"
       },
       "Microsoft.CodeAnalysis.Analyzers": {

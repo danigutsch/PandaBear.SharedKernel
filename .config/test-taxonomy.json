@@ -8,6 +8,8 @@
     {"path":"benchmarks/SharedKernel.Results.Benchmarks/SharedKernel.Results.Benchmarks.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.AI.Agents.Mcp/SharedKernel.AI.Agents.Mcp.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.AI.Agents/SharedKernel.AI.Agents.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.AI.Repositories/SharedKernel.AI.Repositories.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Markdown/SharedKernel.Markdown.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.AI.Models/SharedKernel.AI.Models.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.AI/SharedKernel.AI.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.ApiVersioning.AspNetCore/SharedKernel.ApiVersioning.AspNetCore.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -243,6 +245,20 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.AI.Agents/SharedKernel.AI.Agents.csproj","type":"Unit","dependency":"temporary-files-and-in-process","capabilities":["AgentRunner","AgentTools"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.AI.Repositories.Tests.Unit/SharedKernel.AI.Repositories.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.AI.Repositories/SharedKernel.AI.Repositories.csproj","type":"Unit","dependency":"temporary-files-and-in-process","capabilities":["AgentConfigurationFile","WorkItemReader"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Markdown.Tests.Unit/SharedKernel.Markdown.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Markdown/SharedKernel.Markdown.csproj","type":"Unit","dependency":"in-process","capabilities":["MarkdownFence","MarkdownHeadingsAnchor"],"lane":"library"}
       ]
     },
     {
@@ -1219,7 +1235,7 @@
       "path": "tests/SharedKernel.Repositories.Tests.Unit/SharedKernel.Repositories.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Repositories/SharedKernel.Repositories.csproj","type":"Unit","dependency":"in-process","capabilities":["JsonVerifierInvalidUtf8","MarkdownLinkRulesAnchor"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Repositories/SharedKernel.Repositories.csproj","type":"Unit","dependency":"in-process","capabilities":["JsonVerifierInvalidUtf8","RepositoryLabelSync"],"lane":"library"}
       ]
     },
     {

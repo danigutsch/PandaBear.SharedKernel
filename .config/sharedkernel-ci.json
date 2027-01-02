@@ -96,6 +96,12 @@
         ]
       },
       {
+        "paths": ["packs/agent-work/*"],
+        "tests": [
+          "tests/SharedKernel.AI.Repositories.Tests.Unit/SharedKernel.AI.Repositories.Tests.Unit.csproj"
+        ]
+      },
+      {
         "paths": ["samples/homelab/apphost/syncthing.yaml"],
         "tests": [
           "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj",

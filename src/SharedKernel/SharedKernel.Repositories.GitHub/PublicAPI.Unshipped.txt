@@ -65,11 +65,11 @@ SharedKernel.Repositories.GitHub.GitHubDependencySnapshot
 SharedKernel.Repositories.GitHub.GitHubDependencySubmission
 SharedKernel.Repositories.GitHub.GitHubIssueSnapshotDigest
 SharedKernel.Repositories.GitHub.GitHubLabelStore
-SharedKernel.Repositories.GitHub.GitHubLabelStore.Create(SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubLabelStore.Create(SharedKernel.Forge.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.GitHub.GitHubLabelStore.GitHubLabelStore(string! repository, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
-SharedKernel.Repositories.GitHub.GitHubLabelStore.List(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!>!
+SharedKernel.Repositories.GitHub.GitHubLabelStore.List(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.RepositoryLabel!>!>!
 SharedKernel.Repositories.GitHub.GitHubLabelStore.Repository.get -> string!
-SharedKernel.Repositories.GitHub.GitHubLabelStore.Update(string! currentName, SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubLabelStore.Update(string! currentName, SharedKernel.Forge.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.GitHub.GitHubProjectTaxonomyVerifier
 SharedKernel.Repositories.GitHub.GitHubRoadmapIntake
 SharedKernel.Repositories.GitHub.GitHubRoadmapIntake.Apply(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
@@ -232,9 +232,9 @@ static SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview.operator
 SharedKernel.Repositories.GitHub.GitHubIssueStore
 SharedKernel.Repositories.GitHub.GitHubIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.GitHub.GitHubIssueStore.Comment(long number, string! body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.GitHub.GitHubIssueStore.Find(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.Find(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.RepositoryIssue?>!
 SharedKernel.Repositories.GitHub.GitHubIssueStore.GitHubIssueStore(string! repository, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
-SharedKernel.Repositories.GitHub.GitHubIssueStore.ListOpen(string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.ListOpen(string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.RepositoryIssue!>!>!
 SharedKernel.Repositories.GitHub.GitHubIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.GitHub.GitHubIssueStore.Repository.get -> string!
 SharedKernel.Repositories.GitHub.GitHubPullRequestStore
