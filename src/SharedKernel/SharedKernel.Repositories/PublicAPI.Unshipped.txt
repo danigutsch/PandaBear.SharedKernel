@@ -24,6 +24,10 @@ SharedKernel.Repositories.RepositoryExtractionPlan.ReusedPaths.get -> System.Col
 SharedKernel.Repositories.RepositoryExtractionPlan.ReusedPaths.init -> void
 SharedKernel.Repositories.RepositoryExtractionPlan.SourceRevision.get -> string!
 SharedKernel.Repositories.RepositoryExtractionPlan.SourceRevision.init -> void
+SharedKernel.Repositories.RepositoryPolicySources.Packs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.RepositoryPolicySources.Packs.init -> void
+SharedKernel.Repositories.RepositoryPolicySources.PackValues.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Repositories.RepositoryPolicySources.PackValues.init -> void
 SharedKernel.Repositories.RepositoryProvenance
 SharedKernel.Repositories.RepositoryProvenance.<Clone>$() -> SharedKernel.Repositories.RepositoryProvenance!
 SharedKernel.Repositories.RepositoryProvenance.Cluster.get -> string!
@@ -935,9 +939,6 @@ static SharedKernel.Repositories.GitCommitResult.operator !=(SharedKernel.Reposi
 static SharedKernel.Repositories.GitCommitResult.operator ==(SharedKernel.Repositories.GitCommitResult? left, SharedKernel.Repositories.GitCommitResult? right) -> bool
 static SharedKernel.Repositories.GitDiff.operator !=(SharedKernel.Repositories.GitDiff? left, SharedKernel.Repositories.GitDiff? right) -> bool
 static SharedKernel.Repositories.GitDiff.operator ==(SharedKernel.Repositories.GitDiff? left, SharedKernel.Repositories.GitDiff? right) -> bool
-SharedKernel.Repositories.RepositoryPolicySources.AgentImage.get -> string?
-SharedKernel.Repositories.RepositoryPolicySources.AgentImage.init -> void
-static readonly SharedKernel.Repositories.RepositoryFeature.AgentWork -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.RetiredSignerVerifier
 static SharedKernel.Repositories.RetiredSignerVerifier.Run(string! allowedSignersPath, string! publicKeyPath, System.DateOnly? lostBefore, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.SignerLabelVerifier

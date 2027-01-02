@@ -649,8 +649,8 @@ content the configuration produces. The tool names no forge, owner, or host; the
   `@@name@@` is an error. Nothing is executed or included.
 - `files` is a nonempty array. Each entry has a `path` (repository-relative, no `.git` directory at any depth, no segment that
   contains `~` or ends in `.` or a space, not a JSON file other than a `testconfig.json`, unique ignoring case) and exactly one of `profile` or `source`. `profile` is an embedded generic file: `gitattributes`,
-  `editorconfig`, `gitignore`, `readme`, `pull-request-template`, `issue-form-bug`, `issue-form-feature`,
-  or `issue-form-agent-task`.
+  `editorconfig`, `gitignore`, `readme`, `pull-request-template`, `issue-form-bug`,
+  or `issue-form-feature`.
   `source` is a repository-relative template file of at most 1 MiB that supplies the content, as for `CODEOWNERS`
   and CI workflow wrappers. `overwriteExisting` (default `false`) allows replacing an existing file that is
   unmanaged or edited by hand.
@@ -669,7 +669,7 @@ Embedded profiles, all generic: `gitattributes` (LF policy, CRLF for `.cmd` and 
 and explicit merge resolution for `packages.lock.json` and `packages.*.lock.json` at any depth while retaining LF text diffs),
 `editorconfig` (UTF-8, LF, final newline, indentation), `gitignore` (environment files, logs, temporary files, OS
 and IDE folders), `readme` (skeleton using the two variables), `pull-request-template`, `issue-form-bug`,
-`issue-form-feature`, `issue-form-agent-task` (YAML issue forms that GitHub and Forgejo read), `pre-commit-diff-check` (staged whitespace),
+`issue-form-feature` (YAML issue forms that GitHub and Forgejo read), `pre-commit-diff-check` (staged whitespace),
 `pre-push-diff-check` (pushed tip whitespace), `commit-msg-conventional` (Conventional Commits), the
 .NET SDK bootstrap scripts `sdk-bootstrap` (shell) and `sdk-bootstrap-powershell` (PowerShell; see
 [Verifying the pinned .NET SDK](#verifying-the-pinned-net-sdk)), and `tool-bootstrap` (shell; see
@@ -762,7 +762,8 @@ chosen language and features, writes the files and the configuration in one roll
 | `--forge <kind>` | Selects `github` or `forgejo` pull request templates and issue forms. |
 | `--ci-policy <path>` | Caller-owned JSON policy for the selected forge's pull request workflow. Requires `--forge`. |
 | `--tool-manifest-source <path>` | Caller-owned native local tool manifest, required with `tool-manifest`. Relative paths start at the invocation directory. |
-| `--agent-image <image>` | Container image, pinned by a SHA-256 digest, in which coding agents run the commands of the repository. Required with `agent-work`. |
+| `--pack <directory>` | A directory with a `repo-pack.json`, whose files and labels the repository gets. Repeat to use several. See [Packs](#packs). |
+| `--pack-value <name>=<value>` | A value that a selected pack needs. Repeat for each value. |
 | `--nuget-local-feed <path>` | Directory relative to the generated repository for the optional local source in `nuget-config`. |
 | `--nuget-local-package <pattern>` | Exact package ID or prefix ending in `*` to map to that feed. Repeat for multiple patterns. |
 | `--force` | Writes instead of previewing. |
@@ -867,12 +868,30 @@ pull requests, which receive a read-only token and no secrets. Repository owners
 under their own permissions policy. [GitHub workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) ·
 [Forgejo workflow security](https://forgejo.org/docs/latest/user/actions/reference/)
 
+### Packs
+
+A pack is a directory of templates, so a team or another repository can add files to new repositories without changing this
+tool. Its `repo-pack.json` has these properties:
+
+| Property | Meaning |
+| --- | --- |
+| `version` | `1`. |
+| `id` | The name that messages show. |
+| `language` | Optional. The `--language` that the repository must have. |
+| `values` | Optional. What the caller gives with `--pack-value`: a `name` in ASCII letters, a `description`, and a `kind`, which is `text` (default) or `image` for a container image pinned by digest. |
+| `files` | The files to write once: `source` in the pack, `path` in the repository, and optionally `forge`, which is `github` or `forgejo`. |
+| `labels` | Optional. Issue labels for `.config/sharedkernel-repo.json`, as [repository labels](#repository-labels) describes them. |
+
+A template can use `@@repositoryName@@` and `@@name@@` for each of its values. A value cannot have quotes, backslashes or control
+characters. A file that exists, or that two sources would write, is a conflict. The rules for the `path` of a [baseline file](#repository-baseline) that keep it out of `.git` apply, and links in it are
+refused. Use a pack only from a source that you trust: its files can be workflows and settings that run commands.
+
 ### Work by coding agents
 
-Add `--with agent-work` when coding agents should take issues of the repository to a draft pull request:
+Use the pack `packs/agent-work` of this repository when coding agents should take issues of the repository to a draft pull request:
 
 ```sh
-dotnet repo new --root ./example --language dotnet --sdk-version 11.0.101 --with agent-work --agent-image mcr.microsoft.com/dotnet/sdk@sha256:<digest> --forge github --force
+dotnet repo new --root ./example --language dotnet --sdk-version 11.0.101 --pack ./packs/agent-work --pack-value agentImage=mcr.microsoft.com/dotnet/sdk@sha256:<digest> --forge github --force
 ```
 
 - `.config/sharedkernel-agents.json` says how to restore, test and check a change. It expects the tests below `tests` and lock files for
@@ -888,7 +907,7 @@ dotnet repo seed-drift --root ./example --feature agents --feature global-json -
 ```
 
 Repeat `--feature` to choose from `agents`, `global-json`, `nuget-config`, `build-props`, `central-packages`, `tool-manifest`, `check-runner`,
-`publication-guard`, `signature-verifier`, and `agent-work`. Pass the expected `--sdk-version` for `global-json` and
+`publication-guard`, and `signature-verifier`. Name a pack with `--pack`, its values and `--forge` as for `new`. Pass the expected `--sdk-version` for `global-json` and
 `build-props`. Use `--name` when the name for `AGENTS.md` differs from the
 directory name. The check compares UTF-8 files up to 1 MiB, ignoring CRLF versus LF and a leading UTF-8 byte order mark.
 It reports `current`, `different`, or `missing` with each selected path and returns 1 for differences, missing files,

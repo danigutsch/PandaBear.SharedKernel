@@ -1,7 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using SharedKernel.CommandLine;
-using SharedKernel.Forge;
 using SharedKernel.Repositories;
 
 namespace SharedKernel.RepoConfig.Tool;
@@ -69,12 +68,11 @@ internal sealed class NewCommand
         Description = "SHA-256 digest-pinned image for the opt-in devcontainer feature.",
     };
 
-    private readonly Option<string?> _agentImage = ScaffoldCommands.AgentImageOption();
+    private readonly Option<string[]> _packs = ScaffoldCommands.PackOption();
 
-    private readonly Option<string?> _forge = new("--forge")
-    {
-        Description = "Place pull request and issue forms under github or forgejo paths."
-    };
+    private readonly Option<string[]> _packValues = ScaffoldCommands.PackValueOption();
+
+    private readonly Option<string?> _forge = ScaffoldCommands.ForgeOption("Place pull request and issue forms under github or forgejo paths.");
 
     private readonly Option<string?> _ciPolicy = new("--ci-policy")
     {
@@ -93,7 +91,6 @@ internal sealed class NewCommand
     {
         _root = root;
         _workingDirectory = workingDirectory;
-        _forge.AcceptOnlyFromAmong("github", "forgejo");
     }
 
     /// <summary>Creates the command.</summary>
@@ -123,7 +120,8 @@ internal sealed class NewCommand
             inputs._toolManifestSource,
             inputs._localFeed,
             inputs._localPackages,
-            inputs._agentImage,
+            inputs._packs,
+            inputs._packValues,
         };
         command.Validators.Add(inputs.RefuseBothFeatureLists);
         CommandExecution.SetGuardedAction(command, inputs.Run);
@@ -171,16 +169,12 @@ internal sealed class NewCommand
             parseResult.GetValue(_owner),
             parseResult.GetValue(_copyrightHolder))
         {
-            Forge = parseResult.GetValue(_forge) switch
-            {
-                "github" => ForgeKind.GitHub,
-                "forgejo" => ForgeKind.Forgejo,
-                _ => null
-            },
+            Forge = ScaffoldCommands.ParseForge(parseResult.GetValue(_forge)),
             CiPolicySource = ScaffoldCommands.ResolvePolicySource(parseResult.GetValue(_ciPolicy), _workingDirectory),
             ToolManifestSource = ScaffoldCommands.ResolvePolicySource(parseResult.GetValue(_toolManifestSource), _workingDirectory),
             NuGetLocalFeed = parseResult.GetValue(_localFeed),
             NuGetLocalPackages = parseResult.GetValue(_localPackages) ?? [],
-            AgentImage = parseResult.GetValue(_agentImage)
+            Packs = ScaffoldCommands.ResolvePacks(parseResult.GetValue(_packs), _workingDirectory),
+            PackValues = ScaffoldCommands.ParsePackValues(parseResult.GetValue(_packValues)),
         };
 }

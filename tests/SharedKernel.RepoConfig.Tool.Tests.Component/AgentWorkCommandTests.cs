@@ -8,7 +8,8 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 public sealed class AgentWorkCommandTests
 {
     private const string Image = "registry.example/sdk:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    private static readonly string[] Selection = ["--language", "dotnet", "--feature", "readme", "--feature", "agent-work"];
+    private static readonly string Pack = Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "packs", "agent-work");
+    private static readonly string[] Selection = ["--language", "dotnet", "--feature", "readme", "--pack", Pack];
 
     [Fact]
     public async Task The_settings_are_valid_and_name_the_image_of_the_caller()
@@ -17,7 +18,7 @@ public sealed class AgentWorkCommandTests
         using var workspace = new TemporaryRepoConfigWorkspace();
 
         // Act
-        var creation = await Run(workspace, [.. Selection, "--agent-image", Image, "--force"]);
+        var creation = await Run(workspace, [.. Selection, "--pack-value", "agentImage=" + Image, "--force"]);
 
         // Assert
         creation.ExitCode.ShouldBe(0, creation.Error);
@@ -36,7 +37,7 @@ public sealed class AgentWorkCommandTests
         using var workspace = new TemporaryRepoConfigWorkspace();
 
         // Act
-        await Run(workspace, [.. Selection, "--agent-image", Image, "--force"]);
+        await Run(workspace, [.. Selection, "--pack-value", "agentImage=" + Image, "--force"]);
         var verification = await BaselineVerify(workspace);
 
         // Assert
@@ -54,7 +55,7 @@ public sealed class AgentWorkCommandTests
         using var workspace = new TemporaryRepoConfigWorkspace();
 
         // Act
-        var creation = await Run(workspace, [.. Selection, "--agent-image", Image, "--forge", forge, "--force"]);
+        var creation = await Run(workspace, [.. Selection, "--pack-value", "agentImage=" + Image, "--forge", forge, "--force"]);
 
         // Assert
         creation.ExitCode.ShouldBe(0, creation.Error);
@@ -66,7 +67,7 @@ public sealed class AgentWorkCommandTests
     }
 
     [Fact]
-    public async Task Without_the_feature_there_is_no_form_and_no_label()
+    public async Task Without_the_pack_there_is_no_form_and_no_label()
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
@@ -87,29 +88,29 @@ public sealed class AgentWorkCommandTests
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
-        string[] option = image is null ? [] : ["--agent-image", image];
+        string[] option = image is null ? [] : ["--pack-value", "agentImage=" + image];
 
         // Act
         var creation = await Run(workspace, [.. Selection, .. option, "--force"]);
 
         // Assert
         creation.ExitCode.ShouldBe(1);
-        creation.Error.ShouldContain("--agent-image", StringComparison.Ordinal);
+        creation.Error.ShouldContain("--pack-value agentImage", StringComparison.Ordinal);
         workspace.FileExists("README.md").ShouldBeFalse();
     }
 
     [Fact]
-    public async Task An_image_without_the_feature_is_refused()
+    public async Task A_value_without_its_pack_is_refused()
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
 
         // Act
-        var creation = await Run(workspace, "--feature", "readme", "--agent-image", Image, "--force");
+        var creation = await Run(workspace, "--feature", "readme", "--pack-value", "agentImage=" + Image, "--force");
 
         // Assert
         creation.ExitCode.ShouldBe(1);
-        creation.Error.ShouldContain("agent-work", StringComparison.Ordinal);
+        creation.Error.ShouldContain("no selected pack has this value", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,11 +118,11 @@ public sealed class AgentWorkCommandTests
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
-        await Run(workspace, [.. Selection, "--agent-image", Image, "--force"]);
+        await Run(workspace, [.. Selection, "--pack-value", "agentImage=" + Image, "--force"]);
 
         // Act
-        var same = await SeedDrift(workspace, "--feature", "agent-work", "--agent-image", Image);
-        var other = await SeedDrift(workspace, "--feature", "agent-work", "--agent-image", Image.Replace("sdk:1", "sdk:2", StringComparison.Ordinal));
+        var same = await SeedDrift(workspace, "--pack", Pack, "--pack-value", "agentImage=" + Image);
+        var other = await SeedDrift(workspace, "--pack", Pack, "--pack-value", "agentImage=" + Image.Replace("sdk:1", "sdk:2", StringComparison.Ordinal));
 
         // Assert
         same.ExitCode.ShouldBe(0, same.Error);

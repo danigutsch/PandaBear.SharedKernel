@@ -191,8 +191,15 @@ public static class RepositoryScaffold
             return 1;
         }
 
+        var packs = await RepositoryPack.ReadAll(policySources, ct).ConfigureAwait(false);
+        if (packs.FirstOrDefault(pack => pack.Manifest.Language is { } needed && needed != repoLanguage.Id) is { } unfit)
+        {
+            await error.WriteLineAsync($"pack '{unfit.Manifest.Id}' needs --language {unfit.Manifest.Language}.".AsMemory(), ct).ConfigureAwait(false);
+            return 1;
+        }
+
         var policyFiles = await NewRepositoryPolicyFiles.Render(policySources, baseline, ct).ConfigureAwait(false);
-        var seedFiles = await RenderSeeds(repositoryName, features, sdk, policySources, policyFiles, ct).ConfigureAwait(false);
+        var seedFiles = await RenderSeeds(repositoryName, features, sdk, policySources, packs, policyFiles, ct).ConfigureAwait(false);
         if (devcontainerConfiguration is not null)
         {
             seedFiles = seedFiles.Append((".devcontainer/devcontainer.json", devcontainerConfiguration));
@@ -201,22 +208,16 @@ public static class RepositoryScaffold
         foreach (var (seedPath, content) in seedFiles)
         {
             var fullPath = RepositoryPath.Parse(seedPath).ResolveUnder(root);
-            if (File.Exists(fullPath) || Directory.Exists(fullPath))
+            if (FindConflict(entries, seedPath, fullPath) is { } conflict)
             {
-                await error.WriteLineAsync($"conflict: {seedPath} exists; new writes it only when it is missing.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
-            }
-
-            if (File.Exists(Path.GetDirectoryName(fullPath)))
-            {
-                await error.WriteLineAsync($"conflict: {seedPath} needs a parent directory, but a file exists there.".AsMemory(), ct).ConfigureAwait(false);
+                await error.WriteLineAsync($"conflict: {conflict}".AsMemory(), ct).ConfigureAwait(false);
                 return 1;
             }
 
             entries.Add(new BaselineEntry(seedPath, fullPath, BaselineStatus.Missing, content, null, false));
         }
 
-        var configuration = NewRepositoryCatalog.Serialize(baseline, features);
+        var configuration = NewRepositoryCatalog.Serialize(baseline, [.. packs.SelectMany(static pack => pack.Manifest.Labels)]);
         entries.Add(new BaselineEntry(ConsumerConfigurationFile.RelativePath, configurationPath, BaselineStatus.Missing, configuration, null, false));
         var changes = entries.Where(static e => e.Status != BaselineStatus.Current).ToArray();
         var settingChanges = settings.Where(static e => e.Status != BaselineStatus.Current).ToArray();
@@ -259,6 +260,23 @@ public static class RepositoryScaffold
         return 0;
     }
 
+    /// <summary>Returns why a write-once file cannot be written, or <see langword="null"/>.</summary>
+    private static string? FindConflict(List<BaselineEntry> entries, string path, string fullPath)
+    {
+        if (string.Equals(path, ConsumerConfigurationFile.RelativePath, StringComparison.OrdinalIgnoreCase)
+            || entries.Any(entry => string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)))
+        {
+            return $"two of the selected features and packs write {path}.";
+        }
+
+        if (Path.Exists(fullPath))
+        {
+            return $"{path} exists; new writes it only when it is missing.";
+        }
+
+        return File.Exists(Path.GetDirectoryName(fullPath)) ? $"{path} needs a parent directory, but a file exists there." : null;
+    }
+
     private static async Task<List<BaselineEntry>> PlanEntries(string root, BaselineConfiguration baseline, CancellationToken ct)
     {
         var planned = await BaselinePlanner.Plan(root, baseline, ct).ConfigureAwait(false);
@@ -267,9 +285,15 @@ public static class RepositoryScaffold
 
     private static async Task<IEnumerable<(string Path, string Content)>> RenderSeeds(
         string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, RepositoryPolicySources? sources,
-        IEnumerable<(string Path, string Content)> policyFiles, CancellationToken ct)
+        IReadOnlyList<RepositoryPack> packs, IEnumerable<(string Path, string Content)> policyFiles, CancellationToken ct)
     {
         var rendered = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, ct).ConfigureAwait(false);
-        return rendered.Concat(policyFiles);
+        List<(string Path, string Content)> files = [.. rendered, .. policyFiles];
+        foreach (var pack in packs)
+        {
+            files.AddRange(await pack.Render(repositoryName, sources?.Forge, sources?.PackValues ?? new Dictionary<string, string>(), ct).ConfigureAwait(false));
+        }
+
+        return files;
     }
 }

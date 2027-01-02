@@ -48,9 +48,10 @@ public static class RepositorySeedDrift
     {
         ArgumentNullException.ThrowIfNull(featureIds);
         ArgumentNullException.ThrowIfNull(output);
-        if (featureIds.Count == 0)
+        var packs = await RepositoryPack.ReadAll(sources, ct).ConfigureAwait(false);
+        if (featureIds.Count == 0 && packs.Count == 0)
         {
-            throw new InvalidOperationException("select at least one --feature to compare.");
+            throw new InvalidOperationException("select at least one --feature or --pack to compare.");
         }
 
         HashSet<RepositoryFeature> features = [];
@@ -79,13 +80,18 @@ public static class RepositorySeedDrift
 
         var root = Path.GetFullPath(rootPath);
         var repositoryName = name ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(root));
-        if ((name is not null || features.Contains(RepositoryFeature.Agents)) && !BaselineConfiguration.IsValidRepositoryName(repositoryName))
+        if ((name is not null || features.Contains(RepositoryFeature.Agents) || packs.Count > 0) && !BaselineConfiguration.IsValidRepositoryName(repositoryName))
         {
             throw new InvalidOperationException("invalid --name. Use 1 to 100 letters, digits, '.', '-', or '_'.");
         }
 
         var hasDrift = false;
-        var seeds = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, ct).ConfigureAwait(false);
+        List<(string Path, string Content)> seeds = [.. await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, ct).ConfigureAwait(false)];
+        foreach (var pack in packs)
+        {
+            seeds.AddRange(await pack.Render(repositoryName, sources?.Forge, sources?.PackValues ?? new Dictionary<string, string>(), ct).ConfigureAwait(false));
+        }
+
         foreach (var (path, expected) in seeds)
         {
             var actual = await ReadSeed(root, path, ct).ConfigureAwait(false);

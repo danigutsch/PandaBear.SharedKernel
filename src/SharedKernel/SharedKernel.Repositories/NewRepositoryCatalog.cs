@@ -86,7 +86,7 @@ internal static class NewRepositoryCatalog
 
         if (forge is { } selectedForge)
         {
-            files.AddRange(ForgeFiles(selectedForge, features));
+            files.AddRange(ForgeFiles(selectedForge));
         }
 
         return new BaselineConfiguration(
@@ -97,29 +97,22 @@ internal static class NewRepositoryCatalog
             hooks.Count == 0 ? null : new BaselineHooksConfiguration(hooks));
     }
 
-    /// <summary>Writes the consumer configuration of the new repository, with the labels of issues when coding agents work on them.</summary>
-    public static string Serialize(BaselineConfiguration baseline, IReadOnlyCollection<RepositoryFeature> features)
+    /// <summary>Writes the consumer configuration of the new repository, with the labels of the packs.</summary>
+    public static string Serialize(BaselineConfiguration baseline, IReadOnlyList<RepositoryLabel> labels)
     {
-        var labels = features.Contains(RepositoryFeature.AgentWork) ? WorkItemLabels.All : null;
-        return JsonSerializer.Serialize(new ConsumerConfiguration(1, Labels: labels, Baseline: baseline), ConsumerConfigurationJsonContext.Default.ConsumerConfiguration)
+        return JsonSerializer.Serialize(new ConsumerConfiguration(1, Labels: labels.Count == 0 ? null : labels, Baseline: baseline), ConsumerConfigurationJsonContext.Default.ConsumerConfiguration)
             .Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
     }
 
-    private static List<BaselineFileConfiguration> ForgeFiles(ForgeKind forge, IReadOnlyCollection<RepositoryFeature> features)
+    private static List<BaselineFileConfiguration> ForgeFiles(ForgeKind forge)
     {
         var directory = ForgeCiProfile.GetDirectory(forge);
         var suffix = forge == ForgeKind.Forgejo ? "-forgejo" : string.Empty;
-        List<BaselineFileConfiguration> files =
+        return
         [
             new($"{directory}/pull_request_template.md", Profile: "pull-request-template"),
             new($"{directory}/ISSUE_TEMPLATE/bug.yml", Profile: "issue-form-bug" + suffix),
             new($"{directory}/ISSUE_TEMPLATE/feature.yml", Profile: "issue-form-feature" + suffix),
         ];
-        if (features.Contains(RepositoryFeature.AgentWork))
-        {
-            files.Add(new BaselineFileConfiguration($"{directory}/ISSUE_TEMPLATE/agent-task.yml", Profile: "issue-form-agent-task" + suffix));
-        }
-
-        return files;
     }
 }

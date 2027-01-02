@@ -140,6 +140,11 @@ internal static partial class BaselinePlanner
             _ => throw new InvalidOperationException($"{path}: unknown variable {match.Value}; the variables are @@repositoryName@@ and @@defaultBranch@@."),
         });
 
+    /// <summary>Renders the variables that <paramref name="find"/> knows.</summary>
+    /// <exception cref="InvalidOperationException">The template names a variable for which <paramref name="find"/> returns <see langword="null"/>.</exception>
+    public static string Substitute(string path, string template, Func<string, string?> find) =>
+        VariablePattern().Replace(template, match => find(match.Groups[1].Value) ?? throw new InvalidOperationException($"{path}: unknown variable {match.Value}."));
+
     private static string RequirePolicyVariable(string path, string placeholder, string? value, string option) =>
         string.IsNullOrWhiteSpace(value)
             ? throw new InvalidOperationException($"{path}: {placeholder} requires {option}.")

@@ -24,8 +24,11 @@ public sealed record RepositoryPolicySources(
     /// <summary>Gets the path to the native local .NET tool manifest supplied for the tool-manifest feature.</summary>
     public string? ToolManifestSource { get; init; }
 
-    /// <summary>Gets the container image, pinned by digest, in which agents run the commands of the repository. The agent-work feature needs it.</summary>
-    public string? AgentImage { get; init; }
+    /// <summary>Gets the directories of the packs, each with a <c>repo-pack.json</c>.</summary>
+    public IReadOnlyList<string> Packs { get; init; } = [];
+
+    /// <summary>Gets the values that the packs need, by name.</summary>
+    public IReadOnlyDictionary<string, string> PackValues { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>Gets the repository-relative local NuGet feed to add to the nuget-config seed.</summary>
     public string? NuGetLocalFeed { get; init; }
