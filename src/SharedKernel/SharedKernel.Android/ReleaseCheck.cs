@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 
 namespace SharedKernel.Android;
 
@@ -109,7 +108,7 @@ public sealed class ReleaseCheck
             return true;
         }
 
-        var found = Select(() => selection.CheckRecorded(recorded));
+        var found = selection.CheckRecorded(recorded);
         if (found.Problem is { } problem)
         {
             await Line(output, $"{label}: the recorded list failed: {problem}.", ct).ConfigureAwait(false);
@@ -163,7 +162,7 @@ public sealed class ReleaseCheck
 
         try
         {
-            var found = Select(() => selection.CheckPublished(releases));
+            var found = selection.CheckPublished(releases);
             return (found.Problem is null, Describe(selection, found) + (found.Problem is { } problem ? $" Problem: {problem}." : string.Empty));
         }
         catch (InvalidOperationException)
@@ -182,18 +181,6 @@ public sealed class ReleaseCheck
         && version > 0
             ? (true, string.Create(CultureInfo.InvariantCulture, $"F-Droid build with versionCode {version}."))
             : (false, null);
-
-    private static ReleaseFinding Select(Func<ReleaseFinding> check)
-    {
-        try
-        {
-            return check();
-        }
-        catch (RegexMatchTimeoutException exception)
-        {
-            throw new InvalidOperationException("An expression of the release policy takes too long to match.", exception);
-        }
-    }
 
     private static string Describe(ReleaseSelection selection, ReleaseFinding found)
     {

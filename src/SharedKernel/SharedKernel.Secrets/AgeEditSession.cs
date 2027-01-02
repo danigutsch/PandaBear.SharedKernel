@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using SharedKernel.IO;
 using SharedKernel.Results;
 
@@ -106,7 +105,7 @@ public sealed class AgeEditSession : IDisposable
         {
             return Result.Error(exception.Message);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or RegexMatchTimeoutException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return Result.Error("The encrypted document could not be saved.");
         }

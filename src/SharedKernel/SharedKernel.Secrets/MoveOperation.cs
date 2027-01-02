@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -29,7 +28,7 @@ internal static class MoveOperation
         {
             return Result.Error<string>(error.Message);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or RegexMatchTimeoutException
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
             or DllNotFoundException or EntryPointNotFoundException or NotSupportedException)
         {
             return Result.Error<string>("The encrypted file could not be moved. Check the source, destination and exclusive rename support.");

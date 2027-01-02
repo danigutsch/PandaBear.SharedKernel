@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using SharedKernel.IO;
 using SharedKernel.Results;
 
@@ -46,7 +45,7 @@ internal static class BrowseOperation
         {
             return Result.Error<SecretFileMetadata>(exception.Message);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or RegexMatchTimeoutException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return Result.Error<SecretFileMetadata>("The encrypted file or its creation rule could not be read.");
         }

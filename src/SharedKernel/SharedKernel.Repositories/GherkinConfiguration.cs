@@ -21,7 +21,6 @@ internal sealed record GherkinConfiguration(
     int ScenarioNameMaxLength)
 {
     private const RegexOptions Options = RegexOptions.NonBacktracking | RegexOptions.CultureInvariant;
-    private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// Compiles an allowed tag pattern so that it matches only a whole tag.
@@ -31,8 +30,8 @@ internal sealed record GherkinConfiguration(
     public static Regex CompileTagPattern(string pattern)
     {
         // WHY: Parsing the pattern alone first rejects one such as "a)|(b" that would close the anchored group early.
-        _ = new Regex(pattern, Options, MatchTimeout);
-        return new Regex(@"\A(?:" + pattern + @")\z", Options, MatchTimeout);
+        _ = new Regex(pattern, Options);
+        return new Regex(@"\A(?:" + pattern + @")\z", Options);
     }
 
     /// <summary>

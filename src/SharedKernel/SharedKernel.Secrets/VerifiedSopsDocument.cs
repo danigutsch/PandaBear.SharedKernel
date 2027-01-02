@@ -45,7 +45,6 @@ public sealed class VerifiedSopsDocument
     /// <exception cref="ArgumentException"><paramref name="root"/> is not an absolute path.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is out of range.</exception>
     /// <exception cref="PlatformNotSupportedException">The C library of a Linux system has no <c>statx</c>.</exception>
-    /// <exception cref="System.Text.RegularExpressions.RegexMatchTimeoutException">Matching a creation rule took longer than one second.</exception>
     public static async Task<Result<VerifiedSopsDocument>> Read(string root, EncryptedFilePath file, int maxBytes, CancellationToken ct)
     {
         CheckArguments(root, file, maxBytes);
@@ -88,7 +87,6 @@ public sealed class VerifiedSopsDocument
     /// <exception cref="ArgumentException"><paramref name="root"/> is not an absolute path.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is out of range.</exception>
     /// <exception cref="PlatformNotSupportedException">The C library of a Linux system has no <c>statx</c>.</exception>
-    /// <exception cref="System.Text.RegularExpressions.RegexMatchTimeoutException">Matching a creation rule took longer than one second.</exception>
     public static async Task<Result<VerifiedSopsDocument>> Read(string root, EncryptedFilePath file, SopsCreationRuleSet rules, int maxBytes, CancellationToken ct)
     {
         CheckArguments(root, file, maxBytes);
@@ -116,7 +114,6 @@ public sealed class VerifiedSopsDocument
     /// <exception cref="ArgumentException"><paramref name="root"/> is not an absolute path.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is out of range.</exception>
     /// <exception cref="PlatformNotSupportedException">The C library of a Linux system has no <c>statx</c>.</exception>
-    /// <exception cref="System.Text.RegularExpressions.RegexMatchTimeoutException">Matching a creation rule took longer than one second.</exception>
     public static async Task<Result<VerifiedSopsDocument>> ReadTrusted(
         string root, EncryptedFilePath file, SopsCreationRuleSet rules, int maxBytes, CancellationToken ct)
     {
