@@ -7,8 +7,8 @@ namespace SharedKernel.Secrets;
 /// <summary>
 /// A SOPS creation rule: files whose path matches a regular expression are encrypted to exactly one recipient set, and that
 /// set has at least a given number of recipients. The minimum is a parameter of the rule, not a constant of the library.
-/// The expression is unanchored like SOPS's <c>path_regex</c>, compiled with <see cref="RegexOptions.NonBacktracking"/> and
-/// a one-second match timeout, so it has no backtracking and no look-around or back-reference.
+/// The expression is unanchored like SOPS's <c>path_regex</c>, compiled with <see cref="RegexOptions.NonBacktracking"/>,
+/// so it has no look-around or back-reference and matches in time that grows only linearly with the path.
 /// </summary>
 public sealed class SopsCreationRule : ValueObject
 {
@@ -17,8 +17,6 @@ public sealed class SopsCreationRule : ValueObject
 
     /// <summary>The most recipients a rule can require.</summary>
     public const int MaxMinimumRecipients = 64;
-
-    private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(1);
 
     private readonly Regex _regex;
 
@@ -83,7 +81,8 @@ public sealed class SopsCreationRule : ValueObject
         Regex regex;
         try
         {
-            regex = new Regex(pathRegex, RegexOptions.NonBacktracking | RegexOptions.CultureInvariant, MatchTimeout);
+            // WHY: The engine needs no match timeout. One would count the time of other processes and refuse a valid file on a busy machine.
+            regex = new Regex(pathRegex, RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
         {
@@ -96,7 +95,6 @@ public sealed class SopsCreationRule : ValueObject
     /// <summary>Returns whether the rule applies to <paramref name="path"/>.</summary>
     /// <param name="path">The relative file path.</param>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
-    /// <exception cref="RegexMatchTimeoutException">Matching took longer than one second.</exception>
     public bool Matches(EncryptedFilePath path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -106,7 +104,6 @@ public sealed class SopsCreationRule : ValueObject
     /// <summary>Returns whether the rule's expression matches <paramref name="relativePath"/>, a repository-relative path with <c>/</c> separators. Unlike <see cref="Matches(EncryptedFilePath)"/> the path needs no <c>*.sops.*</c> name.</summary>
     /// <param name="relativePath">The relative path.</param>
     /// <exception cref="ArgumentNullException"><paramref name="relativePath"/> is <see langword="null"/>.</exception>
-    /// <exception cref="RegexMatchTimeoutException">Matching took longer than one second.</exception>
     public bool MatchesPath(string relativePath)
     {
         ArgumentNullException.ThrowIfNull(relativePath);

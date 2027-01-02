@@ -320,6 +320,7 @@
   <Project Path="tools/SharedKernel.Versioning.Tool/SharedKernel.Versioning.Tool.csproj" />
   <Project Path="samples/HttpRequests/HttpRequests.Sample/HttpRequests.Sample.csproj" />
   <Project Path="samples/Mediator/Mediator.Sample/Mediator.Sample.csproj" />
+  <Project Path="samples/PackagedQuality/PackagedQuality.Sample/PackagedQuality.Sample.csproj" />
   <Project Path="samples/PrivacyConsent/PrivacyConsent.Sample/PrivacyConsent.Sample.csproj" />
   <Project Path="samples/Results/BasicResults.Sample/BasicResults.Sample.csproj" />
   <Project Path="benchmarks/SharedKernel.Results.Benchmarks/SharedKernel.Results.Benchmarks.csproj" />

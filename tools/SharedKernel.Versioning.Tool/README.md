@@ -215,7 +215,8 @@ whose only source is that directory, and runs each command that the package's `t
 declares with `--help` from an empty scratch directory. It deletes the scratch directory afterwards. The check fails
 when a package does not install or a command exits with a non-zero code, and the error names the package and any
 failing command. It then restores, builds, and runs each project below `samples` that sets
-`ConsumeFromCandidate` to `true` against the packages with isolated caches, and records
+`ConsumeFromCandidate` to `true` against the packages with isolated caches. `--aot` also publishes and runs those that set
+`IsAotCompatible` to `true`. It records
 `passed` or `failed` for this platform's package consumption, and its NativeAOT run with `--aot`, in the manifest or in
 `--output`. It replaces that file through a temporary file in the same directory, so an interrupted write never
 truncates it, and Ctrl+C or SIGTERM leaves the file unchanged.

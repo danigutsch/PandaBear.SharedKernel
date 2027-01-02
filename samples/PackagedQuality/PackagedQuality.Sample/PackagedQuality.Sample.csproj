@@ -1,0 +1,76 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>PackagedQuality.Sample</RootNamespace>
+        <IsPackable>false</IsPackable>
+        <ConsumeFromCandidate>true</ConsumeFromCandidate>
+        <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+        <!-- Inside this repository the build references the analyzer projects instead of the packages. -->
+        <UsesAnalyzerPackages Condition="!Exists('$(MSBuildThisFileDirectory)../../../src/SharedKernel')">true</UsesAnalyzerPackages>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(UsesAnalyzerPackages)' == 'true'">
+        <RecordGovernedLiteralInputs>true</RecordGovernedLiteralInputs>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="SharedKernel.Testing" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="SharedKernel.Testing.Http" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+        <ProjectReference Include="..\..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
+        <ProjectReference Include="..\..\..\src\SharedKernel\SharedKernel.Testing.Http\SharedKernel.Testing.Http.csproj" />
+        <ProjectReference Include="..\..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(UsesAnalyzerPackages)' == 'true'">
+        <PackageReference Include="PandaBear.SharedKernel.Aspire.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.Blazor.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.Domain.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.IO.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.Mediator.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.Results.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.Style.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.Style.CodeFixes" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.CodeFixes" PrivateAssets="all" />
+        <PackageReference Include="PandaBear.SharedKernel.GovernedLiterals.Build" PrivateAssets="all" />
+    </ItemGroup>
+
+    <!-- Analyzers that only check some projects, such as packed tools, need to see what a project is. -->
+    <ItemGroup Condition="'$(UsesAnalyzerPackages)' == 'true'">
+        <CompilerVisibleProperty Include="PackAsTool;SharedKernelDomainProject" />
+    </ItemGroup>
+
+    <!-- A package without its analyzer assembly restores and builds without a message, so the build asks for each of them. -->
+    <Target Name="RequireAnalyzers" AfterTargets="CoreCompile" Condition="'$(UsesAnalyzerPackages)' == 'true'">
+        <ItemGroup>
+            <ExpectedAnalyzer Include="SharedKernel.Aspire.Analyzers;SharedKernel.AspNetCore.Analyzers;SharedKernel.Blazor.Analyzers;SharedKernel.CommandLine.Analyzers;SharedKernel.Domain.Analyzers;SharedKernel.EntityFrameworkCore.Analyzers;SharedKernel.IO.Analyzers;SharedKernel.Mediator.Analyzers;SharedKernel.Results.Analyzers;SharedKernel.Style.Analyzers;SharedKernel.Style.CodeFixes;SharedKernel.Testing.Analyzers;SharedKernel.Testing.CodeFixes" />
+            <MissingAnalyzer Include="@(ExpectedAnalyzer)" Exclude="@(Analyzer->'%(Filename)')" />
+        </ItemGroup>
+        <Error Condition="'@(MissingAnalyzer)' != ''" Text="The packages do not bring these analyzers: @(MissingAnalyzer)." />
+    </Target>
+
+    <Target Name="RequireGovernedLiteralInputs" AfterTargets="Build" Condition="'$(UsesAnalyzerPackages)' == 'true'">
+        <ItemGroup>
+            <GovernedLiteralManifest Include="$(BaseIntermediateOutputPath)**/governed-literals/**/*.inputs" />
+        </ItemGroup>
+        <Error Condition="'@(GovernedLiteralManifest)' == ''" Text="PandaBear.SharedKernel.GovernedLiterals.Build recorded no compiler inputs." />
+    </Target>
+
+</Project>

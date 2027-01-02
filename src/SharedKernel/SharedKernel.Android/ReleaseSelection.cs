@@ -9,7 +9,6 @@ internal sealed class ReleaseSelection
 {
     private const int MaxExpressionLength = 4096;
     private const int MaxFiles = 256;
-    private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(200);
 
     private readonly Regex? _title;
     private readonly Regex? _asset;
@@ -197,7 +196,7 @@ internal sealed class ReleaseSelection
 
         try
         {
-            return new Regex(pattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, MatchTimeout);
+            return new Regex(pattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
         }
         catch (NotSupportedException) when (isFilter)
         {

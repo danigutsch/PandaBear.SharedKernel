@@ -218,7 +218,8 @@ non-interactive commands and to how they start a UI.
   The targets of the sections `homeFiles` and `privateFiles` of `workstation` and the directories of the section `captures` of `phone` are relative to
   the home directory instead.
 - Path patterns match with `FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false)`. Regular
-  expressions from configuration compile with `RegexOptions.NonBacktracking` and a match timeout.
+  expressions from configuration compile with `RegexOptions.NonBacktracking`, whose time grows only linearly with the input. They have no match timeout,
+  because it would also count the time of other processes and fail on a busy machine.
 
 ## GitHub Actions
 

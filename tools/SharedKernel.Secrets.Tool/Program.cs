@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.Processes;
 using SharedKernel.Secrets.Review;
 
@@ -27,7 +28,7 @@ internal static class Program
                 static () => !Console.IsInputRedirected)
             .Create()
             .Parse(args);
-        return await parseResult.InvokeAsync(Configuration(parseResult)).ConfigureAwait(false);
+        return await parseResult.InvokeUntilTerminated(Configuration(parseResult), CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>Gives <c>run</c> the time that its program may take to end after a signal. Every other command keeps the default.</summary>

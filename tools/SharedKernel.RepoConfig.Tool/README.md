@@ -363,7 +363,7 @@ On success the command prints how many files it scanned.
   file or a directory that holds one, or the command fails. `exclude` patterns leave files out in both cases.
   Patterns match the whole path case-sensitively, and `*` also matches `/`.
 - Each tag must match an `allowedTagPatterns` entry as a whole: the pattern `p` compiles as `\A(?:p)\z` with
-  `RegexOptions.NonBacktracking` and a one-second match timeout. A tag in `forbiddenTags` is also reported.
+  `RegexOptions.NonBacktracking`. A tag in `forbiddenTags` is also reported.
 - Name lengths count Unicode code points.
 
 Each finding names the path and line:

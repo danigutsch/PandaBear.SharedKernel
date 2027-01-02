@@ -162,6 +162,7 @@ public static class CentralPackageVersionsTests
     [InlineData("samples/Results/BasicResults.Sample/BasicResults.Sample.csproj")]
     [InlineData("samples/Mediator/Mediator.Sample/Mediator.Sample.csproj")]
     [InlineData("samples/HttpRequests/HttpRequests.Sample/HttpRequests.Sample.csproj")]
+    [InlineData("samples/PackagedQuality/PackagedQuality.Sample/PackagedQuality.Sample.csproj")]
     public static void Read_gives_each_consumed_sample_the_default_items_of_the_repository_selector_properties(string sample)
     {
         // Arrange
